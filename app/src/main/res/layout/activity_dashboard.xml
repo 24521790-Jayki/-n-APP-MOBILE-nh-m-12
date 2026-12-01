@@ -200,6 +200,7 @@
 
                     <!-- Danh sách sách cuộn ngang -->
                     <HorizontalScrollView
+                        android:id="@+id/hsvRecommendations"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
@@ -375,6 +376,7 @@
 
                     <!-- Chỉ báo trang (Pagination Indicators) -->
                     <LinearLayout
+                        android:id="@+id/dotsContainer"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center_horizontal"
@@ -383,12 +385,14 @@
                         android:orientation="horizontal">
 
                         <View
+                            android:id="@+id/dotRec1"
                             android:layout_width="16dp"
                             android:layout_height="4dp"
                             android:background="@drawable/bg_home_indicator"
                             android:backgroundTint="#2563EB" />
 
                         <View
+                            android:id="@+id/dotRec2"
                             android:layout_width="4dp"
                             android:layout_height="4dp"
                             android:layout_marginStart="5dp"
@@ -396,6 +400,7 @@
                             android:backgroundTint="#CBD5E1" />
 
                         <View
+                            android:id="@+id/dotRec3"
                             android:layout_width="4dp"
                             android:layout_height="4dp"
                             android:layout_marginStart="5dp"

@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 
 // Media3 Service boc Android TextToSpeech
 // Quan ly phat giong noi chay nen voi Da luong (Multi-threading), dieu khien tu man hinh khoa/thong bao
@@ -85,17 +86,31 @@ public class TtsMediaSessionService extends MediaSessionService
     public void onCreate() {
         super.onCreate();
         instance = this;
+        mediaSession = new MediaSession.Builder(this, new TtsMediaPlayer())
+                .setId("TtsMediaSession")
+                .build();
         initTtsEngine();
     }
 
+    // Chay task tren ttsExecutor an toan: tranh crash RejectedExecutionException khi service dang bi huy
+    private void runOnTtsExecutor(Runnable r) {
+        try {
+            if (!ttsExecutor.isShutdown()) {
+                ttsExecutor.execute(r);
+            }
+        } catch (RejectedExecutionException e) {
+            Log.w(TAG, "TTS executor da dong, bo qua task: " + e.getMessage());
+        }
+    }
+
     private void initTtsEngine() {
-        ttsExecutor.execute(() -> tts = new TextToSpeech(TtsMediaSessionService.this, TtsMediaSessionService.this));
+        runOnTtsExecutor(() -> tts = new TextToSpeech(TtsMediaSessionService.this, TtsMediaSessionService.this));
     }
 
     @Override
     public void onInit(int status) {
         if (status == TextToSpeech.SUCCESS) {
-            ttsExecutor.execute(this::setupTtsInternal);
+            runOnTtsExecutor(this::setupTtsInternal);
         } else {
             Log.e(TAG, "Khoi tao TextToSpeech that bai voi status: " + status);
             ttsReady = false;
@@ -123,7 +138,7 @@ public class TtsMediaSessionService extends MediaSessionService
             public void onDone(String utteranceId) {
                 Log.d(TAG, "Doc xong: " + utteranceId);
                 if (isPlaying) {
-                    ttsExecutor.execute(() -> moveToNextSentenceInternal());
+                    runOnTtsExecutor(() -> moveToNextSentenceInternal());
                 }
             }
 
@@ -162,7 +177,7 @@ public class TtsMediaSessionService extends MediaSessionService
         isPlaying = true;
         playingState.postValue(true);
 
-        ttsExecutor.execute(() -> {
+        runOnTtsExecutor(() -> {
             if (tts == null || !ttsReady) {
                 Log.w(TAG, "TTSEngine chua san sang, dang khoi tao lai...");
                 initTtsEngine();
@@ -182,7 +197,7 @@ public class TtsMediaSessionService extends MediaSessionService
     public void pauseReading() {
         isPlaying = false;
         playingState.postValue(false);
-        ttsExecutor.execute(() -> {
+        runOnTtsExecutor(() -> {
             if (tts != null) {
                 tts.stop();
             }
@@ -200,7 +215,7 @@ public class TtsMediaSessionService extends MediaSessionService
         this.currentParaIdx = paraIdx;
         this.currentSentIdx = sentIdx;
 
-        ttsExecutor.execute(() -> {
+        runOnTtsExecutor(() -> {
             if (tts != null) {
                 tts.stop();
             }
@@ -213,7 +228,7 @@ public class TtsMediaSessionService extends MediaSessionService
     // Dat toc do doc (Multi-thread safe)
     public void setSpeed(float speed) {
         this.currentSpeed = speed;
-        ttsExecutor.execute(() -> {
+        runOnTtsExecutor(() -> {
             if (tts != null && ttsReady) {
                 tts.setSpeechRate(currentSpeed);
                 if (isPlaying) {
@@ -227,7 +242,7 @@ public class TtsMediaSessionService extends MediaSessionService
     // Dat giong doc (Fix loi reset tien trinh doc)
     public void setVoice(Voice voice) {
         if (voice == null) return;
-        ttsExecutor.execute(() -> {
+        runOnTtsExecutor(() -> {
             if (tts != null && ttsReady) {
                 int res = tts.setVoice(voice);
                 Log.d(TAG, "Cap nhat giong doc TTS: " + voice.getName() + " (code " + res + ")");
@@ -248,7 +263,7 @@ public class TtsMediaSessionService extends MediaSessionService
         final int savedSent = currentSentIdx;
         final boolean savedPlaying = isPlaying;
 
-        ttsExecutor.execute(() -> {
+        runOnTtsExecutor(() -> {
             if (tts != null) {
                 tts.stop();
                 tts.shutdown();
@@ -262,7 +277,7 @@ public class TtsMediaSessionService extends MediaSessionService
 
             tts = new TextToSpeech(TtsMediaSessionService.this, status -> {
                 if (status == TextToSpeech.SUCCESS) {
-                    ttsExecutor.execute(() -> {
+                    runOnTtsExecutor(() -> {
                         setupTtsInternal();
                         if (savedPlaying) {
                             speakCurrentSentenceInternal();
@@ -420,7 +435,7 @@ public class TtsMediaSessionService extends MediaSessionService
 
     @Override
     public void onDestroy() {
-        ttsExecutor.execute(() -> {
+        runOnTtsExecutor(() -> {
             if (tts != null) {
                 tts.stop();
                 tts.shutdown();

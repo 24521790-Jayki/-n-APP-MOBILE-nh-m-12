@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.os.Environment;
 import android.view.View;
 import android.widget.PopupMenu;
 import android.widget.Toast;
@@ -12,22 +13,22 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.group12.databinding.ActivityOfflineLibraryBinding;
 
+import java.io.File;
+
 public class OfflineLibraryActivity extends AppCompatActivity {
+
+    private ActivityOfflineLibraryBinding binding;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        ActivityOfflineLibraryBinding binding = ActivityOfflineLibraryBinding.inflate(getLayoutInflater());
+        binding = ActivityOfflineLibraryBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
         binding.btnBack.setOnClickListener(v -> finish());
 
-        // Tính toán % bộ nhớ thiết bị: 850 MB / 19.25 GB (~4.4%)
-        long usedMB = 850;
-        long totalMB = 19250;
-        int percent = (int) ((usedMB * 100) / totalMB);
-        binding.progressStorage.setProgress(percent);
-        binding.tvStorageInfo.setText("Đã dùng 850 MB / Trống 18.4 GB (" + percent + "%)");
+        // Tính toán bộ nhớ thực tế
+        updateStorageInfo();
 
         // Gán sự kiện cho các chip lọc
         binding.chipAll.setOnClickListener(v -> {
@@ -68,6 +69,43 @@ public class OfflineLibraryActivity extends AppCompatActivity {
             Intent intent = new Intent(OfflineLibraryActivity.this, AudioPlayerActivity.class);
             startActivity(intent);
         });
+    }
+
+    private void updateStorageInfo() {
+        // Tính dung lượng file EPUB trong thư mục app
+        File epubDir = new File(getFilesDir(), "epubs");
+        long appUsedBytes = 0;
+        if (epubDir.exists()) {
+            File[] files = epubDir.listFiles();
+            if (files != null) {
+                for (File file : files) {
+                    if (file.isFile() && file.getName().endsWith(".epub")) {
+                        appUsedBytes += file.length();
+                    }
+                }
+            }
+        }
+
+        // Lấy tổng và còn trống của thiết bị
+        long totalBytes = 0;
+        long freeBytes = 0;
+        try {
+            android.os.StatFs statFs = new android.os.StatFs(Environment.getDataDirectory().getPath());
+            totalBytes = (long) statFs.getBlockCountLong() * statFs.getBlockSizeLong();
+            freeBytes = (long) statFs.getAvailableBlocksLong() * statFs.getBlockSizeLong();
+        } catch (Exception e) {
+            // Fallback
+            totalBytes = 32L * 1024 * 1024 * 1024; // 32GB
+            freeBytes = 20L * 1024 * 1024 * 1024; // 20GB
+        }
+
+        long appUsedMB = appUsedBytes / (1024 * 1024);
+        long freeMB = freeBytes / (1024 * 1024);
+        long totalGB = totalBytes / (1024 * 1024 * 1024);
+        int percent = totalBytes > 0 ? (int) ((appUsedBytes * 100) / totalBytes) : 0;
+
+        binding.progressStorage.setProgress(percent);
+        binding.tvStorageInfo.setText("App: " + appUsedMB + " MB / Thiết bị: " + freeMB + " MB trống (" + totalGB + " GB tổng)");
     }
 
     private void showBookPopupMenu(View anchorView, View cardView) {

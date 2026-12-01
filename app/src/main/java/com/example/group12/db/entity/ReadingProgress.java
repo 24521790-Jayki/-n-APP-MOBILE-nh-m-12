@@ -2,9 +2,11 @@ package com.example.group12.db.entity;
 
 import androidx.room.Entity;
 import androidx.room.PrimaryKey;
+import androidx.room.Index;
 
 // Entity luu tien do doc sach - dung chung cho ca doc mat va nghe TTS
-@Entity(tableName = "reading_progress")
+@Entity(tableName = "reading_progress",
+        indices = {@Index(value = "bookId", unique = true)})
 public class ReadingProgress {
 
     @PrimaryKey

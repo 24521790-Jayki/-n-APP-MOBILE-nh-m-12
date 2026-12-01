@@ -306,13 +306,14 @@
                                     android:textStyle="bold" />
 
                                 <com.google.android.material.materialswitch.MaterialSwitch
+                                    android:id="@+id/switchExplainContext"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_alignParentEnd="true"
                                     android:layout_centerVertical="true"
                                     android:checked="true"
-                                    app:thumbTint="#FFFFFF"
-                                    app:trackTint="#00796B" />
+                                    app:thumbTint="@color/switch_thumb"
+                                    app:trackTint="@color/switch_track_teal" />
                             </RelativeLayout>
 
                             <TextView

@@ -8,6 +8,8 @@ import androidx.room.Query;
 
 import com.example.group12.db.entity.ReadingProgress;
 
+import java.util.List;
+
 // DAO truy van tien do doc sach tu Room database
 @Dao
 public interface ReadingProgressDao {

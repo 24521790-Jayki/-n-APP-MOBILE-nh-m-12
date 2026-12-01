@@ -10,4 +10,5 @@
     android:textSize="18sp"
     android:fontFamily="serif"
     android:lineSpacingMultiplier="1.6"
+    android:textIsSelectable="true"
     android:textColor="#1F2937" />

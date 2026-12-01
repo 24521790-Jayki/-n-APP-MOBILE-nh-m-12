@@ -1,7 +1,11 @@
 package com.example.group12;
 
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -98,6 +102,11 @@ public class DashboardActivity extends AppCompatActivity {
         binding.cardRec2.setOnClickListener(v -> openBookDetail(1));
         binding.cardRec3.setOnClickListener(v -> openBookDetail(2));
 
+        // Chỉ báo chấm: cập nhật theo cuộn, tự ẩn khi không cuộn được
+        binding.hsvRecommendations.setOnScrollChangeListener(
+                (View v, int scrollX, int scrollY, int oldScrollX, int oldScrollY) -> updateDotsIndicator());
+        binding.hsvRecommendations.post(this::updateDotsIndicator);
+
         // Thanh điều hướng dưới cùng (Bottom Navigation)
         binding.navHome.setOnClickListener(v -> {
             // Đang ở Trang chủ
@@ -172,5 +181,49 @@ public class DashboardActivity extends AppCompatActivity {
                 // Keep default recommendation UI
             }
         });
+    }
+
+    // Cap nhat chinh sach chấm: an khi khong cuon duoc, dong boi khi cuon
+    private void updateDotsIndicator() {
+        if (binding == null || binding.hsvRecommendations == null) return;
+        View content = binding.hsvRecommendations.getChildAt(0);
+        if (content == null) return;
+
+        int viewport = binding.hsvRecommendations.getWidth();
+        int contentWidth = content.getWidth();
+        int maxScroll = Math.max(0, contentWidth - viewport);
+
+        if (maxScroll <= 0) {
+            // Khong vuot qua man hinh -> an han chi bao cho khoi gay hieu nham
+            binding.dotsContainer.setVisibility(View.GONE);
+            return;
+        }
+
+        binding.dotsContainer.setVisibility(View.VISIBLE);
+
+        View[] dots = {binding.dotRec1, binding.dotRec2, binding.dotRec3};
+        int dotCount = dots.length;
+        int activeIndex = Math.round(
+                ((float) binding.hsvRecommendations.getScrollX() / maxScroll) * (dotCount - 1));
+        activeIndex = Math.max(0, Math.min(dotCount - 1, activeIndex));
+
+        int activeColor = Color.parseColor("#2563EB");
+        int inactiveColor = Color.parseColor("#CBD5E1");
+        int activeWidth = dp(16);
+        int inactiveWidth = dp(4);
+
+        for (int i = 0; i < dotCount; i++) {
+            View dot = dots[i];
+            dot.setBackgroundTintList(ColorStateList.valueOf(i == activeIndex ? activeColor : inactiveColor));
+            ViewGroup.LayoutParams lp = dot.getLayoutParams();
+            if (lp != null) {
+                lp.width = (i == activeIndex) ? activeWidth : inactiveWidth;
+                dot.setLayoutParams(lp);
+            }
+        }
+    }
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density);
     }
 }

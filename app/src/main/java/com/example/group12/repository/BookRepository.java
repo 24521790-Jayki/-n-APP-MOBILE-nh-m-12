@@ -10,7 +10,9 @@ import com.example.group12.api.BooksApi;
 import com.example.group12.api.ProgressResponse;
 import com.example.group12.db.AppDatabase;
 import com.example.group12.db.dao.ReadingProgressDao;
+import com.example.group12.db.dao.ReadingSessionDao;
 import com.example.group12.db.entity.ReadingProgress;
+import com.example.group12.db.entity.ReadingSession;
 import com.example.group12.model.BookContent;
 import com.example.group12.parser.EpubContentParser;
 
@@ -18,6 +20,9 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -31,6 +36,7 @@ public class BookRepository {
 
     private static final String TAG = "BookRepository";
     private final ReadingProgressDao progressDao;
+    private final ReadingSessionDao sessionDao;
     private final Context context;
     private final ExecutorService executor;
     private final BooksApi booksApi;
@@ -44,6 +50,7 @@ public class BookRepository {
         this.context = context.getApplicationContext();
         AppDatabase db = AppDatabase.getInstance(this.context);
         this.progressDao = db.readingProgressDao();
+        this.sessionDao = db.readingSessionDao();
         this.executor = Executors.newSingleThreadExecutor();
         this.booksApi = ApiClient.getClient().create(BooksApi.class);
     }
@@ -79,6 +86,65 @@ public class BookRepository {
         }
     }
 
+    // === Reading Session (cho Streak/Thong ke) ===
+
+    // Luu phien doc (khi nguoi dung doc xong mot phien)
+    public void saveReadingSession(int bookId, int chaptersRead, int paragraphsRead, long durationMs) {
+        executor.execute(() -> {
+            ReadingSession session = new ReadingSession();
+            session.setBookId(bookId);
+            session.setChapterCount(chaptersRead);
+            session.setParagraphCount(paragraphsRead);
+            session.setDurationMs(durationMs);
+            
+            // Lay ngay hien tai (00:00:00 local)
+            Calendar cal = Calendar.getInstance();
+            cal.set(Calendar.HOUR_OF_DAY, 0);
+            cal.set(Calendar.MINUTE, 0);
+            cal.set(Calendar.SECOND, 0);
+            cal.set(Calendar.MILLISECOND, 0);
+            session.setDate(cal.getTimeInMillis());
+            
+            sessionDao.insert(session);
+            Log.d(TAG, "Da luu phien doc: book=" + bookId + ", paras=" + paragraphsRead + ", duration=" + durationMs + "ms");
+        });
+    }
+
+    // Lay cac phien doc trong khoang ngay
+    public LiveData<List<com.example.group12.db.entity.ReadingSession>> getSessionsInRangeLive(long startDate, long endDate) {
+        return sessionDao.getSessionsInRangeLive(startDate, endDate);
+    }
+
+    // Lay tong so ngay doc trong khoang
+    public int countDistinctDaysInRange(long startDate, long endDate) {
+        try {
+            return sessionDao.countDistinctDaysInRange(startDate, endDate);
+        } catch (Exception e) {
+            Log.e(TAG, "Loi dem ngay doc: " + e.getMessage());
+            return 0;
+        }
+    }
+
+    // Lay tong thoi gian doc trong ngay
+    public Long getTotalDurationByDate(long date) {
+        try {
+            return sessionDao.getTotalDurationByDate(date);
+        } catch (Exception e) {
+            Log.e(TAG, "Loi lay tong thoi gian: " + e.getMessage());
+            return 0L;
+        }
+    }
+
+    // Lay tong so doan doc trong ngay
+    public Long getTotalParagraphsByDate(long date) {
+        try {
+            return sessionDao.getTotalParagraphsByDate(date);
+        } catch (Exception e) {
+            Log.e(TAG, "Loi lay tong doan: " + e.getMessage());
+            return 0L;
+        }
+    }
+
     // === Quan ly va download file epub ===
 
     // Kiem tra file epub da duoc tai xuong chua
@@ -106,6 +172,11 @@ public class BookRepository {
                 if (response.isSuccessful() && response.body() != null) {
                     InputStream is = response.body().byteStream();
                     File savedFile = saveEpubFromStream(bookId, is);
+
+                    // Set offline flag in SharedPreferences
+                    context.getSharedPreferences("epub_prefs", Context.MODE_PRIVATE)
+                        .edit().putBoolean("epub_downloaded_" + bookId, true).apply();
+
                     callback.onSuccess(savedFile);
                 } else {
                     callback.onError("Khong the tai file epub tu server. Http code: " + response.code());
@@ -156,3 +227,4 @@ public class BookRepository {
         }
     }
 }
+

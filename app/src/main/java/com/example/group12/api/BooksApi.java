@@ -54,7 +54,7 @@ public interface BooksApi {
     // Cap nhat tien do doc len server (Last-Write-Wins)
     @PUT("users/me/progress/{bookId}")
     Call<ProgressResponse> updateReadingProgress(
-            @Path("id") int bookId,
+            @Path("bookId") int bookId,
             @Body com.example.group12.db.entity.ReadingProgress progress
     );
 

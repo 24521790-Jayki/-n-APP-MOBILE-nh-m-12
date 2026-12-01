@@ -5,9 +5,13 @@ import android.graphics.Typeface;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.BackgroundColorSpan;
+import android.text.style.LeadingMarginSpan;
 import android.util.TypedValue;
+import android.view.ActionMode;
 import android.view.Gravity;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -33,6 +37,8 @@ public class ReaderParagraphAdapter
 
     private int textColor = Color.parseColor("#1F2937");
     private int highlightBgColor = Color.parseColor("#FDE68A");
+    private float fontScale = 1.0f;
+    private String font = "serif"; // "serif" | "sans-serif" | "monospace" | "cursive"
 
     // Listener khi nguoi dung nhan vao doan van
     private OnParagraphClickListener clickListener;
@@ -41,8 +47,29 @@ public class ReaderParagraphAdapter
         void onParagraphClick(int paragraphIndex);
     }
 
+    public interface OnParagraphActionListener {
+        void onTranslate(String text, int paragraphIndex);
+        void onStartTts(int paragraphIndex);
+    }
+
+    public interface OnParagraphLongClickListener {
+        void onParagraphLongClick(int paragraphIndex, View view);
+    }
+
     public void setOnParagraphClickListener(OnParagraphClickListener listener) {
         this.clickListener = listener;
+    }
+
+    private OnParagraphActionListener actionListener;
+
+    public void setOnParagraphActionListener(OnParagraphActionListener listener) {
+        this.actionListener = listener;
+    }
+
+    private OnParagraphLongClickListener longClickListener;
+
+    public void setOnParagraphLongClickListener(OnParagraphLongClickListener listener) {
+        this.longClickListener = listener;
     }
 
     // Cap nhat theme mau chu & mau highlight
@@ -50,6 +77,32 @@ public class ReaderParagraphAdapter
         this.textColor = textColor;
         this.highlightBgColor = highlightBgColor;
         notifyDataSetChanged();
+    }
+
+    // Cap nhat font scale
+    public void setFontScale(float fontScale) {
+        this.fontScale = fontScale;
+        notifyDataSetChanged();
+    }
+
+    // Cap nhat font chu
+    public void setFont(String font) {
+        this.font = font != null ? font : "serif";
+        notifyDataSetChanged();
+    }
+
+    private Typeface getBaseTypeface() {
+        switch (font) {
+            case "sans-serif":
+                return Typeface.SANS_SERIF;
+            case "monospace":
+                return Typeface.MONOSPACE;
+            case "cursive":
+                return Typeface.create("cursive", Typeface.NORMAL);
+            case "serif":
+            default:
+                return Typeface.SERIF;
+        }
     }
 
     // Cap nhat danh sach doan van
@@ -92,26 +145,37 @@ public class ReaderParagraphAdapter
         holder.txtParagraph.setTextColor(textColor);
 
         String type = para.getParagraphType();
+        boolean isBody = false;
         if ("heading".equals(type)) {
-            holder.txtParagraph.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
-            holder.txtParagraph.setTypeface(null, Typeface.BOLD);
+            holder.txtParagraph.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22 * fontScale);
+            holder.txtParagraph.setTypeface(getBaseTypeface(), Typeface.BOLD);
             holder.txtParagraph.setGravity(Gravity.CENTER);
             holder.txtParagraph.setPadding(dpToPx(holder.itemView, 16), dpToPx(holder.itemView, 16), dpToPx(holder.itemView, 16), dpToPx(holder.itemView, 16));
         } else if ("center".equals(type)) {
-            holder.txtParagraph.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-            holder.txtParagraph.setTypeface(null, Typeface.ITALIC);
+            holder.txtParagraph.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16 * fontScale);
+            holder.txtParagraph.setTypeface(getBaseTypeface(), Typeface.ITALIC);
             holder.txtParagraph.setGravity(Gravity.CENTER);
             holder.txtParagraph.setPadding(dpToPx(holder.itemView, 20), dpToPx(holder.itemView, 8), dpToPx(holder.itemView, 20), dpToPx(holder.itemView, 8));
         } else {
-            holder.txtParagraph.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-            holder.txtParagraph.setTypeface(null, Typeface.NORMAL);
+            isBody = true;
+            holder.txtParagraph.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18 * fontScale);
+            holder.txtParagraph.setTypeface(getBaseTypeface(), Typeface.NORMAL);
             holder.txtParagraph.setGravity(Gravity.START | Gravity.TOP);
             holder.txtParagraph.setPadding(dpToPx(holder.itemView, 20), dpToPx(holder.itemView, 6), dpToPx(holder.itemView, 20), dpToPx(holder.itemView, 10));
         }
 
+        // Thut dau dong o cap doan van (khong chen ky tu vao noi dung) - chi ap dung cho doan body.
+        SpannableString spannable = new SpannableString(para.getFullText());
+        if (isBody && spannable.length() > 0) {
+            int firstLineIndent = dpToPx(holder.itemView, 24);
+            spannable.setSpan(
+                    new LeadingMarginSpan.Standard(firstLineIndent, 0),
+                    0, spannable.length(),
+                    Spanned.SPAN_INCLUSIVE_INCLUSIVE);
+        }
+
         if (position == highlightParaIdx && highlightSentIdx >= 0) {
             // Highlight cau dang doc
-            SpannableString spannable = new SpannableString(para.getFullText());
             List<Sentence> sentences = para.getSentences();
 
             if (highlightSentIdx < sentences.size()) {
@@ -126,13 +190,53 @@ public class ReaderParagraphAdapter
             }
             holder.txtParagraph.setText(spannable);
         } else {
-            holder.txtParagraph.setText(para.getFullText());
+            holder.txtParagraph.setText(spannable);
         }
 
-        // Xu ly su kien click de kich hoat TTS tu doan van nay
-        holder.itemView.setOnClickListener(v -> {
-            if (clickListener != null) {
-                clickListener.onParagraphClick(holder.getAdapterPosition());
+        // Chon van ban: nhan giu -> tu dong chon nguyen doan, hien ActionMode Dich/Bat TTS
+        holder.txtParagraph.setCustomSelectionActionModeCallback(new ActionMode.Callback() {
+            @Override
+            public boolean onCreateActionMode(ActionMode mode, Menu menu) {
+                menu.add(Menu.NONE, 1, 0, "Dịch");
+                menu.add(Menu.NONE, 2, 1, "Bật TTS");
+                // Tu dong chon toan bo doan van, khong can keo tay
+                CharSequence selCs = holder.txtParagraph.getText();
+                if (selCs instanceof android.text.Spannable) {
+                    android.text.Selection.setSelection((android.text.Spannable) selCs, 0, selCs.length());
+                }
+                return true;
+            }
+
+            @Override
+            public boolean onPrepareActionMode(ActionMode mode, Menu menu) {
+                return false;
+            }
+
+            @Override
+            public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
+                int pos = holder.getAdapterPosition();
+                if (pos == RecyclerView.NO_POSITION) return false;
+                CharSequence cs = holder.txtParagraph.getText();
+                String text = cs != null ? cs.toString() : "";
+                int s = holder.txtParagraph.getSelectionStart();
+                int e = holder.txtParagraph.getSelectionEnd();
+                if (s < 0 || e <= s) {
+                    s = 0;
+                    e = text.length();
+                }
+                String selected = text.substring(Math.min(s, e), Math.max(s, e));
+                int id = item.getItemId();
+                if (id == 1) {
+                    if (actionListener != null) actionListener.onTranslate(selected, pos);
+                } else if (id == 2) {
+                    if (actionListener != null) actionListener.onStartTts(pos);
+                }
+                mode.finish();
+                return true;
+            }
+
+            @Override
+            public void onDestroyActionMode(ActionMode mode) {
             }
         });
     }

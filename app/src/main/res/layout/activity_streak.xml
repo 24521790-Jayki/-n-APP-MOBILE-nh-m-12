@@ -195,7 +195,172 @@
                         android:text="Bạn chỉ cần đọc thêm 15 phút hôm nay để giữ chuỗi!"
                         android:textColor="#4B5563"
                         android:textSize="12sp" />
+
+                    <!-- Stats Section -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:orientation="horizontal"
+                        android:weightSum="3"
+                        android:paddingTop="8dp"
+                        android:paddingBottom="8dp">
+
+                        <!-- Current Streak -->
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tvCurrentStreak"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0"
+                                android:textColor="#111827"
+                                android:textSize="20sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Current Streak"
+                                android:textColor="#9CA3AF"
+                                android:textSize="10sp" />
+                        </LinearLayout>
+
+                        <!-- Days This Week -->
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tvDaysThisWeek"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0/7"
+                                android:textColor="#111827"
+                                android:textSize="20sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Days This Week"
+                                android:textColor="#9CA3AF"
+                                android:textSize="10sp" />
+                        </LinearLayout>
+
+                        <!-- Total Time -->
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tvTotalTime"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0 min"
+                                android:textColor="#111827"
+                                android:textSize="20sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Total Time"
+                                android:textColor="#9CA3AF"
+                                android:textSize="10sp" />
+                        </LinearLayout>
+                    </LinearLayout>
                 </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Stats Section 2 -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="16dp"
+                app:cardBackgroundColor="#FFF7ED"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:orientation="horizontal"
+                    android:weightSum="2"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp">
+
+                        <!-- Total Paragraphs -->
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tvTotalParagraphs"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0"
+                                android:textColor="#111827"
+                                android:textSize="20sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Total Paragraphs"
+                                android:textColor="#9CA3AF"
+                                android:textSize="10sp" />
+                        </LinearLayout>
+
+                        <!-- Total Chapters -->
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tvTotalChapters"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0"
+                                android:textColor="#111827"
+                                android:textSize="20sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Total Chapters"
+                                android:textColor="#9CA3AF"
+                                android:textSize="10sp" />
+                        </LinearLayout>
+                    </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
             <!-- Card 2: Lịch Tuần Này -->
@@ -254,6 +419,7 @@
                             android:orientation="vertical">
 
                             <TextView
+                                android:id="@+id/tvMon"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="T2"
@@ -261,6 +427,7 @@
                                 android:textSize="11sp" />
 
                             <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/dotMon"
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
                                 android:layout_marginTop="6dp"
@@ -288,6 +455,7 @@
                             android:orientation="vertical">
 
                             <TextView
+                                android:id="@+id/tvTue"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="T3"
@@ -295,6 +463,7 @@
                                 android:textSize="11sp" />
 
                             <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/dotTue"
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
                                 android:layout_marginTop="6dp"
@@ -313,7 +482,7 @@
                             </com.google.android.material.card.MaterialCardView>
                         </LinearLayout>
 
-                        <!-- T4 (Hôm nay) -->
+                        <!-- T4 (Today) -->
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
@@ -322,6 +491,7 @@
                             android:orientation="vertical">
 
                             <TextView
+                                android:id="@+id/tvWed"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="T4"
@@ -330,6 +500,7 @@
                                 android:textStyle="bold" />
 
                             <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/dotWed"
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
                                 android:layout_marginTop="6dp"
@@ -366,6 +537,7 @@
                             android:orientation="vertical">
 
                             <TextView
+                                android:id="@+id/tvThu"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="T5"
@@ -373,6 +545,7 @@
                                 android:textSize="11sp" />
 
                             <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/dotThu"
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
                                 android:layout_marginTop="6dp"
@@ -400,6 +573,7 @@
                             android:orientation="vertical">
 
                             <TextView
+                                android:id="@+id/tvFri"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="T6"
@@ -407,6 +581,7 @@
                                 android:textSize="11sp" />
 
                             <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/dotFri"
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
                                 android:layout_marginTop="6dp"
@@ -434,6 +609,7 @@
                             android:orientation="vertical">
 
                             <TextView
+                                android:id="@+id/tvSat"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="T7"
@@ -441,6 +617,7 @@
                                 android:textSize="11sp" />
 
                             <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/dotSat"
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
                                 android:layout_marginTop="6dp"
@@ -468,6 +645,7 @@
                             android:orientation="vertical">
 
                             <TextView
+                                android:id="@+id/tvSun"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="CN"
@@ -475,6 +653,7 @@
                                 android:textSize="11sp" />
 
                             <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/dotSun"
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
                                 android:layout_marginTop="6dp"

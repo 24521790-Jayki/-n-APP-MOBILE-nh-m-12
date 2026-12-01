@@ -3,7 +3,9 @@ package com.example.group12;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.content.res.Configuration;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -29,6 +31,9 @@ import com.example.group12.api.BooksApi;
 import com.example.group12.api.BooksResponse;
 import com.example.group12.api.SessionManager;
 import com.example.group12.databinding.ActivityLibraryBinding;
+import com.example.group12.LibrarySettingsActivity;
+import com.example.group12.BookDetailActivity;
+import com.google.android.material.button.MaterialButton;
 
 import java.util.List;
 
@@ -49,7 +54,7 @@ public class LibraryActivity extends AppCompatActivity {
                     applyLibraryPreferences();
                 }
             }
-    );
+        );
 
     private final ActivityResultLauncher<Intent> sortLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
@@ -68,7 +73,7 @@ public class LibraryActivity extends AppCompatActivity {
                     bookAdapter.sortBooks(sortType);
                 }
             }
-    );
+        );
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -92,53 +97,34 @@ public class LibraryActivity extends AppCompatActivity {
         // Khoi tao chuc nang tim kiem
         setupSearch();
 
-        // Ap dung cai dat hien thi & sap xep da luu
-        applyLibraryPreferences();
-
-        // Tai danh sach sach tu Backend
-        fetchBooks();
-
-        // Nut Cai dat hien thi (Filter/Settings)
-        binding.btnFilter.setOnClickListener(v -> {
-            Intent intent = new Intent(LibraryActivity.this, LibrarySettingsActivity.class);
-            settingsLauncher.launch(intent);
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-        });
-
-        // Nut Sap xep (Sort)
-        binding.btnSort.setOnClickListener(v -> {
-            Intent intent = new Intent(LibraryActivity.this, LibrarySortActivity.class);
-            intent.putExtra(LibrarySortActivity.EXTRA_SORT_TYPE, bookAdapter.getCurrentSortType());
-            sortLauncher.launch(intent);
-            overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
-        });
-
-        // Upload sach
-        binding.btnUploadBook.setOnClickListener(v -> {
-            Intent intent = new Intent(LibraryActivity.this, UploadBookActivity.class);
-            startActivity(intent);
-        });
-
         // Filter chips navigation / filter
         binding.btnChipAll.setOnClickListener(v -> {
+            bookAdapter.setFilterType(BookAdapter.FILTER_ALL, this);
             bookAdapter.filterBooks("");
             updateBookCount();
-        });
-
-        binding.btnChipAudio.setOnClickListener(v -> {
-            Intent intent = new Intent(LibraryActivity.this, AudioLibraryActivity.class);
-            startActivity(intent);
+            updateChipSelection(0);
         });
 
         binding.btnChipOffline.setOnClickListener(v -> {
-            Intent intent = new Intent(LibraryActivity.this, OfflineLibraryActivity.class);
-            startActivity(intent);
+            bookAdapter.setFilterType(BookAdapter.FILTER_OFFLINE, this);
+            updateBookCount();
+            updateChipSelection(1);
         });
 
         binding.btnChipCommunity.setOnClickListener(v -> {
-            Intent intent = new Intent(LibraryActivity.this, CommunityLibraryActivity.class);
-            startActivity(intent);
+            bookAdapter.setFilterType(BookAdapter.FILTER_COMMUNITY, this);
+            updateBookCount();
+            updateChipSelection(2);
         });
+
+        binding.btnChipFavorite.setOnClickListener(v -> {
+            bookAdapter.setFilterType(BookAdapter.FILTER_FAVORITE, this);
+            updateBookCount();
+            updateChipSelection(3);
+        });
+
+        // Trang thai ban dau: dong bo dinh dang 4 nut (Tat ca active)
+        updateChipSelection(0);
 
         binding.btnScrollTop.setOnClickListener(v -> binding.recyclerBooks.smoothScrollToPosition(0));
 
@@ -162,8 +148,7 @@ public class LibraryActivity extends AppCompatActivity {
             Intent intent = new Intent(LibraryActivity.this, DashboardActivity.class);
             startActivity(intent);
             overridePendingTransition(0, 0);
-            finish();
-        });
+            finish();        });
 
         binding.navLibrary.setOnClickListener(v -> {
             // Dang o man hinh Library
@@ -173,82 +158,19 @@ public class LibraryActivity extends AppCompatActivity {
             Intent intent = new Intent(LibraryActivity.this, ProfileActivity.class);
             startActivity(intent);
             overridePendingTransition(0, 0);
-            finish();
-        });
-    }
+            finish();        });
 
-    @Override
-    protected void onResume() {
-        super.onResume();
-        applyLibraryPreferences();
-    }
-
-    @Override
-    public void onConfigurationChanged(@NonNull Configuration newConfig) {
-        super.onConfigurationChanged(newConfig);
-        applyLayoutManager();
-    }
+        // Goi API lay danh sach sach
+        fetchBooks();    }
 
     private void applyLibraryPreferences() {
         String displayMode = libraryPrefs.getString(LibrarySettingsActivity.KEY_DISPLAY_MODE, "grid");
-        boolean isList = "list".equalsIgnoreCase(displayMode);
-        bookAdapter.setDisplayMode(isList ? BookAdapter.VIEW_TYPE_LIST : BookAdapter.VIEW_TYPE_GRID);
-
         boolean showAudio = libraryPrefs.getBoolean(LibrarySettingsActivity.KEY_SHOW_AUDIO, true);
-        bookAdapter.setShowAudioBadge(showAudio);
+        boolean showProgress = libraryPrefs.getBoolean(LibrarySettingsActivity.KEY_SHOW_PROGRESS, true);
+        boolean wifiOnly = libraryPrefs.getBoolean(LibrarySettingsActivity.KEY_WIFI_ONLY, false);
 
-        int savedSortType = libraryPrefs.getInt(LibrarySortActivity.KEY_SORT_TYPE, BookAdapter.SORT_NEWEST);
-        String savedSortName = libraryPrefs.getString(LibrarySortActivity.KEY_SORT_NAME, "Mới nhất");
-        binding.txtCurrentSort.setText(savedSortName);
-        bookAdapter.sortBooks(savedSortType);
-
-        applyLayoutManager();
-    }
-
-    private void applyLayoutManager() {
-        String displayMode = libraryPrefs.getString(LibrarySettingsActivity.KEY_DISPLAY_MODE, "grid");
-        boolean isLandscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
-        if ("list".equalsIgnoreCase(displayMode)) {
-            binding.recyclerBooks.setLayoutManager(new LinearLayoutManager(this));
-        } else {
-            int spanCount = isLandscape ? 3 : 2;
-            binding.recyclerBooks.setLayoutManager(new GridLayoutManager(this, spanCount));
-        }
-
-        if (binding.topHeader != null) {
-            float density = getResources().getDisplayMetrics().density;
-            int topPad = isLandscape ? (int) (6 * density) : (int) (20 * density);
-            int bottomPad = isLandscape ? (int) (4 * density) : (int) (8 * density);
-            binding.topHeader.setPadding(
-                    (int) (16 * density),
-                    topPad,
-                    (int) (16 * density),
-                    bottomPad
-            );
-        }
-    }
-
-    // Cau hinh chuc nang tim kiem sach
-    private void setupSearch() {
-        binding.etSearchBook.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                bookAdapter.filterBooks(s.toString());
-                updateBookCount();
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {}
-        });
-    }
-
-    private void updateBookCount() {
-        int totalBooks = bookAdapter.getItemCount();
-        binding.txtBookCount.setText(totalBooks + " cuốn sách");
-    }
+        if (bookAdapter != null) {            bookAdapter.setDisplayMode("list".equalsIgnoreCase(displayMode) ? BookAdapter.VIEW_TYPE_LIST : BookAdapter.VIEW_TYPE_GRID);
+            bookAdapter.setShowAudioBadge(showAudio);        }    }
 
     private void setupRecyclerView() {
         bookAdapter = new BookAdapter();
@@ -262,47 +184,45 @@ public class LibraryActivity extends AppCompatActivity {
             intent.putExtra("book_title", book.getTitle());
             intent.putExtra("book_author", book.getAuthor());
             intent.putExtra("book_category", book.getCategoryName());
-            intent.putExtra("book_description", book.getDescription());
-            startActivity(intent);
-        });
-    }
+            intent.putExtra("book_description", book.getDescription());            startActivity(intent);        });    }
+
+    private void applyLayoutManager() {
+        String displayMode = libraryPrefs.getString(LibrarySettingsActivity.KEY_DISPLAY_MODE, "grid");
+        if ("list".equalsIgnoreCase(displayMode)) {
+            binding.recyclerBooks.setLayoutManager(new LinearLayoutManager(this));            bookAdapter.setDisplayMode(BookAdapter.VIEW_TYPE_LIST);        } else {
+            binding.recyclerBooks.setLayoutManager(new GridLayoutManager(this, 2));            bookAdapter.setDisplayMode(BookAdapter.VIEW_TYPE_GRID);        }    }
+
+    private void setupSearch() {
+        binding.etSearchBook.addTextChangedListener(new TextWatcher() {            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                bookAdapter.filterBooks(s.toString());                updateBookCount();            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}        });    }
+
+    private void updateBookCount() {
+        int totalBooks = bookAdapter.getItemCount();
+        binding.txtBookCount.setText(totalBooks + " cuốn sách");    }
+
+    private void updateChipSelection(int selectedIndex) {
+        MaterialButton[] chips = {binding.btnChipAll, binding.btnChipOffline, binding.btnChipCommunity, binding.btnChipFavorite};
+        int activeColor = Color.parseColor("#2563EB");
+        int activeTextColor = Color.parseColor("#FFFFFF");
+        int inactiveBgColor = Color.parseColor("#F1F5F9");
+        int inactiveTextColor = Color.parseColor("#64748B");
+
+        for (int i = 0; i < chips.length; i++) {            if (i == selectedIndex) {                chips[i].setBackgroundTintList(ColorStateList.valueOf(activeColor));                chips[i].setTextColor(activeTextColor);            } else {                chips[i].setBackgroundTintList(ColorStateList.valueOf(inactiveBgColor));                chips[i].setTextColor(inactiveTextColor);            }        }    }
 
     // Goi API lay danh sach sach
     private void fetchBooks() {
-        SessionManager sessionManager = new SessionManager(this);
-        String token = sessionManager.getToken();
+        SessionManager sessionManager = new SessionManager(this);        String token = sessionManager.getToken();
 
-        if (token == null || token.isEmpty()) {
-            Toast.makeText(this, "Vui lòng đăng nhập lại", Toast.LENGTH_LONG).show();
-            return;
-        }
+        if (token == null || token.isEmpty()) {            Toast.makeText(this, "Vui lòng đăng nhập lại", Toast.LENGTH_LONG).show();            return;        }
 
-        BooksApi booksApi = ApiClient.getClient().create(BooksApi.class);
-
-        booksApi.getBooks("Bearer " + token).enqueue(new Callback<BooksResponse>() {
-            @Override
-            public void onResponse(Call<BooksResponse> call, Response<BooksResponse> response) {
-                if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
-                    List<Book> books = response.body().getData();
-                    bookAdapter.setBooks(books);
-                    updateBookCount();
-                } else {
-                    Toast.makeText(
-                            LibraryActivity.this,
-                            "Không thể tải sách - HTTP " + response.code(),
-                            Toast.LENGTH_LONG
-                    ).show();
-                }
-            }
-
-            @Override
-            public void onFailure(Call<BooksResponse> call, Throwable t) {
-                Toast.makeText(
-                        LibraryActivity.this,
-                        "Lỗi kết nối: " + t.getMessage(),
-                        Toast.LENGTH_LONG
-                ).show();
-            }
-        });
-    }
-}
+        BooksApi booksApi = ApiClient.getClient().create(BooksApi.class);        booksApi.getBooks("Bearer " + token).enqueue(new Callback<BooksResponse>() {            @Override
+            public void onResponse(Call<BooksResponse> call, Response<BooksResponse> response) {                if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {                    List<Book> books = response.body().getData();                    bookAdapter.setBooks(books);                    updateBookCount();                } else {                    Toast.makeText(                            LibraryActivity.this,                            "Không thể tải sách - HTTP " + response.code(),                            Toast.LENGTH_LONG                    ).show();                }            }
+            @Override
+            public void onFailure(Call<BooksResponse> call, Throwable t) {                Toast.makeText(                        LibraryActivity.this,                        "Lỗi kết nối: " + t.getMessage(),                        Toast.LENGTH_LONG                ).show();            }        });    }}

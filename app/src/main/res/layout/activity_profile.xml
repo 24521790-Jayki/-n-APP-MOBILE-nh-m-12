@@ -120,6 +120,7 @@
 
         <!-- 3. Khối Thống kê Chuỗi 7 ngày đọc liên tục (Streak Card) -->
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardStreak"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"

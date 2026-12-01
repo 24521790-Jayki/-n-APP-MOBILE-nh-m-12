@@ -239,11 +239,6 @@ public class AudioPlayerActivity extends AppCompatActivity
             for (Element br : doc.select("br")) {
                 br.replaceWith(new org.jsoup.nodes.TextNode("\n"));
             }
-            for (Element inline : doc.select("span, i, b, em, strong, a, u")) {
-                inline.prepend(" ");
-                inline.append(" ");
-            }
-
             Elements blockElements = doc.select("p, h1, h2, h3, h4, h5, h6, li, blockquote, div");
             if (blockElements.isEmpty()) {
                 blockElements = doc.select("body");
@@ -255,18 +250,16 @@ public class AudioPlayerActivity extends AppCompatActivity
                     continue;
                 }
 
-                String html = el.html().replaceAll("(?i)&nbsp;", "\u00A0");
-                Document tempDoc = Jsoup.parse(html);
-                tempDoc.outputSettings().prettyPrint(false);
+                // Trich xuat theo DOM (bao toan inline whitespace, khong chen space may moc).
+                String rawText = getWholeTextFromElement(el);
+                if (rawText == null || rawText.trim().isEmpty()) continue;
 
-                String text = tempDoc.text();
-                if (text == null || text.trim().isEmpty()) continue;
-
-                String[] lines = text.split("\\r?\\n+");
+                String[] lines = rawText.split("\\r?\\n+");
                 for (String line : lines) {
-                    String body = line.replaceAll("\\s+", " ").trim();
+                    String body = line.replaceAll("[ \\t\\u00A0]+", " ").trim();
                     if (body.isEmpty()) continue;
-                    String formattedLine = "    " + body;
+                    // Khong chen 4 space thu le vao noi dung doc TTS.
+                    String formattedLine = body;
 
                     List<Sentence> sentences = new ArrayList<>();
                     String[] rawSentences = formattedLine.split("(?<=[.!?…])\\s+");
@@ -292,6 +285,43 @@ public class AudioPlayerActivity extends AppCompatActivity
         }
 
         targetChap.setParagraphs(paragraphs);
+    }
+
+    // Trich xuat van ban theo DOM, bao toan whitespace goc cua inline va ranh gioi block/<br>.
+    private String getWholeTextFromElement(org.jsoup.nodes.Node node) {
+        StringBuilder sb = new StringBuilder();
+        appendNodeText(node, sb);
+        return sb.toString();
+    }
+
+    private void appendNodeText(org.jsoup.nodes.Node node, StringBuilder sb) {
+        if (node instanceof org.jsoup.nodes.TextNode) {
+            sb.append(((org.jsoup.nodes.TextNode) node).getWholeText());
+        } else if (node instanceof Element) {
+            Element element = (Element) node;
+            String tagName = element.tagName().toLowerCase();
+
+            if (tagName.equals("br")) {
+                sb.append("\n");
+                return;
+            }
+
+            boolean isBlock = element.isBlock() || tagName.equals("p") || tagName.equals("div")
+                    || tagName.startsWith("h") || tagName.equals("li") || tagName.equals("blockquote")
+                    || tagName.equals("tr");
+
+            if (isBlock && sb.length() > 0 && sb.charAt(sb.length() - 1) != '\n') {
+                sb.append("\n");
+            }
+
+            for (org.jsoup.nodes.Node child : element.childNodes()) {
+                appendNodeText(child, sb);
+            }
+
+            if (isBlock && sb.length() > 0 && sb.charAt(sb.length() - 1) != '\n') {
+                sb.append("\n");
+            }
+        }
     }
 
     private void setupListeners() {

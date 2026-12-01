@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Thumb luon trang de dam bao do tuong phan tren track co mau -->
+    <item android:state_checked="true" android:color="#FFFFFF" />
+    <item android:color="#FFFFFF" />
+</selector>

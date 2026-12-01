@@ -59,6 +59,9 @@ public class EpubContentParser {
                 Document doc = Jsoup.parse(is, "UTF-8", "");
                 is.close();
 
+                // Bo qua trang thong tin (credits) va muc luc (TOC) de khong tinh la chuong
+                if (shouldSkipNonContentPage(doc)) continue;
+
                 Chapter chapter = new Chapter();
                 chapter.setChapterIndex(chapterIdx);
 
@@ -189,16 +192,64 @@ public class EpubContentParser {
         }
     }
 
+    // Phat hien trang khong phai noi dung (credits / muc luc) de bo qua
+    private static boolean shouldSkipNonContentPage(Document doc) {
+        if (doc == null || doc.body() == null) return true;
+        Elements ps = doc.select("p");
+        if (ps.isEmpty()) return false;
+
+        // Dem so doan van ma noi dung chinh la mot lien ket <a href> (dang muc luc)
+        int linkParas = 0;
+        for (Element p : ps) {
+            Element a = p.selectFirst("a[href]");
+            if (a != null) {
+                String pText = p.text().trim();
+                String aText = a.text().trim();
+                if (pText.length() > 0 && aText.length() >= pText.length() * 0.5) {
+                    linkParas++;
+                }
+            }
+        }
+        // Muc luc: da so doan la lien ket ( den file khac ) -> bo qua
+        if (linkParas >= 3 && linkParas * 10 >= ps.size() * 6) {
+            return true;
+        }
+
+        // Trang thong tin (credits): it doan + chua tu khoa gioi thieu
+        if (ps.size() <= 8) {
+            String bodyText = doc.body().text();
+            if (bodyText.contains("Tác giả") || bodyText.contains("Bản dịch")
+                    || bodyText.contains("Chuyển sang Epub") || bodyText.contains("Epub bởi")
+                    || bodyText.contains("Tôi dịch") || bodyText.contains("Người dịch")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // Trich xuat tieu de chuong
     private static String extractChapterTitle(Document doc, int chapterIdx) {
+        // Uu tien the <title> hop le (bo qua "Unknown"/rong)
         Element titleEl = doc.selectFirst("title");
-        if (titleEl != null && !titleEl.text().trim().isEmpty()) {
-            return titleEl.text().trim();
+        if (titleEl != null) {
+            String t = titleEl.text().trim();
+            if (!t.isEmpty() && !t.equalsIgnoreCase("Unknown") && !t.equalsIgnoreCase("null")) {
+                return t;
+            }
         }
+        // Sau do uu tien heading <h1>/<h2>/<h3>
         for (String tag : new String[]{"h1", "h2", "h3"}) {
             Element h = doc.selectFirst(tag);
             if (h != null && !h.text().trim().isEmpty()) {
                 return h.text().trim();
+            }
+        }
+        // Roi den doan <p> dau tien co noi dung dang tieu de (vd: "Chương 1 : ...")
+        Element firstP = doc.selectFirst("p");
+        if (firstP != null) {
+            String t = firstP.text().trim();
+            if (!t.isEmpty() && t.length() <= 120) {
+                return t;
             }
         }
         return "Chương " + (chapterIdx + 1);
@@ -211,17 +262,7 @@ public class EpubContentParser {
 
         Document cloneDoc = doc.clone();
 
-        // 1. Thay the <br> thanh ky tu xuong dong \n
-        for (Element br : cloneDoc.select("br")) {
-            br.replaceWith(new TextNode("\n"));
-        }
-
-        // 2. Them khoang trang an toan quanh the inline de tranh dinh chu
-        for (Element inline : cloneDoc.select("span, i, b, em, strong, a, u")) {
-            inline.prepend(" ");
-            inline.append(" ");
-        }
-
+        // Trich xuat van ban theo DOM (bao toan whitespace goc, khong chen space may moc).
         Elements blockElements = cloneDoc.select("p, h1, h2, h3, h4, h5, h6, li, blockquote, div");
         if (blockElements.isEmpty()) {
             blockElements = cloneDoc.select("body");
@@ -241,19 +282,17 @@ public class EpubContentParser {
                 type = "center";
             }
 
-            String html = el.html().replaceAll("(?i)&nbsp;", "\u00A0");
-            Document tempDoc = Jsoup.parse(html);
-            tempDoc.outputSettings().prettyPrint(false);
+            // Trich xuat van ban theo DOM: bao toan inline whitespace, giu ranh gioi block & <br>.
+            String rawText = getWholeTextFromElement(el);
+            if (rawText == null || rawText.trim().isEmpty()) continue;
 
-            String text = tempDoc.text();
-            if (text == null || text.trim().isEmpty()) continue;
-
-            String[] lines = text.split("\\r?\\n+");
+            String[] lines = rawText.split("\\r?\\n+");
             for (String line : lines) {
                 String cleanText = line.replaceAll("[ \\t\\u00A0]+", " ").trim();
                 if (cleanText.isEmpty()) continue;
 
-                String formattedText = type.equals("body") ? "    " + cleanText : cleanText;
+                // Khong chen 4 space thu le; viec thut dau dong duoc xu ly o tang trinh bay (Reader).
+                String formattedText = cleanText;
                 String paragraphId = "chap_" + chapterIdx + "_para_" + paraIdx;
                 List<Sentence> sentences = splitSentences(formattedText, chapterIdx, paraIdx);
 
@@ -272,7 +311,7 @@ public class EpubContentParser {
                     String cleanText = line.replaceAll("[ \\t\\u00A0]+", " ").trim();
                     if (cleanText.isEmpty()) continue;
 
-                    String formattedText = "    " + cleanText;
+                    String formattedText = cleanText;
                     String paragraphId = "chap_" + chapterIdx + "_para_" + paraIdx;
                     List<Sentence> sentences = splitSentences(formattedText, chapterIdx, paraIdx);
 

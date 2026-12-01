@@ -1,20 +1,31 @@
+
 package com.example.group12;
 
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.speech.tts.Voice;
+import android.view.MotionEvent;
 import android.view.View;
+import android.widget.PopupMenu;
 import android.widget.SeekBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.group12.api.ApiClient;
 import com.example.group12.databinding.ActivityReaderBinding;
+import com.example.group12.db.entity.ReadingProgress;
 import com.example.group12.model.BookChaptersResponse;
 import com.example.group12.model.BookContent;
 import com.example.group12.model.Chapter;
@@ -52,11 +63,17 @@ public class ReaderActivity extends AppCompatActivity
     private int currentChapterIndex = 0;
     private int totalChapters = 0;
     private BookContent currentBookContent;
+    private ReadingProgress pendingProgress;
+    private boolean hasRestoredProgress = false;
 
     // Trang thai hien thi Header & Footer va SeekBar
     private boolean isHeaderFooterVisible = true;
     private boolean isUserScrollingSeekBar = false;
+    private boolean suppressAutoHide = false;
+    // Thoi diem (ms) den khi het tat auto-scroll theo TTS (tranh giật khi nguoi dung vuot)
+    private long suppressAutoScrollUntil = 0L;
     private String currentThemeKey = "sepia";
+    private String currentFont = "serif";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -69,6 +86,18 @@ public class ReaderActivity extends AppCompatActivity
 
         // Khoi tao RecyclerView va Adapter cho doan van EPUB
         setupRecyclerView();
+
+        // Load theme va font size tu SharedPreferences (global cho tat ca sach)
+        SharedPreferences readerPrefs = getSharedPreferences("reader_prefs", Context.MODE_PRIVATE);
+        currentThemeKey = readerPrefs.getString("reader_theme", "sepia");
+        float fontScale = readerPrefs.getFloat("reader_font_scale", 1.0f);
+        String font = readerPrefs.getString("reader_font", "serif");
+        this.currentFont = font;
+
+        // Ap dung theme va font size
+        applyTheme(currentThemeKey);
+        paragraphAdapter.setFontScale(fontScale);
+        paragraphAdapter.setFont(font);
 
         // Nhan bookId duoc truyen sang
         int bookId = getIntent().getIntExtra("bookId", getIntent().getIntExtra("book_id", -1));
@@ -113,18 +142,72 @@ public class ReaderActivity extends AppCompatActivity
         binding.recyclerViewParagraphs.setLayoutManager(new LinearLayoutManager(this));
         binding.recyclerViewParagraphs.setAdapter(paragraphAdapter);
 
-        // Khi nguoi dung cham vao mot doan van tren Reader UI -> Phat TTS tu doan van do
-        paragraphAdapter.setOnParagraphClickListener(paragraphIndex -> {
-            TtsMediaSessionService ttsService = TtsMediaSessionService.getInstance();
-            if (ttsService != null) {
-                ttsService.seekTo(currentChapterIndex, paragraphIndex, 0);
-                ttsService.startReading();
-                Toast.makeText(this, "Đang phát TTS từ đoạn " + (paragraphIndex + 1), Toast.LENGTH_SHORT).show();
-            } else {
-                startService(new Intent(this, TtsMediaSessionService.class));
-                Toast.makeText(this, "Đang khởi tạo TTS Service...", Toast.LENGTH_SHORT).show();
+        // Chon van ban (nhan giu tu chon nguyen doan) -> ActionMode: Dich hoac Bat TTS
+        paragraphAdapter.setOnParagraphActionListener(new ReaderParagraphAdapter.OnParagraphActionListener() {
+            @Override
+            public void onTranslate(String text, int paragraphIndex) {
+                Intent intent = new Intent(ReaderActivity.this, AiDictionaryActivity.class);
+                intent.putExtra("selected_text", text);
+                startActivity(intent);
+            }
+
+            @Override
+            public void onStartTts(int paragraphIndex) {
+                startTtsFrom(paragraphIndex);
             }
         });
+    }
+
+    // Hien hop thoai chon van ban cua mot doan (co the boi den de dich)
+    private void showTextSelectionDialog(int paragraphIndex) {
+        if (paragraphIndex < 0) return;
+        String fullText = "";
+        if (currentBookContent != null && currentChapterIndex < currentBookContent.getChapters().size()) {
+            List<Paragraph> ps = currentBookContent.getChapters().get(currentChapterIndex).getParagraphs();
+            if (ps != null && paragraphIndex < ps.size()) {
+                fullText = ps.get(paragraphIndex).getFullText();
+            }
+        }
+        if (fullText.isEmpty()) return;
+        final String paraText = fullText;
+
+        com.google.android.material.dialog.MaterialAlertDialogBuilder builder =
+                new com.google.android.material.dialog.MaterialAlertDialogBuilder(this);
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_text_selection, null);
+        final TextView txtSelectable = dialogView.findViewById(R.id.txtSelectable);
+        txtSelectable.setText(paraText);
+
+        dialogView.findViewById(R.id.btnTranslateSelection).setOnClickListener(v -> {
+            int s = txtSelectable.getSelectionStart();
+            int e = txtSelectable.getSelectionEnd();
+            String selected = paraText;
+            if (s >= 0 && e > s) {
+                selected = paraText.substring(s, e);
+            }
+            Intent intent = new Intent(this, AiDictionaryActivity.class);
+            intent.putExtra("selected_text", selected);
+            startActivity(intent);
+        });
+        dialogView.findViewById(R.id.btnTtsSelection).setOnClickListener(v -> startTtsFrom(paragraphIndex));
+
+        builder.setView(dialogView);
+        builder.show();
+    }
+
+    // Bat dau doc TTS tu mot doan van cu the (co the khoi tao service neu chua co)
+    private void startTtsFrom(int paragraphIndex) {
+        TtsMediaSessionService ttsService = TtsMediaSessionService.getInstance();
+        if (ttsService != null) {
+            if (currentBookContent != null) {
+                ttsService.setBookContent(currentBookContent);
+            }
+            ttsService.seekTo(currentChapterIndex, paragraphIndex, 0);
+            ttsService.startReading();
+            Toast.makeText(this, "Đang phát TTS từ đoạn " + (paragraphIndex + 1), Toast.LENGTH_SHORT).show();
+        } else {
+            startService(new Intent(this, TtsMediaSessionService.class));
+            Toast.makeText(this, "Đang khởi tạo TTS Service...", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void setupViewModelObservers() {
@@ -144,6 +227,12 @@ public class ReaderActivity extends AppCompatActivity
                 // Hien thi chuong hien tai
                 displayChapter(currentChapterIndex);
 
+                // Khoi phuc tien do doc da luu (chi 1 lan duy nhat)
+                if (pendingProgress != null && !hasRestoredProgress) {
+                    restoreReadingProgress(pendingProgress);
+                    hasRestoredProgress = true;
+                }
+
                 // Truyen noi dung sach sang TTS Service
                 TtsMediaSessionService ttsService = TtsMediaSessionService.getInstance();
                 if (ttsService != null) {
@@ -154,10 +243,27 @@ public class ReaderActivity extends AppCompatActivity
 
         // Fallback neu tai hoac parse EPUB that bai -> dung API chapter html cu
         viewModel.getErrorMessage().observe(this, error -> {
-            if (currentBookContent == null && currentBookId != -1) {
+            if (error != null && error.contains("chưa được tải xuống")) {
+                // Hiển thị nút tải xuống
+                binding.btnDownloadBook.setVisibility(View.VISIBLE);
+            } else if (currentBookContent == null && currentBookId != -1) {
                 loadBookChaptersFromApi(currentBookId);
             }
         });
+
+        // Quan sat tien do doc da luu -> khoi phuc vi tri doc
+        if (currentBookId != -1) {
+            viewModel.getProgressLive(currentBookId).observe(this, progress -> {
+                if (progress != null) {
+                    pendingProgress = progress;
+                    // Chi khoi phuc 1 lan duy nhat (tranh tu dong cuon theo moi lan luu tien do)
+                    if (currentBookContent != null && !hasRestoredProgress) {
+                        restoreReadingProgress(progress);
+                        hasRestoredProgress = true;
+                    }
+                }
+            });
+        }
     }
 
     private void setupTtsObservers() {
@@ -176,19 +282,23 @@ public class ReaderActivity extends AppCompatActivity
                     }
                     updateProgressText(position.paragraphIndex, totalParas);
 
-                    if (!isUserScrollingSeekBar) {
-                        scrollToParagraphIndex(position.paragraphIndex);
-                    }
+                    // Khong tu dong cuon theo TTS nua (chi to dam dong dang doc).
                 }
 
-                // Luu tien do doc
+                // Luu tien do doc (per chapter)
                 viewModel.saveProgress(currentBookId, currentChapterIndex, position.paragraphIndex, position.sentenceIndex, 1.0f);
             }
         });
 
         // Cap nhat trang thai nut Play Audio
         TtsMediaSessionService.getPlayingStateLive().observe(this, isPlaying -> {
-            // UI phan hoi trang thai phat giong noi
+            if (binding != null && binding.btnAudioIcon != null) {
+                if (isPlaying) {
+                    binding.btnAudioIcon.setImageResource(R.drawable.ic_pause);
+                } else {
+                    binding.btnAudioIcon.setImageResource(R.drawable.ic_play);
+                }
+            }
         });
     }
 
@@ -215,6 +325,70 @@ public class ReaderActivity extends AppCompatActivity
         binding.nestedScrollView.post(() -> binding.nestedScrollView.scrollTo(0, 0));
     }
 
+    // Khôi phục tiến độ đọc: scroll đến đoạn, highlight đoạn, setup TTS position (KHÔNG auto-play)
+    private void restoreReadingProgress(ReadingProgress progress) {
+        if (currentBookContent == null || currentBookContent.getChapters() == null) return;
+
+        // Khong auto-hide header trong luc khoi phuc (scroll chuong trinh se ban scroll event)
+        suppressAutoHide = true;
+
+        int savedChapterIdx = progress.getChapterIndex();
+        int savedParaIdx = progress.getParagraphIndex();
+        int savedSentIdx = progress.getSentenceIndex();
+        float savedSpeed = progress.getTtsSpeed();
+
+        // Nếu chapter khác với chapter hiện tại -> chuyển chapter trước
+        if (savedChapterIdx != currentChapterIndex) {
+            currentChapterIndex = savedChapterIdx;
+            displayChapter(savedChapterIdx);
+        }
+
+        // Scroll đến đoạn đã đọc
+        if (savedParaIdx >= 0) {
+            scrollToParagraphIndex(savedParaIdx);
+
+            // Highlight đoạn đang đọc
+            paragraphAdapter.setHighlight(savedParaIdx, Math.max(0, savedSentIdx - 1));
+
+            // Cập nhật thanh tiến trình
+            int totalParas = currentBookContent.getChapters().get(currentChapterIndex).getParagraphs().size();
+            updateProgressText(savedParaIdx, totalParas);
+        }
+
+        // Setup TTS position nhưng KHÔNG auto-play
+        TtsMediaSessionService ttsService = TtsMediaSessionService.getInstance();
+        if (ttsService != null && savedSentIdx > 0) {
+            ttsService.seekTo(savedChapterIdx, savedParaIdx, savedSentIdx);
+            ttsService.setSpeed(savedSpeed);
+        }
+
+        // Ket thuc khoi phuc: hien lai header & bat lai auto-hide sau 600ms
+        showHeaderAndFooter();
+        binding.nestedScrollView.postDelayed(() -> suppressAutoHide = false, 600);
+    }
+
+    private void scrollToParagraphIndex(int paragraphIndex) {
+        if (paragraphIndex < 0) return;
+        binding.nestedScrollView.post(() -> {
+            RecyclerView recyclerView = binding.recyclerViewParagraphs;
+            RecyclerView.LayoutManager layoutManager = recyclerView.getLayoutManager();
+            if (layoutManager instanceof LinearLayoutManager) {
+                View view = layoutManager.findViewByPosition(paragraphIndex);
+                if (view != null) {
+                    int[] viewLocation = new int[2];
+                    view.getLocationOnScreen(viewLocation);
+                    int[] recyclerLocation = new int[2];
+                    recyclerView.getLocationOnScreen(recyclerLocation);
+                    int scrollY = viewLocation[1] - recyclerLocation[1] + binding.nestedScrollView.getScrollY();
+                    binding.nestedScrollView.smoothScrollTo(0, scrollY - binding.nestedScrollView.getHeight() / 3);
+                } else {
+                    // Item chưa render -> dùng smoothScrollToPosition
+                    ((LinearLayoutManager) layoutManager).scrollToPositionWithOffset(paragraphIndex, binding.nestedScrollView.getHeight() / 3);
+                }
+            }
+        });
+    }
+
     private void updateProgressText(int currentParaIdx, int totalParas) {
         int parasCount = Math.max(1, totalParas);
         int percent = (int) (((currentParaIdx + 1) * 100.0f) / parasCount);
@@ -233,42 +407,82 @@ public class ReaderActivity extends AppCompatActivity
             int dy = scrollY - oldScrollY;
 
             // Vuot xuong -> An Header & Footer; Vuot len -> Hien Header & Footer
-            if (dy > 12) {
-                hideHeaderAndFooter();
-            } else if (dy < -12) {
-                showHeaderAndFooter();
+            // (Bo qua khi dang khoi phuc tien do doc de tranh tu dong an header)
+            if (!suppressAutoHide) {
+                if (dy > 12) {
+                    hideHeaderAndFooter();
+                } else if (dy < -12) {
+                    showHeaderAndFooter();
+                }
             }
 
-            // Cap nhat tien do doc tu dong theo vi tri vuot scrollY
-            if (!isUserScrollingSeekBar) {
+            // Chi luu tien do khi nguoi dung VUOT (co cham man hinh).
+            // Tranh ghi de tien do khi scroll chuong trinh (displayChapter/restore) lam mat lich su.
+            if (!isUserScrollingSeekBar && System.currentTimeMillis() <= suppressAutoScrollUntil) {
                 updateProgressFromScroll();
             }
         });
 
-        // Nut bat/tat doc TTS va mo cai dat TTS
+        // Khi nguoi dung cham/vuot -> tam tat auto-scroll theo TTS trong 2s de khong bi giat ve dong to dam
+        View.OnTouchListener userTouchListener = (v, event) -> {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
+                suppressAutoScrollUntil = System.currentTimeMillis() + 2000L;
+            }
+            return false; // khong chan touch, van cuon binh thuong
+        };
+        binding.nestedScrollView.setOnTouchListener(userTouchListener);
+        binding.recyclerViewParagraphs.setOnTouchListener(userTouchListener);
+
+        // Nut audio: mac dinh phat TTS tu dau; neu co lich su doc -> hoi "Tu dau / Tiep tuc"
         binding.btnAudio.setOnClickListener(v -> {
             TtsMediaSessionService ttsService = TtsMediaSessionService.getInstance();
-            if (ttsService != null) {
-                if (ttsService.isCurrentlyPlaying()) {
-                    ttsService.pauseReading();
-                    Toast.makeText(this, "Đã tạm dừng TTS", Toast.LENGTH_SHORT).show();
-                } else {
-                    if (currentBookContent != null) {
-                        ttsService.setBookContent(currentBookContent);
-                        ttsService.seekTo(currentChapterIndex, 0, 0);
-                        ttsService.startReading();
-                    }
-                }
+            if (ttsService != null && ttsService.isCurrentlyPlaying()) {
+                ttsService.pauseReading();
+                Toast.makeText(this, "Đã tạm dừng TTS", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            // Co lich su doc (vi tri da luu khac dau) -> hien popup hoi
+            boolean hasHistory = pendingProgress != null
+                    && (pendingProgress.getParagraphIndex() > 0 || pendingProgress.getSentenceIndex() > 0);
+            if (hasHistory) {
+                final int savedPara = pendingProgress.getParagraphIndex();
+                final int savedSent = pendingProgress.getSentenceIndex();
+                new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                        .setTitle("Phát TTS")
+                        .setMessage("Bạn muốn bắt đầu đọc từ đầu hay tiếp tục từ vị trí hiện tại?")
+                        .setPositiveButton("Tiếp tục", (d, w) -> {
+                            TtsMediaSessionService s = TtsMediaSessionService.getInstance();
+                            if (s == null) {
+                                startService(new Intent(this, TtsMediaSessionService.class));
+                                Toast.makeText(this, "Đang khởi tạo TTS, vui lòng chọn lại để tiếp tục", Toast.LENGTH_SHORT).show();
+                                return;
+                            }
+                            if (currentBookContent != null) {
+                                s.setBookContent(currentBookContent);
+                            }
+                            s.seekTo(currentChapterIndex, savedPara, savedSent);
+                            s.startReading();
+                            Toast.makeText(this, "Tiếp tục đọc từ đoạn " + (savedPara + 1), Toast.LENGTH_SHORT).show();
+                        })
+                        .setNegativeButton("Từ đầu", (d, w) -> startTtsFrom(0))
+                        .setNeutralButton("Hủy", null)
+                        .show();
             } else {
-                Intent intent = new Intent(this, TtsMediaSessionService.class);
-                startService(intent);
-                Toast.makeText(this, "Đang khởi tạo dịch vụ TTS...", Toast.LENGTH_SHORT).show();
+                // Khong co lich su -> phat tu dau
+                startTtsFrom(0);
             }
         });
 
         binding.btnAudio.setOnLongClickListener(v -> {
             openTtsSettingsBottomSheet();
             return true;
+        });
+
+        // Nút tải xuống sách
+        binding.btnDownloadBook.setOnClickListener(v -> {
+            viewModel.downloadBook(currentBookId);
         });
 
         // Thanh trượt SeekBar tien trinh doc liên tục 0% -> 100%
@@ -381,6 +595,13 @@ public class ReaderActivity extends AppCompatActivity
         binding.themeSystem.setOnClickListener(systemListener);
         binding.cardSystem.setOnClickListener(systemListener);
 
+        // Chon font chu
+        binding.fontSerif.setOnClickListener(v -> applyFont("serif"));
+        binding.fontSans.setOnClickListener(v -> applyFont("sans-serif"));
+        binding.fontMono.setOnClickListener(v -> applyFont("monospace"));
+        binding.fontCursive.setOnClickListener(v -> applyFont("cursive"));
+        applyFont(currentFont); // highlight lua chon hien tai
+
         binding.btnTranslate.setOnClickListener(v -> {
             Intent intent = new Intent(this, AiDictionaryActivity.class);
             intent.putExtra("selected_text", selectedText);
@@ -434,33 +655,9 @@ public class ReaderActivity extends AppCompatActivity
 
         int currentParaIdx = Math.min(totalParas - 1, Math.round(ratio * (totalParas - 1)));
         updateProgressText(currentParaIdx, totalParas);
-    }
 
-    private void scrollToParagraphIndex(int targetParaIdx) {
-        if (currentBookContent == null || currentBookContent.getChapters() == null) return;
-        List<Chapter> chapters = currentBookContent.getChapters();
-        if (currentChapterIndex < 0 || currentChapterIndex >= chapters.size()) return;
-
-        Chapter chapter = chapters.get(currentChapterIndex);
-        List<Paragraph> paras = chapter.getParagraphs();
-        if (paras == null || paras.isEmpty()) return;
-
-        int totalParas = paras.size();
-        int safeIdx = Math.max(0, Math.min(totalParas - 1, targetParaIdx));
-
-        View child = binding.nestedScrollView.getChildAt(0);
-        if (child == null) return;
-
-        int childHeight = child.getHeight();
-        int scrollViewHeight = binding.nestedScrollView.getHeight();
-        int maxScroll = Math.max(0, childHeight - scrollViewHeight);
-
-        int targetY = 0;
-        if (totalParas > 1) {
-            targetY = Math.round(((float) safeIdx / (totalParas - 1)) * maxScroll);
-        }
-
-        binding.nestedScrollView.smoothScrollTo(0, targetY);
+        // Luu tien do doc khi nguoi dung vuot scroll (per chapter)
+        viewModel.saveProgress(currentBookId, currentChapterIndex, currentParaIdx, 0, 1.0f);
     }
 
     private void hideHeaderAndFooter() {
@@ -569,9 +766,43 @@ public class ReaderActivity extends AppCompatActivity
         }
     }
 
+    // Ap dung font chu: cap nhat adapter, luu prefs, highlight lua chon
+    private void applyFont(String fontKey) {
+        if (binding == null) return;
+        this.currentFont = fontKey;
+        if (paragraphAdapter != null) {
+            paragraphAdapter.setFont(fontKey);
+        }
+        getSharedPreferences("reader_prefs", Context.MODE_PRIVATE).edit().putString("reader_font", fontKey).apply();
+
+        int selectedBg = Color.parseColor("#DBEAFE");
+        int normalBg = Color.TRANSPARENT;
+        binding.fontSerif.setBackgroundColor(normalBg);
+        binding.fontSans.setBackgroundColor(normalBg);
+        binding.fontMono.setBackgroundColor(normalBg);
+        binding.fontCursive.setBackgroundColor(normalBg);
+        switch (fontKey) {
+            case "sans-serif":
+                binding.fontSans.setBackgroundColor(selectedBg);
+                break;
+            case "monospace":
+                binding.fontMono.setBackgroundColor(selectedBg);
+                break;
+            case "cursive":
+                binding.fontCursive.setBackgroundColor(selectedBg);
+                break;
+            case "serif":
+            default:
+                binding.fontSerif.setBackgroundColor(selectedBg);
+                break;
+        }
+    }
+
     private void applyTheme(String themeKey) {
         if (binding == null) return;
         this.currentThemeKey = themeKey;
+        // Dong bo theme sang SharedPreferences de Ca nhan cap nhat theo
+        getSharedPreferences("reader_prefs", Context.MODE_PRIVATE).edit().putString("reader_theme", themeKey).apply();
 
         binding.cardLight.setStrokeColor(Color.parseColor("#E2E8F0"));
         binding.cardLight.setStrokeWidth(1);
@@ -633,6 +864,30 @@ public class ReaderActivity extends AppCompatActivity
                 binding.cardSepia.setStrokeWidth(6);
                 binding.checkSepia.setVisibility(View.VISIBLE);
                 break;
+            case "cream":
+                bgColor = Color.parseColor("#FFF8E7");
+                topBottomBarColor = Color.parseColor("#FFF0D4");
+                primaryTextColor = Color.parseColor("#7C6B00");
+                subtitleTextColor = Color.parseColor("#9E8A00");
+                paragraphTextColor = Color.parseColor("#292509");
+                highlightBgColor = Color.parseColor("#FDE68A");
+
+                binding.cardSepia.setStrokeColor(Color.parseColor("#2563EB"));
+                binding.cardSepia.setStrokeWidth(6);
+                binding.checkSepia.setVisibility(View.VISIBLE);
+                break;
+            case "midnight":
+                bgColor = Color.parseColor("#0D1B2A");
+                topBottomBarColor = Color.parseColor("#080F1A");
+                primaryTextColor = Color.parseColor("#E0E7FF");
+                subtitleTextColor = Color.parseColor("#93A3C0");
+                paragraphTextColor = Color.parseColor("#C7D2FE");
+                highlightBgColor = Color.parseColor("#818CF8");
+
+                binding.cardDark.setStrokeColor(Color.parseColor("#2563EB"));
+                binding.cardDark.setStrokeWidth(6);
+                binding.checkDark.setVisibility(View.VISIBLE);
+                break;
             case "system":
             default:
                 bgColor = Color.parseColor("#F8FAFC");
@@ -651,6 +906,10 @@ public class ReaderActivity extends AppCompatActivity
         binding.readerRootContainer.setBackgroundColor(bgColor);
         binding.topBar.setBackgroundColor(topBottomBarColor);
         binding.bottomBar.setBackgroundColor(topBottomBarColor);
+
+        // Update back button tint based on theme
+        int backButtonTint = (themeKey.equals("dark") || themeKey.equals("midnight")) ? Color.parseColor("#FFFFFF") : Color.parseColor("#111827");
+        binding.btnBack.setImageTintList(ColorStateList.valueOf(backButtonTint));
 
         binding.txtBookName.setTextColor(primaryTextColor);
         binding.txtChapterNumber.setTextColor(primaryTextColor);
@@ -686,6 +945,7 @@ public class ReaderActivity extends AppCompatActivity
     }
 
     private void loadChapterContentFromApi(int bookId, int chapterNumber) {
+        boolean firstLoad = (currentBookContent == null);
         binding.webViewChapter.setVisibility(View.GONE);
         binding.recyclerViewParagraphs.setVisibility(View.VISIBLE);
 
@@ -697,6 +957,10 @@ public class ReaderActivity extends AppCompatActivity
                     if (data != null) {
                         BookContent content = buildBookContentFromApiChapter(data);
                         currentBookContent = content;
+                        if (firstLoad) {
+                            // Cache noi dung lay tu API de lan sau khong phai tai lai
+                            viewModel.cacheBookContent(bookId, content);
+                        }
                         displayChapter(0);
 
                         TtsMediaSessionService ttsService = TtsMediaSessionService.getInstance();
@@ -724,26 +988,69 @@ public class ReaderActivity extends AppCompatActivity
         chap.setTitle("Chương " + data.getChapterNumber());
 
         List<Paragraph> paragraphs = new ArrayList<>();
+        int paraIdx = 0;
+        Document doc = null;
         if (data.getContent() != null && !data.getContent().isEmpty()) {
-            Document doc = Jsoup.parse(data.getContent());
-            String rawText = getWholeTextFromElementHelper(doc.body() != null ? doc.body() : doc);
+            doc = Jsoup.parse(data.getContent());
 
-            String[] lines = rawText.split("\\r?\\n+");
-            int paraIdx = 0;
-            for (String rawLine : lines) {
-                String formattedLine = formatParagraphLineHelper(rawLine);
-                if (formattedLine.isEmpty()) continue;
+            // Duyet theo block elements de bao toan cau truc doan van (giong EpubContentParser)
+            Elements blockElements = doc.select("p, h1, h2, h3, h4, h5, h6, li, blockquote, div");
+            if (blockElements.isEmpty()) {
+                blockElements = doc.select("body");
+            }
 
-                List<Sentence> sentences = splitSentencesHelper(formattedLine);
-                paragraphs.add(new Paragraph("chap_" + currentChapterIndex + "_para_" + paraIdx, paraIdx, formattedLine, sentences));
-                paraIdx++;
+            for (Element el : blockElements) {
+                // Bo qua div container neu co block element con ben trong
+                if (!el.select("p, h1, h2, h3, h4, h5, h6, li, blockquote").isEmpty() && el.tagName().equalsIgnoreCase("div")) {
+                    continue;
+                }
+
+                // Trich xuat theo DOM (bao toan inline whitespace, giu ranh gioi block & <br>).
+                String rawText = getWholeTextFromElementHelper(el);
+                if (rawText == null || rawText.trim().isEmpty()) continue;
+
+                String[] lines = splitTextIntoLines(rawText);
+                for (String line : lines) {
+                    String cleanText = line.replaceAll("[ \\t\\u00A0]+", " ").trim();
+                    if (cleanText.isEmpty()) continue;
+
+                    // Khong chen 4 space thu le; viec thut dau dong duoc xu ly o tang trinh bay (Reader).
+                    String formattedText = cleanText;
+
+                    String paragraphId = "chap_" + currentChapterIndex + "_para_" + paraIdx;
+                    List<Sentence> sentences = splitSentencesHelper(formattedText);
+
+                    Paragraph para = new Paragraph(paragraphId, paraIdx, formattedText, "body", sentences);
+                    paragraphs.add(para);
+                    paraIdx++;
+                }
+            }
+        }
+
+        if (paragraphs.isEmpty()) {
+            // Fallback neu van chua co doan van nao
+            String fullText = getWholeTextFromElementHelper(doc.body() != null ? doc.body() : doc);
+            if (!fullText.trim().isEmpty()) {
+                String[] lines = splitTextIntoLines(fullText);
+                for (String line : lines) {
+                    String cleanText = line.replaceAll("[ \\t\\u00A0]+", " ").trim();
+                    if (cleanText.isEmpty()) continue;
+
+                    String formattedText = cleanText;
+                    String paragraphId = "chap_" + currentChapterIndex + "_para_" + paraIdx;
+                    List<Sentence> sentences = splitSentencesHelper(formattedText);
+
+                    Paragraph para = new Paragraph(paragraphId, paraIdx, formattedText, "body", sentences);
+                    paragraphs.add(para);
+                    paraIdx++;
+                }
             }
         }
 
         if (paragraphs.isEmpty()) {
             List<Sentence> sentences = new ArrayList<>();
             sentences.add(new Sentence(0, "Không có nội dung chương", 0, 20));
-            paragraphs.add(new Paragraph("chap_0_para_0", 0, "Không có nội dung chương", sentences));
+            paragraphs.add(new Paragraph("chap_" + currentChapterIndex + "_para_0", 0, "Không có nội dung chương", sentences));
         }
 
         chap.setParagraphs(paragraphs);
@@ -752,14 +1059,6 @@ public class ReaderActivity extends AppCompatActivity
         content.setChapters(chapters);
 
         return content;
-    }
-
-    private String formatParagraphLineHelper(String rawLine) {
-        if (rawLine == null) return "";
-        String line = Jsoup.parse(rawLine).text();
-        String body = line.replaceAll("[ \\t\\u00A0]+", " ").trim();
-        if (body.isEmpty()) return "";
-        return "    " + body;
     }
 
     private String getWholeTextFromElementHelper(org.jsoup.nodes.Node node) {
@@ -798,6 +1097,35 @@ public class ReaderActivity extends AppCompatActivity
         }
     }
 
+    // Tach van ban thanh cac doan; neu mot dong qua dai (>300 ky tu) -> chia theo cau, gom 3 cau/doan
+    private String[] splitTextIntoLines(String rawText) {
+        List<String> result = new ArrayList<>();
+        String[] rawLines = rawText.split("\\r?\\n+");
+        for (String raw : rawLines) {
+            String clean = raw.replaceAll("[ \\t\\u00A0]+", " ").trim();
+            if (clean.isEmpty()) continue;
+            if (clean.length() <= 300) {
+                result.add(clean);
+                continue;
+            }
+            String[] sents = clean.split("(?<=[.!?…])\\s+");
+            StringBuilder sb = new StringBuilder();
+            int count = 0;
+            for (String s : sents) {
+                if (sb.length() > 0) sb.append(' ');
+                sb.append(s);
+                count++;
+                if (count >= 3) {
+                    result.add(sb.toString());
+                    sb.setLength(0);
+                    count = 0;
+                }
+            }
+            if (sb.length() > 0) result.add(sb.toString());
+        }
+        return result.toArray(new String[0]);
+    }
+
     private List<Sentence> splitSentencesHelper(String text) {
         List<Sentence> sentences = new ArrayList<>();
         String[] rawSentences = text.split("(?<=[.!?…])\\s+");
@@ -821,3 +1149,8 @@ public class ReaderActivity extends AppCompatActivity
         outState.putString("saved_theme_key", currentThemeKey);
     }
 }
+
+
+
+
+

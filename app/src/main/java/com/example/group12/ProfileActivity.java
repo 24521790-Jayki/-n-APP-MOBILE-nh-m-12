@@ -1,9 +1,15 @@
 package com.example.group12;
 
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.SeekBar;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -18,6 +24,8 @@ import com.example.group12.api.User;
 import com.example.group12.api.UserResponse;
 import com.example.group12.api.UsersApi;
 import com.example.group12.databinding.ActivityProfileBinding;
+import com.example.group12.LibraryActivity;
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 
 import retrofit2.Call;
@@ -74,6 +82,12 @@ public class ProfileActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
+        // Chuỗi 7 ngày đọc liên tục -> Mở StreakActivity
+        binding.cardStreak.setOnClickListener(v -> {
+            Intent intent = new Intent(ProfileActivity.this, StreakActivity.class);
+            startActivity(intent);
+        });
+
         // Cài đặt chế độ đọc
         binding.cardSettings.setOnClickListener(v -> {
             BottomSheetDialog sheetDialog = new BottomSheetDialog(ProfileActivity.this);
@@ -81,6 +95,100 @@ public class ProfileActivity extends AppCompatActivity {
                     .inflate(R.layout.dialog_reading_settings, null);
             sheetDialog.setContentView(view);
             sheetDialog.show();
+
+            // Tu dong mo rong bottom sheet de hien thi day du cac tuy chon
+            View bottomSheet = sheetDialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+            if (bottomSheet != null) {
+                BottomSheetBehavior<View> behavior = BottomSheetBehavior.from(bottomSheet);
+                behavior.setSkipCollapsed(true);
+                behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+            }
+
+            // Lấy SharedPreferences để load setting hiện tại
+            SharedPreferences prefs = getSharedPreferences("reader_prefs", Context.MODE_PRIVATE);
+            String currentTheme = prefs.getString("reader_theme", "sepia");
+            float fontScale = prefs.getFloat("reader_font_scale", 1.0f);
+
+            // Map theme đến view ID
+            int selectedThemeResId;
+            switch (currentTheme) {
+                case "light": selectedThemeResId = R.id.optionLight; break;
+                case "dark": selectedThemeResId = R.id.optionDark; break;
+                case "sepia": selectedThemeResId = R.id.optionSepia; break;
+                case "system": selectedThemeResId = R.id.optionSystem; break;
+                default: selectedThemeResId = R.id.optionSepia; break;
+            }
+
+            // Highlight theme đang chọn
+            highlightSelectedTheme(view, selectedThemeResId);
+
+            // Xử lý click chọn theme
+            View.OnClickListener themeListener = themeView -> {
+                highlightSelectedTheme(view, themeView.getId());
+            };
+            view.findViewById(R.id.optionLight).setOnClickListener(themeListener);
+            view.findViewById(R.id.optionDark).setOnClickListener(themeListener);
+            view.findViewById(R.id.optionSepia).setOnClickListener(themeListener);
+            view.findViewById(R.id.optionSystem).setOnClickListener(themeListener);
+
+            // Setup SeekBar font size
+            SeekBar seekFontSize = view.findViewById(R.id.seekFontSize);
+            seekFontSize.setProgress(Math.round((fontScale - 0.75f) / 0.5f * 100f));
+
+            // Chon font chu
+            String currentFont = prefs.getString("reader_font", "serif");
+            int selectedFontResId;
+            switch (currentFont) {
+                case "sans-serif": selectedFontResId = R.id.fontDialogSans; break;
+                case "monospace": selectedFontResId = R.id.fontDialogMono; break;
+                case "cursive": selectedFontResId = R.id.fontDialogCursive; break;
+                default: selectedFontResId = R.id.fontDialogSerif; break;
+            }
+            highlightFont(view, selectedFontResId);
+            View.OnClickListener fontListener = fontView -> highlightFont(view, fontView.getId());
+            view.findViewById(R.id.fontDialogSerif).setOnClickListener(fontListener);
+            view.findViewById(R.id.fontDialogSans).setOnClickListener(fontListener);
+            view.findViewById(R.id.fontDialogMono).setOnClickListener(fontListener);
+            view.findViewById(R.id.fontDialogCursive).setOnClickListener(fontListener);
+
+            // Nút Lưu
+            view.findViewById(R.id.btnSaveReadingSettings).setOnClickListener(saveView -> {
+                int highlightedId = getHighlightedThemeId(view);
+                String savedTheme;
+                if (highlightedId == R.id.optionLight) {
+                    savedTheme = "light";
+                } else if (highlightedId == R.id.optionDark) {
+                    savedTheme = "dark";
+                } else if (highlightedId == R.id.optionSepia) {
+                    savedTheme = "sepia";
+                } else if (highlightedId == R.id.optionSystem) {
+                    savedTheme = "system";
+                } else {
+                    savedTheme = "sepia";
+                }
+                float savedFontScale = 0.75f + (seekFontSize.getProgress() / 100f) * 0.5f;
+
+                int highlightedFontId = getHighlightedFontId(view);
+                String savedFont;
+                if (highlightedFontId == R.id.fontDialogSans) {
+                    savedFont = "sans-serif";
+                } else if (highlightedFontId == R.id.fontDialogMono) {
+                    savedFont = "monospace";
+                } else if (highlightedFontId == R.id.fontDialogCursive) {
+                    savedFont = "cursive";
+                } else {
+                    savedFont = "serif";
+                }
+
+                prefs.edit()
+                        .putString("reader_theme", savedTheme)
+                        .putFloat("reader_font_scale", savedFontScale)
+                        .putString("reader_font", savedFont)
+                        .apply();
+
+                Toast.makeText(ProfileActivity.this, "Đã lưu cài đặt đọc sách", Toast.LENGTH_SHORT).show();
+                sheetDialog.dismiss();
+            });
         });
 
         // Hỗ trợ & Đóng góp
@@ -212,4 +320,78 @@ public class ProfileActivity extends AppCompatActivity {
             binding.tvUserRole.setText("Độc giả");
         }
     }
+
+    // Màu gốc của swatch từng theme (dùng để khôi phục khi KHÔNG được chọn, tránh bị bôi đen)
+    private int getThemeSwatchColor(int id) {
+        if (id == R.id.optionLight) return Color.parseColor("#FFFFFF");
+        if (id == R.id.optionDark) return Color.parseColor("#1F2937");
+        if (id == R.id.optionSystem) return Color.parseColor("#F8FAFC");
+        return Color.parseColor("#FDF6E2"); // sepia
+    }
+
+    // Highlight theme được chọn trong dialog
+    private void highlightSelectedTheme(View dialogView, int selectedId) {
+        int[] themeIds = {R.id.optionLight, R.id.optionDark, R.id.optionSepia, R.id.optionSystem};
+        for (int id : themeIds) {
+            View optionView = dialogView.findViewById(id);
+            if (optionView instanceof LinearLayout) {
+                View colorView = ((LinearLayout) optionView).getChildAt(0);
+                if (colorView != null) {
+                    if (id == selectedId) {
+                        colorView.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#2563EB")));
+                        colorView.setScaleX(1.1f);
+                        colorView.setScaleY(1.1f);
+                    } else {
+                        colorView.setBackgroundTintList(ColorStateList.valueOf(getThemeSwatchColor(id)));
+                        colorView.setScaleX(1.0f);
+                        colorView.setScaleY(1.0f);
+                    }
+                }
+            }
+        }
+    }
+
+    // Lấy ID theme đang được highlight
+    private int getHighlightedThemeId(View dialogView) {
+        int[] themeIds = {R.id.optionLight, R.id.optionDark, R.id.optionSepia, R.id.optionSystem};
+        for (int id : themeIds) {
+            View optionView = dialogView.findViewById(id);
+            if (optionView instanceof LinearLayout) {
+                View colorView = ((LinearLayout) optionView).getChildAt(0);
+                if (colorView != null && colorView.getScaleX() > 1.0f) {
+                    return id;
+                }
+            }
+        }
+        return R.id.optionSepia; // default
+    }
+
+    // Highlight font được chọn trong dialog
+    private void highlightFont(View dialogView, int selectedId) {
+        int[] fontIds = {R.id.fontDialogSerif, R.id.fontDialogSans, R.id.fontDialogMono, R.id.fontDialogCursive};
+        int selectedColor = Color.parseColor("#DBEAFE");
+        for (int id : fontIds) {
+            View v = dialogView.findViewById(id);
+            if (v != null) {
+                v.setBackgroundColor(id == selectedId ? selectedColor : Color.TRANSPARENT);
+            }
+        }
+    }
+
+    // Lấy ID font đang được highlight
+    private int getHighlightedFontId(View dialogView) {
+        int[] fontIds = {R.id.fontDialogSerif, R.id.fontDialogSans, R.id.fontDialogMono, R.id.fontDialogCursive};
+        int selectedColor = Color.parseColor("#DBEAFE");
+        for (int id : fontIds) {
+            View v = dialogView.findViewById(id);
+            if (v != null && v.getBackground() instanceof android.graphics.drawable.ColorDrawable) {
+                int c = ((android.graphics.drawable.ColorDrawable) v.getBackground()).getColor();
+                if (c == selectedColor) {
+                    return id;
+                }
+            }
+        }
+        return R.id.fontDialogSerif;
+    }
 }
+

@@ -1,5 +1,7 @@
 package com.example.group12.adapter;
 
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -28,6 +30,11 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
     public static final int SORT_AUTHOR_AZ = 3;
     public static final int SORT_RECENT_READ = 4;
 
+    public static final int FILTER_ALL = 0;
+    public static final int FILTER_OFFLINE = 1;
+    public static final int FILTER_COMMUNITY = 2;
+    public static final int FILTER_FAVORITE = 3;
+
     // Danh sach sach goc
     private final List<Book> allBooks = new ArrayList<>();
 
@@ -38,6 +45,9 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
     private boolean showAudioBadge = true;
     private int currentSortType = SORT_NEWEST;
     private String currentKeyword = "";
+    private int currentFilterType = FILTER_ALL;
+
+    private Context context;
 
     // Callback khi nhan vao sach
     public interface OnBookClickListener {
@@ -64,6 +74,13 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
     public void setShowAudioBadge(boolean showAudioBadge) {
         this.showAudioBadge = showAudioBadge;
         notifyDataSetChanged();
+    }
+
+    // Loc sach theo loai (Tat ca, Audio, Offline, Cong dong, Yeu thich)
+    public void setFilterType(int filterType, Context context) {
+        this.currentFilterType = filterType;
+        this.context = context;
+        applyFilterAndSort();
     }
 
     // Cap nhat danh sach sach
@@ -101,10 +118,40 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
             String author = book.getAuthor() == null ? "" : book.getAuthor().toLowerCase(Locale.ROOT);
             String category = book.getCategoryName() == null ? "" : book.getCategoryName().toLowerCase(Locale.ROOT);
 
-            if (currentKeyword.isEmpty()
+            // Filter by keyword
+            boolean matchesKeyword = currentKeyword.isEmpty()
                     || title.contains(currentKeyword)
                     || author.contains(currentKeyword)
-                    || category.contains(currentKeyword)) {
+                    || category.contains(currentKeyword);
+
+            if (!matchesKeyword) continue;
+
+            // Filter by type
+            boolean matchesFilter = true;
+            switch (currentFilterType) {
+                case FILTER_OFFLINE:
+                    // Check if book is downloaded locally
+                    if (context != null) {
+                        android.content.SharedPreferences prefs = context.getSharedPreferences("epub_prefs", Context.MODE_PRIVATE);
+                        matchesFilter = prefs.getBoolean("epub_downloaded_" + book.getBookID(), false);
+                    }
+                    break;
+                case FILTER_COMMUNITY:
+                    matchesFilter = "community".equalsIgnoreCase(book.getCategoryName());
+                    break;
+                case FILTER_FAVORITE:
+                    if (context != null) {
+                        SharedPreferences favPrefs = context.getSharedPreferences("favorite_books_prefs", Context.MODE_PRIVATE);
+                        matchesFilter = favPrefs.getBoolean("fav_" + book.getBookID(), false);
+                    }
+                    break;
+                case FILTER_ALL:
+                default:
+                    matchesFilter = true;
+                    break;
+            }
+
+            if (matchesFilter) {
                 bookList.add(book);
             }
         }

@@ -193,7 +193,8 @@
                     android:layout_alignParentEnd="true"
                     android:layout_centerVertical="true"
                     android:checked="true"
-                    app:thumbTint="#FFFFFF" />
+                    app:thumbTint="@color/switch_thumb"
+                    app:trackTint="@color/switch_track" />
             </RelativeLayout>
 
             <View
@@ -238,7 +239,8 @@
                     android:layout_alignParentEnd="true"
                     android:layout_centerVertical="true"
                     android:checked="true"
-                    app:thumbTint="#FFFFFF" />
+                    app:thumbTint="@color/switch_thumb"
+                    app:trackTint="@color/switch_track" />
             </RelativeLayout>
 
             <View
@@ -283,7 +285,8 @@
                     android:layout_alignParentEnd="true"
                     android:layout_centerVertical="true"
                     android:checked="false"
-                    app:thumbTint="#FFFFFF" />
+                    app:thumbTint="@color/switch_thumb"
+                    app:trackTint="@color/switch_track" />
             </RelativeLayout>
 
             <!-- NÚT LƯU CÀI ĐẶT -->
