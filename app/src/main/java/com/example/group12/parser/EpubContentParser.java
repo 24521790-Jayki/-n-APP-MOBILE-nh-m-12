@@ -180,7 +180,10 @@ public class EpubContentParser {
 
             Element titleEl = opfDoc.selectFirst("dc\\:title, title");
             if (titleEl != null) {
-                content.setTitle(titleEl.text());
+                String t = titleEl.text().trim();
+                if (!t.isEmpty() && !t.equalsIgnoreCase("Unknown") && !t.equalsIgnoreCase("null")) {
+                    content.setTitle(t);
+                }
             }
 
             Element authorEl = opfDoc.selectFirst("dc\\:creator, creator");

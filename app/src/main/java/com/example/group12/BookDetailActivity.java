@@ -90,6 +90,7 @@ public class BookDetailActivity extends AppCompatActivity {
         binding.btnReadNow.setOnClickListener(v -> {
             Intent intent = new Intent(BookDetailActivity.this, ReaderActivity.class);
             if (bookId > 0) intent.putExtra("bookId", bookId);
+            intent.putExtra("book_title", bookTitle);
             startActivity(intent);
         });
 
@@ -117,6 +118,7 @@ public class BookDetailActivity extends AppCompatActivity {
     private void openReaderAtChapter(int chapterNumber, String chapterTitle) {
         Intent intent = new Intent(BookDetailActivity.this, ReaderActivity.class);
         if (bookId > 0) intent.putExtra("bookId", bookId);
+        intent.putExtra("book_title", bookTitle);
         intent.putExtra("chapter_number", chapterNumber);
         intent.putExtra("chapter_title", chapterTitle);
         startActivity(intent);

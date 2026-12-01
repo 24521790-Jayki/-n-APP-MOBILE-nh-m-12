@@ -10,7 +10,7 @@ android {
 
     defaultConfig {
         applicationId = "com.example.group12"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
@@ -49,6 +49,8 @@ dependencies {
     implementation("org.jsoup:jsoup:1.17.2")
     // Compression utilities for unzip
     implementation("org.apache.commons:commons-compress:1.26.0")
+    // On-device AI (Gemini Nano) via ML Kit GenAI Prompt API
+    implementation("com.google.mlkit:genai-prompt:1.0.0-beta4")
     implementation(libs.activity.ktx)
     implementation(libs.appcompat)
     implementation(libs.constraintlayout)

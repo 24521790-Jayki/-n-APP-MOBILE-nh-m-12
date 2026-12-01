@@ -204,6 +204,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
+                        android:id="@+id/tvNote"
                         android:text="Nội dung minh họa do Trạm đọc sáng tác."
                         android:textColor="#00796B"
                         android:textSize="10sp" />
@@ -261,6 +262,7 @@
                             android:layout_height="wrap_content"
                             android:layout_alignParentEnd="true"
                             android:layout_centerVertical="true"
+                            android:id="@+id/tvEngineBadge"
                             android:text="Theo ngữ cảnh"
                             android:textColor="#00796B"
                             android:textSize="11sp" />
@@ -271,6 +273,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:lineSpacingExtra="4sp"
+                        android:id="@+id/tvTranslated"
                         android:text="Cô lật trang sách, hít một hơi thật sâu. Lần đầu tiên sau nhiều tuần, cô cảm thấy tương lai như một cánh cửa đang rộng mở."
                         android:textColor="#333333"
                         android:textSize="14sp" />
@@ -321,6 +324,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
                                 android:lineSpacingExtra="3sp"
+                                android:id="@+id/tvExplain"
                                 android:text="“An open door” ẩn dụ cho cơ hội và hy vọng. Hơi thở sâu cho thấy cô đang bình tâm, sẵn sàng đón nhận một khởi đầu mới."
                                 android:textColor="#6B7280"
                                 android:textSize="13sp" />
@@ -379,6 +383,7 @@
                             android:layout_height="wrap_content"
                             android:layout_alignParentEnd="true"
                             android:layout_centerVertical="true"
+                            android:id="@+id/tvDictCount"
                             android:text="2 từ / cụm từ"
                             android:textColor="#9CA3AF"
                             android:textSize="11sp" />
@@ -498,6 +503,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="40dp"
                         android:layout_marginTop="16dp"
+                        android:id="@+id/btnSaveVocab"
                         android:text="LLưu vào Từ vựng của tôi"
                         android:textAllCaps="false"
                         android:textColor="#00796B"

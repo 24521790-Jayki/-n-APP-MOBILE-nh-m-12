@@ -42,7 +42,7 @@ public class ReaderViewModel extends AndroidViewModel {
     private final Map<Integer, BookContent> memoryCache = new HashMap<>();
     private final File cacheDir;
     // Tang version nay khi thay doi cach parse -> tu dong bo cache cu (vd: tach doan)
-    private static final int CACHE_VERSION = 3;
+    private static final int CACHE_VERSION = 4;
 
     public ReaderViewModel(@NonNull Application application) {
         super(application);

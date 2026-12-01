@@ -10,6 +10,8 @@ import android.os.Bundle;
 import android.speech.tts.Voice;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -33,6 +35,7 @@ import com.example.group12.model.ChapterContentResponse;
 import com.example.group12.model.Paragraph;
 import com.example.group12.model.Sentence;
 import com.example.group12.service.TtsMediaSessionService;
+import com.example.group12.translate.TranslatorRepository;
 import com.example.group12.ui.reader.ReaderParagraphAdapter;
 import com.example.group12.ui.reader.ReaderViewModel;
 import com.example.group12.ui.tts.TtsSettingsBottomSheet;
@@ -63,6 +66,7 @@ public class ReaderActivity extends AppCompatActivity
     private int currentChapterIndex = 0;
     private int totalChapters = 0;
     private BookContent currentBookContent;
+    private String intentBookTitle = "";
     private ReadingProgress pendingProgress;
     private boolean hasRestoredProgress = false;
 
@@ -74,6 +78,9 @@ public class ReaderActivity extends AppCompatActivity
     private long suppressAutoScrollUntil = 0L;
     private String currentThemeKey = "sepia";
     private String currentFont = "serif";
+    private TranslatorRepository aiRepository;
+    private boolean aiSummaryRequested = false;
+    private View aiLoadingView;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -101,6 +108,8 @@ public class ReaderActivity extends AppCompatActivity
 
         // Nhan bookId duoc truyen sang
         int bookId = getIntent().getIntExtra("bookId", getIntent().getIntExtra("book_id", -1));
+        String incomingTitle = getIntent().getStringExtra("book_title");
+        if (incomingTitle != null && !incomingTitle.trim().isEmpty()) intentBookTitle = incomingTitle;
         int targetChapter = getIntent().getIntExtra("chapter_number", 1);
 
         if (savedInstanceState != null) {
@@ -217,8 +226,9 @@ public class ReaderActivity extends AppCompatActivity
                 this.currentBookContent = content;
                 this.totalChapters = content.getTotalChapters();
 
-                binding.txtBookName.setText(content.getTitle());
-                binding.txtBookTitle.setText(content.getTitle());
+                String displayTitle = getDisplayBookTitle(content);
+                binding.txtBookName.setText(displayTitle);
+                binding.txtBookTitle.setText(displayTitle);
 
                 // An webview HTML, hien thi RecyclerView doan van
                 binding.webViewChapter.setVisibility(View.GONE);
@@ -548,6 +558,25 @@ public class ReaderActivity extends AppCompatActivity
         });
 
         // Nut Aa - Mo bang cai dat giao dien
+        aiRepository = new TranslatorRepository(this);
+
+        // Nut AI - Mo cua so popup chat voi AI (tom tat chuong mac dinh)
+        binding.btnAi.setOnClickListener(v -> {
+            showHeaderAndFooter();
+            if (binding.cardAiChat.getVisibility() == View.VISIBLE) {
+                binding.cardAiChat.setVisibility(View.GONE);
+            } else {
+                binding.cardAiChat.setVisibility(View.VISIBLE);
+                binding.cardAiChat.bringToFront();
+                if (!aiSummaryRequested && binding.llAiMessages.getChildCount() == 0) {
+                    aiSummaryRequested = true;
+                    requestAiSummary();
+                }
+            }
+        });
+        binding.btnCloseAiChat.setOnClickListener(v -> binding.cardAiChat.setVisibility(View.GONE));
+        binding.btnSendAi.setOnClickListener(v -> sendAiMessage());
+
         binding.btnAa.setOnClickListener(v -> {
             showHeaderAndFooter();
             if (binding.cardThemeSettings.getVisibility() == View.VISIBLE) {
@@ -764,6 +793,115 @@ public class ReaderActivity extends AppCompatActivity
         } else {
             loadChapterContentFromApi(currentBookId, currentChapterIndex + 1);
         }
+    }
+
+    // Chon tieu de sach de hien thi: uu tien tieu de EPUB hop le, sau do tieu de API (intent)
+    private String getDisplayBookTitle(BookContent content) {
+        String t = content != null ? content.getTitle() : null;
+        if (t != null && !t.trim().isEmpty() && !t.equalsIgnoreCase("Unknown") && !t.equalsIgnoreCase("null")) {
+            return t;
+        }
+        if (intentBookTitle != null && !intentBookTitle.trim().isEmpty()) {
+            return intentBookTitle;
+        }
+        return (t != null && !t.trim().isEmpty()) ? t : "Sách";
+    }
+
+    // === AI Chat ===
+    private String currentChapterText() {
+        if (currentBookContent == null || currentBookContent.getChapters() == null) return "";
+        if (currentChapterIndex < 0 || currentChapterIndex >= currentBookContent.getChapters().size()) return "";
+        List<Paragraph> ps = currentBookContent.getChapters().get(currentChapterIndex).getParagraphs();
+        if (ps == null || ps.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder();
+        for (Paragraph p : ps) {
+            if (p.getFullText() != null && !p.getFullText().isEmpty()) {
+                sb.append(p.getFullText()).append('\n');
+            }
+        }
+        return sb.toString();
+    }
+
+    private void requestAiSummary() {
+        String chapter = currentChapterText();
+        if (chapter.trim().isEmpty()) {
+            addAiMessage("Không có nội dung chương để tóm tắt.", false);
+            return;
+        }
+        aiLoadingView = addAiMessage("Đang tạo tóm tắt chương…", false);
+        aiRepository.chat(this, chapter, "", new TranslatorRepository.Callback() {
+            @Override
+            public void onSuccess(String r, String e) {
+                removeAiLoading();
+                addAiMessage(r, true);
+                scrollAiToBottom();
+            }
+
+            @Override
+            public void onFailure(String err) {
+                removeAiLoading();
+                addAiMessage(err, false);
+                scrollAiToBottom();
+            }
+        });
+    }
+
+    private void sendAiMessage() {
+        String msg = binding.edtAiMessage.getText() != null ? binding.edtAiMessage.getText().toString().trim() : "";
+        if (msg.isEmpty()) return;
+        binding.edtAiMessage.setText("");
+        addAiMessage(msg, false);
+        aiLoadingView = addAiMessage("Đang trả lời…", false);
+        scrollAiToBottom();
+        String chapter = currentChapterText();
+        aiRepository.chat(this, chapter, msg, new TranslatorRepository.Callback() {
+            @Override
+            public void onSuccess(String r, String e) {
+                removeAiLoading();
+                addAiMessage(r, true);
+                scrollAiToBottom();
+            }
+
+            @Override
+            public void onFailure(String err) {
+                removeAiLoading();
+                addAiMessage(err, false);
+                scrollAiToBottom();
+            }
+        });
+    }
+
+    private void removeAiLoading() {
+        if (aiLoadingView != null) {
+            binding.llAiMessages.removeView(aiLoadingView);
+            aiLoadingView = null;
+        }
+    }
+
+    private View addAiMessage(String text, boolean isBot) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextColor(Color.parseColor("#111827"));
+        tv.setTextSize(14);
+        int padH = dp(12);
+        int padV = dp(8);
+        tv.setPadding(padH, padV, padH, padV);
+        tv.setBackgroundResource(R.drawable.bg_home_indicator);
+        tv.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor(isBot ? "#F1F5F9" : "#DBEAFE")));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(8);
+        tv.setLayoutParams(lp);
+        binding.llAiMessages.addView(tv);
+        return tv;
+    }
+
+    private void scrollAiToBottom() {
+        binding.scrollAiChat.post(() -> binding.scrollAiChat.fullScroll(View.FOCUS_DOWN));
+    }
+
+    private int dp(int v) {
+        return (int) (v * getResources().getDisplayMetrics().density);
     }
 
     // Ap dung font chu: cap nhat adapter, luu prefs, highlight lua chon

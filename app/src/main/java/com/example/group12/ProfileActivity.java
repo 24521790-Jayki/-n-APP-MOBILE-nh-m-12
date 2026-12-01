@@ -191,6 +191,12 @@ public class ProfileActivity extends AppCompatActivity {
             });
         });
 
+        // Agents (cấu hình AI)
+        binding.cardAgents.setOnClickListener(v -> {
+            Intent intent = new Intent(ProfileActivity.this, AgentsActivity.class);
+            startActivity(intent);
+        });
+
         // Hỗ trợ & Đóng góp
         binding.cardSupport.setOnClickListener(v -> {
             Intent intent = new Intent(ProfileActivity.this, ReportActivity.class);
