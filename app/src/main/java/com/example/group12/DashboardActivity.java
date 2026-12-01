@@ -108,6 +108,12 @@ public class DashboardActivity extends AppCompatActivity {
         binding.hsvRecommendations.post(this::updateDotsIndicator);
 
         // Thanh điều hướng dưới cùng (Bottom Navigation)
+        // Xem tất cả gợi ý -> mở Tủ sách
+        binding.tvSeeAllAi.setOnClickListener(v -> {
+            Intent intent = new Intent(DashboardActivity.this, LibraryActivity.class);
+            startActivity(intent);
+        });
+
         binding.navHome.setOnClickListener(v -> {
             // Đang ở Trang chủ
         });
