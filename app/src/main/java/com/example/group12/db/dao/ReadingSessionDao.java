@@ -7,6 +7,7 @@ import androidx.room.OnConflictStrategy;
 import androidx.room.Query;
 
 import com.example.group12.db.entity.ReadingSession;
+import com.example.group12.db.entity.ReadingTimePerDay;
 
 import java.util.List;
 
@@ -44,8 +45,17 @@ public interface ReadingSessionDao {
     @Query("SELECT SUM(durationMs) FROM reading_sessions WHERE date = :date")
     Long getTotalDurationByDate(long date);
 
+    @Query("SELECT SUM(durationMs) FROM reading_sessions WHERE date = :date")
+    LiveData<Long> getTotalDurationByDateLive(long date);
+
     @Query("SELECT SUM(paragraphCount) FROM reading_sessions WHERE date = :date")
     Long getTotalParagraphsByDate(long date);
+
+    @Query("SELECT date, SUM(durationMs) as totalDuration FROM reading_sessions GROUP BY date ORDER BY date DESC")
+    List<ReadingTimePerDay> getAllReadingTimePerDay();
+
+    @Query("SELECT date, SUM(durationMs) as totalDuration FROM reading_sessions GROUP BY date ORDER BY date DESC")
+    LiveData<List<ReadingTimePerDay>> getAllReadingTimePerDayLive();
 
     @Query("DELETE FROM reading_sessions WHERE id = :id")
     void delete(int id);

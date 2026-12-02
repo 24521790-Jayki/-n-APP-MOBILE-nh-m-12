@@ -41,6 +41,7 @@ public class ProfileActivity extends AppCompatActivity {
 
     private ActivityProfileBinding binding;
     private SessionManager sessionManager;
+    private BookRepository repository;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -51,6 +52,7 @@ public class ProfileActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
 
         sessionManager = new SessionManager(this);
+        repository = new BookRepository(this);
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -69,8 +71,8 @@ public class ProfileActivity extends AppCompatActivity {
         // Lấy thông tin mới nhất từ Backend
         fetchUserProfile();
 
-        // Bieu do cot streak (thoi gian doc 7 ngay) - dong bo
-        setupStreakChart();
+        // Load today's reading time
+        loadTodayReadingTime();
 
         // Sách đã tải lên
         binding.cardUploadedBooks.setOnClickListener(v -> {
@@ -90,9 +92,9 @@ public class ProfileActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
-        // Chuỗi 7 ngày đọc liên tục -> Mở StreakActivity
-        binding.cardStreak.setOnClickListener(v -> {
-            Intent intent = new Intent(ProfileActivity.this, StreakActivity.class);
+        // Thời gian đọc hôm nay -> Mở ReadingTimeActivity
+        binding.cardReadingTime.setOnClickListener(v -> {
+            Intent intent = new Intent(ProfileActivity.this, ReadingTimeActivity.class);
             startActivity(intent);
         });
 
@@ -327,6 +329,27 @@ public class ProfileActivity extends AppCompatActivity {
                 });
     }
 
+    private void loadTodayReadingTime() {
+        repository.getTodayReadingTimeLive().observe(this, durationMs -> {
+            String timeText = formatDuration(durationMs);
+            binding.tvTodayReadingTime.setText(timeText);
+            binding.tvTodayReadingTimeBottom.setText(timeText);
+        });
+    }
+
+    private String formatDuration(long durationMs) {
+        if (durationMs <= 0) return "0 phút";
+        
+        long hours = durationMs / (1000 * 60 * 60);
+        long minutes = (durationMs / (1000 * 60)) % 60;
+        
+        if (hours > 0) {
+            return hours + " giờ " + minutes + " phút";
+        } else {
+            return minutes + " phút";
+        }
+    }
+
     private void displayRole(String role) {
         if ("admin".equalsIgnoreCase(role)) {
             binding.tvUserRole.setText("Quản trị viên");
@@ -408,7 +431,8 @@ public class ProfileActivity extends AppCompatActivity {
         return R.id.fontDialogSerif;
     }
 
-    // Nap phien doc 7 ngay va ve bieu do cot (dong bo)
+    // Nap phien doc 7 ngay va ve bieu do cot (dong bo) - DISABLED: Streak feature removed
+    /*
     private void setupStreakChart() {
         BookRepository repo = new BookRepository(this);
         Calendar cal = Calendar.getInstance();
@@ -468,6 +492,7 @@ public class ProfileActivity extends AppCompatActivity {
             }
         }
     }
+    */
 
     private int dp(int v) {
         return (int) (v * getResources().getDisplayMetrics().density);

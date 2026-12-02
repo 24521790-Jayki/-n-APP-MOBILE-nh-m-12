@@ -17,6 +17,9 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import android.os.Handler;
+import android.os.Looper;
+
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.LiveData;
@@ -84,6 +87,14 @@ public class ReaderActivity extends AppCompatActivity
     private boolean aiSummaryRequested = false;
     private View aiLoadingView;
 
+    // Real-time reading time tracking
+    private BookRepository bookRepository;
+    private Handler readingTimeHandler;
+    private Runnable readingTimeRunnable;
+    private long chapterStartTime = 0L;
+    private long accumulatedReadingTime = 0L;
+    private boolean isReadingActive = false;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -131,6 +142,10 @@ public class ReaderActivity extends AppCompatActivity
         } else {
             Toast.makeText(this, "Không tìm thấy thông tin sách!", Toast.LENGTH_SHORT).show();
         }
+
+        // Initialize reading time tracking
+        bookRepository = new BookRepository(this);
+        initReadingTimeTracking();
 
         // Quan sat LiveData tu ViewModel
         setupViewModelObservers();
@@ -984,9 +999,79 @@ public class ReaderActivity extends AppCompatActivity
         binding.scrollAiChat.post(() -> binding.scrollAiChat.fullScroll(View.FOCUS_DOWN));
     }
 
+    // Real-time reading time tracking
+    private void initReadingTimeTracking() {
+        readingTimeHandler = new Handler(Looper.getMainLooper());
+        readingTimeRunnable = new Runnable() {
+            @Override
+            public void run() {
+                if (isReadingActive && currentBookId != -1) {
+                    long now = System.currentTimeMillis();
+                    long elapsed = now - chapterStartTime;
+                    accumulatedReadingTime += elapsed;
+                    chapterStartTime = now;
+                    
+                    // Save every minute to database
+                    saveAccumulatedReadingTime();
+                    
+                    // Schedule next run
+                    readingTimeHandler.postDelayed(this, 60000); // 1 minute
+                }
+            }
+        };
+        
+        // Start tracking
+        startReadingTimeTracking();
+    }
+    
+    private void startReadingTimeTracking() {
+        if (currentBookId != -1) {
+            isReadingActive = true;
+            chapterStartTime = System.currentTimeMillis();
+            accumulatedReadingTime = 0L;
+            readingTimeHandler.post(readingTimeRunnable);
+        }
+    }
+    
+    private void pauseReadingTimeTracking() {
+        isReadingActive = false;
+        if (readingTimeHandler != null && readingTimeRunnable != null) {
+            readingTimeHandler.removeCallbacks(readingTimeRunnable);
+        }
+        if (currentBookId != -1 && accumulatedReadingTime > 0) {
+            long now = System.currentTimeMillis();
+            accumulatedReadingTime += (now - chapterStartTime);
+            saveAccumulatedReadingTime();
+        }
+    }
+    
+    private void resumeReadingTimeTracking() {
+        if (currentBookId != -1) {
+            isReadingActive = true;
+            chapterStartTime = System.currentTimeMillis();
+            readingTimeHandler.post(readingTimeRunnable);
+        }
+    }
+    
+    private void saveAccumulatedReadingTime() {
+        if (currentBookId != -1 && accumulatedReadingTime > 0) {
+            bookRepository.saveReadingSession(currentBookId, 0, 0, accumulatedReadingTime);
+            accumulatedReadingTime = 0L;
+            chapterStartTime = System.currentTimeMillis();
+        }
+    }
+
     @Override
     protected void onDestroy() {
         try {
+            // Save any remaining accumulated reading time
+            if (accumulatedReadingTime > 0 && currentBookId != -1) {
+                long now = System.currentTimeMillis();
+                accumulatedReadingTime += (now - chapterStartTime);
+                saveAccumulatedReadingTime();
+            }
+            
+            // Also save the session duration (original logic)
             long dur = readerOpenTime > 0L ? System.currentTimeMillis() - readerOpenTime : 0L;
             if (dur > 1000L && currentBookId != -1 && viewModel != null) {
                 viewModel.saveReadingSession(currentBookId, 0, 0, dur);
@@ -994,6 +1079,18 @@ public class ReaderActivity extends AppCompatActivity
         } catch (Exception ignored) {
         }
         super.onDestroy();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        pauseReadingTimeTracking();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        resumeReadingTimeTracking();
     }
 
     private int dp(int v) {

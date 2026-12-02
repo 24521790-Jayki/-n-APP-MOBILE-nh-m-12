@@ -4,6 +4,7 @@ import android.content.Context;
 import android.util.Log;
 
 import androidx.lifecycle.LiveData;
+import androidx.lifecycle.Transformations;
 
 import com.example.group12.api.ApiClient;
 import com.example.group12.api.BooksApi;
@@ -151,6 +152,47 @@ public class BookRepository {
             Log.e(TAG, "Loi lay tong thoi gian: " + e.getMessage());
             return 0L;
         }
+    }
+
+    // Lay thoi gian doc hom nay - LiveData version (non-blocking)
+    public LiveData<Long> getTodayReadingTimeLive() {
+        Calendar cal = Calendar.getInstance();
+        cal.set(Calendar.HOUR_OF_DAY, 0);
+        cal.set(Calendar.MINUTE, 0);
+        cal.set(Calendar.SECOND, 0);
+        cal.set(Calendar.MILLISECOND, 0);
+        long todayStart = cal.getTimeInMillis();
+        return Transformations.map(sessionDao.getTotalDurationByDateLive(todayStart), result -> 
+            result != null ? result : 0L
+        );
+    }
+
+    // Legacy synchronous version (deprecated - use getTodayReadingTimeLive())
+    @Deprecated
+    public long getTodayReadingTime() {
+        try {
+            Calendar cal = Calendar.getInstance();
+            cal.set(Calendar.HOUR_OF_DAY, 0);
+            cal.set(Calendar.MINUTE, 0);
+            cal.set(Calendar.SECOND, 0);
+            cal.set(Calendar.MILLISECOND, 0);
+            long todayStart = cal.getTimeInMillis();
+            Long result = sessionDao.getTotalDurationByDate(todayStart);
+            return result != null ? result : 0L;
+        } catch (Exception e) {
+            Log.e(TAG, "Loi lay thoi gian doc hom nay: " + e.getMessage());
+            return 0L;
+        }
+    }
+
+    // LiveData: Danh sach thoi gian doc tung ngay (de hien thi trong ReadingTimeActivity)
+    public LiveData<List<com.example.group12.db.entity.ReadingTimePerDay>> getAllReadingTimePerDayLive() {
+        return sessionDao.getAllReadingTimePerDayLive();
+    }
+
+    // Non-LiveData version
+    public List<com.example.group12.db.entity.ReadingTimePerDay> getAllReadingTimePerDay() {
+        return sessionDao.getAllReadingTimePerDay();
     }
 
     // Lay tong so doan doc trong ngay

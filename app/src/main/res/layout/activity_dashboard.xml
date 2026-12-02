@@ -412,13 +412,17 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 2.5 Banner Thống kê nhanh / Đọc hôm nay -->
+            <!-- 2.5 Banner Thời gian đọc hôm nay -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardReadingTime"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="16dp"
                 android:layout_marginTop="16dp"
                 android:layout_marginEnd="16dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
                 app:cardBackgroundColor="#FFFBEB"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
@@ -435,8 +439,8 @@
                     <ImageView
                         android:layout_width="32dp"
                         android:layout_height="32dp"
-                        android:contentDescription="Streak Flame"
-                        android:src="@drawable/ic_flame" />
+                        android:contentDescription="Clock"
+                        android:src="@drawable/ic_clock" />
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -448,19 +452,28 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Mục tiêu đọc ngày hôm nay"
+                            android:text="Thời gian đọc hôm nay"
                             android:textColor="#B45309"
                             android:textSize="12sp"
                             android:textStyle="bold" />
 
                         <TextView
+                            android:id="@+id/tvTodayReadingTime"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Đã đọc 25/30 phút · Chuỗi 7 ngày 🔥"
+                            android:text="0 phút"
                             android:textColor="#78350F"
-                            android:textSize="11sp" />
+                            android:textSize="13sp" />
                     </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="Arrow"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="#9CA3AF" />
+
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -645,9 +658,9 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Card 4: Streak & Thống kê -->
+                <!-- Card 4: Thời gian đọc -->
                 <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardStreak"
+                    android:id="@+id/cardReadingTimeStats"
                     android:layout_width="0dp"
                     android:layout_height="92dp"
                     android:layout_marginStart="6dp"
@@ -666,14 +679,14 @@
                         <ImageView
                             android:layout_width="24dp"
                             android:layout_height="24dp"
-                            android:contentDescription="Streak Icon"
-                            android:src="@drawable/ic_flame" />
+                            android:contentDescription="Clock"
+                            android:src="@drawable/ic_clock" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="Streak &amp; Thống kê"
+                            android:text="Thời gian đọc"
                             android:textColor="#1F2937"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -682,7 +695,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Chuỗi 7 ngày"
+                            android:text="Xem lịch sử đọc"
                             android:textColor="#D97706"
                             android:textSize="11sp"
                             android:textStyle="bold" />

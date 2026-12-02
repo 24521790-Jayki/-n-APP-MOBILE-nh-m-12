@@ -19,6 +19,7 @@ import com.example.group12.api.BooksApi;
 import com.example.group12.api.BooksResponse;
 import com.example.group12.api.SessionManager;
 import com.example.group12.databinding.ActivityDashboardBinding;
+import com.example.group12.repository.BookRepository;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,6 +33,7 @@ public class DashboardActivity extends AppCompatActivity {
     private ActivityDashboardBinding binding;
     private SessionManager sessionManager;
     private final List<Book> recommendedBooks = new ArrayList<>();
+    private BookRepository repository;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,6 +43,7 @@ public class DashboardActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
 
         sessionManager = new SessionManager(this);
+        repository = new BookRepository(this);
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -88,14 +91,23 @@ public class DashboardActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
-        // Thẻ Streak & Thống kê -> Mở StreakActivity
-        binding.cardStreak.setOnClickListener(v -> {
-            Intent intent = new Intent(DashboardActivity.this, StreakActivity.class);
+        // Thẻ Thời gian đọc hôm nay -> Mở ReadingTimeActivity
+        binding.cardReadingTime.setOnClickListener(v -> {
+            Intent intent = new Intent(DashboardActivity.this, ReadingTimeActivity.class);
+            startActivity(intent);
+        });
+        
+        // Thẻ Thời gian đọc (grid) -> Mở ReadingTimeActivity
+        binding.cardReadingTimeStats.setOnClickListener(v -> {
+            Intent intent = new Intent(DashboardActivity.this, ReadingTimeActivity.class);
             startActivity(intent);
         });
 
         // Tải danh sách sách gợi ý từ Backend
         fetchRecommendedBooks();
+        
+        // Load today's reading time
+        loadTodayReadingTime();
 
         // Gợi ý sách AI -> Mở BookDetailActivity
         binding.cardRec1.setOnClickListener(v -> openBookDetail(0));
@@ -131,6 +143,25 @@ public class DashboardActivity extends AppCompatActivity {
             overridePendingTransition(0, 0);
             finish();
         });
+    }
+
+    private void loadTodayReadingTime() {
+        repository.getTodayReadingTimeLive().observe(this, durationMs -> {
+            binding.tvTodayReadingTime.setText(formatDuration(durationMs));
+        });
+    }
+
+    private String formatDuration(long durationMs) {
+        if (durationMs <= 0) return "0 phút";
+        
+        long hours = durationMs / (1000 * 60 * 60);
+        long minutes = (durationMs / (1000 * 60)) % 60;
+        
+        if (hours > 0) {
+            return hours + " giờ " + minutes + " phút";
+        } else {
+            return minutes + " phút";
+        }
     }
 
     private void openBookDetail(int index) {
