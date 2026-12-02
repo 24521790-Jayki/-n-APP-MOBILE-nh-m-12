@@ -63,6 +63,7 @@ public class ReaderActivity extends AppCompatActivity
 
     // Thong tin chuong va sach dang doc
     private int currentBookId = -1;
+    private long readerOpenTime = 0L;
     private int currentChapterIndex = 0;
     private int totalChapters = 0;
     private BookContent currentBookContent;
@@ -85,6 +86,7 @@ public class ReaderActivity extends AppCompatActivity
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        readerOpenTime = System.currentTimeMillis();
         binding = ActivityReaderBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
@@ -225,6 +227,10 @@ public class ReaderActivity extends AppCompatActivity
             if (content != null && content.getChapters() != null && !content.getChapters().isEmpty()) {
                 this.currentBookContent = content;
                 this.totalChapters = content.getTotalChapters();
+                // Neu noi dung chi 1 chuong (fallback API) -> lay tong so chuong thuc tu API
+                if (totalChapters <= 1 && currentBookId != -1) {
+                    refreshTotalChapters(currentBookId);
+                }
 
                 String displayTitle = getDisplayBookTitle(content);
                 binding.txtBookName.setText(displayTitle);
@@ -342,7 +348,8 @@ public class ReaderActivity extends AppCompatActivity
         // Khong auto-hide header trong luc khoi phuc (scroll chuong trinh se ban scroll event)
         suppressAutoHide = true;
 
-        int savedChapterIdx = progress.getChapterIndex();
+        int maxChapterIdx = currentBookContent.getChapters().size() - 1;
+        int savedChapterIdx = Math.max(0, Math.min(progress.getChapterIndex(), maxChapterIdx));
         int savedParaIdx = progress.getParagraphIndex();
         int savedSentIdx = progress.getSentenceIndex();
         float savedSpeed = progress.getTtsSpeed();
@@ -361,7 +368,10 @@ public class ReaderActivity extends AppCompatActivity
             paragraphAdapter.setHighlight(savedParaIdx, Math.max(0, savedSentIdx - 1));
 
             // Cập nhật thanh tiến trình
-            int totalParas = currentBookContent.getChapters().get(currentChapterIndex).getParagraphs().size();
+            int totalParas = 1;
+            if (currentChapterIndex >= 0 && currentChapterIndex < currentBookContent.getChapters().size()) {
+                totalParas = currentBookContent.getChapters().get(currentChapterIndex).getParagraphs().size();
+            }
             updateProgressText(savedParaIdx, totalParas);
         }
 
@@ -775,6 +785,10 @@ public class ReaderActivity extends AppCompatActivity
     }
 
     private void changeChapter(int direction) {
+        // So chuong uu tien lay tu noi dung dang mo (chinh xac nhat)
+        int contentSize = (currentBookContent != null && currentBookContent.getChapters() != null)
+                ? currentBookContent.getChapters().size() : 0;
+        int total = contentSize > 1 ? contentSize : Math.max(totalChapters, contentSize);
         int nextChapter = currentChapterIndex + direction;
 
         if (nextChapter < 0) {
@@ -782,18 +796,74 @@ public class ReaderActivity extends AppCompatActivity
             return;
         }
 
-        if (totalChapters > 0 && nextChapter >= totalChapters) {
+        if (total > 0 && nextChapter >= total) {
             Toast.makeText(this, "Đây là chương cuối cùng!", Toast.LENGTH_SHORT).show();
             return;
         }
 
         currentChapterIndex = nextChapter;
-        if (currentBookContent != null && currentBookContent.getChapters() != null && currentChapterIndex < currentBookContent.getChapters().size()) {
+        if (contentSize > 1 && currentChapterIndex < contentSize) {
             displayChapter(currentChapterIndex);
         } else {
             loadChapterContentFromApi(currentBookId, currentChapterIndex + 1);
         }
+        // Luu tien do ngay sau khi chuyen chuong
+        viewModel.saveProgress(currentBookId, currentChapterIndex, 0, 0, 1.0f);
     }
+
+    // Chuan hoa href: giai ma URL, xoa fragment/anchor, chuan hoa duong dan tuong doi
+    private String normalizeHref(String href) {
+        if (href == null) return null;
+        try {
+            // Giai ma URL encoding (%20 -> space, etc.)
+            String decoded = java.net.URLDecoder.decode(href, "UTF-8");
+            // Xoa fragment/anchor (#...)
+            int hashIdx = decoded.indexOf('#');
+            if (hashIdx >= 0) {
+                decoded = decoded.substring(0, hashIdx);
+            }
+            // Chuan hoa duong dan tuong doi (../ -> remove)
+            // Jsoup se xu ly khi parse, nhung ta can giu lai de so sanh
+            return decoded;
+        } catch (Exception e) {
+            return href;
+        }
+    }
+
+    // Tiem CSS chuan hoa vao document de ghi de cac quy tac CSS cua EPUB/API goc
+    private void injectNormalizeCss(org.jsoup.nodes.Document doc) {
+        if (doc == null || doc.head() == null) return;
+        org.jsoup.nodes.Element styleEl = doc.head().selectFirst("style[reader-normalize]");
+        if (styleEl == null) {
+            styleEl = new org.jsoup.nodes.Element("style");
+            styleEl.attr("reader-normalize", "true");
+            doc.head().appendChild(styleEl);
+        }
+        styleEl.html(CSS_NORMALIZE_READER);
+    }
+
+    // CSS Override cho Reader - uu tien cao de ghi de CSS tu EPUB/API
+    private static final String CSS_NORMALIZE_READER = "" +
+            "body { " +
+            "   font-family: inherit !important; " +
+            "   font-size: inherit !important; " +
+            "   line-height: inherit !important; " +
+            "   margin: 0 !important; " +
+            "   padding: 0 !important; " +
+            "} " +
+            "p, div, h1, h2, h3, h4, h5, h6, li, blockquote { " +
+            "   font-family: inherit !important; " +
+            "   font-size: inherit !important; " +
+            "   line-height: 1.7 !important; " +
+            "   margin: 0 0 1.2em 0 !important; " +
+            "   padding: 0 !important; " +
+            "   text-align: justify !important; " +
+            "} " +
+            "br { " +
+            "   display: block; " +
+            "   margin: 0; " +
+            "   content: \"\"; " +
+            "}";
 
     // Chon tieu de sach de hien thi: uu tien tieu de EPUB hop le, sau do tieu de API (intent)
     private String getDisplayBookTitle(BookContent content) {
@@ -898,6 +968,18 @@ public class ReaderActivity extends AppCompatActivity
 
     private void scrollAiToBottom() {
         binding.scrollAiChat.post(() -> binding.scrollAiChat.fullScroll(View.FOCUS_DOWN));
+    }
+
+    @Override
+    protected void onDestroy() {
+        try {
+            long dur = readerOpenTime > 0L ? System.currentTimeMillis() - readerOpenTime : 0L;
+            if (dur > 1000L && currentBookId != -1 && viewModel != null) {
+                viewModel.saveReadingSession(currentBookId, 0, 0, dur);
+            }
+        } catch (Exception ignored) {
+        }
+        super.onDestroy();
     }
 
     private int dp(int v) {
@@ -1060,6 +1142,25 @@ public class ReaderActivity extends AppCompatActivity
     }
 
     // Fallback qua cu API neu sach khong co file EPUB
+    // Cap nhat tong so chuong thuc tu API (dung cho che do fallback 1 chuong)
+    private void refreshTotalChapters(int bookId) {
+        ApiClient.getApiService().getBookChapters(bookId).enqueue(new Callback<BookChaptersResponse>() {
+            @Override
+            public void onResponse(Call<BookChaptersResponse> call, Response<BookChaptersResponse> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
+                    BookChaptersResponse.Data data = response.body().getData();
+                    if (data != null && data.getTotalChapters() > 0) {
+                        totalChapters = data.getTotalChapters();
+                    }
+                }
+            }
+
+            @Override
+            public void onFailure(Call<BookChaptersResponse> call, Throwable t) {
+            }
+        });
+    }
+
     private void loadBookChaptersFromApi(int bookId) {
         ApiClient.getApiService().getBookChapters(bookId).enqueue(new Callback<BookChaptersResponse>() {
             @Override
@@ -1100,6 +1201,8 @@ public class ReaderActivity extends AppCompatActivity
                             viewModel.cacheBookContent(bookId, content);
                         }
                         displayChapter(0);
+                        currentChapterIndex = chapterNumber - 1;
+                        binding.txtChapterNumber.setText("Chương " + chapterNumber + ": " + (data.getTitle() != null ? data.getTitle() : ""));
 
                         TtsMediaSessionService ttsService = TtsMediaSessionService.getInstance();
                         if (ttsService != null) {
@@ -1130,6 +1233,9 @@ public class ReaderActivity extends AppCompatActivity
         Document doc = null;
         if (data.getContent() != null && !data.getContent().isEmpty()) {
             doc = Jsoup.parse(data.getContent());
+
+            // TIEM CSS CHUAN HOA (giong EpubContentParser)
+            injectNormalizeCss(doc);
 
             // Duyet theo block elements de bao toan cau truc doan van (giong EpubContentParser)
             Elements blockElements = doc.select("p, h1, h2, h3, h4, h5, h6, li, blockquote, div");

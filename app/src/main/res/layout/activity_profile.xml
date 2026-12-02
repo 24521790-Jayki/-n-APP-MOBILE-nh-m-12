@@ -185,16 +185,16 @@
                 </LinearLayout>
 
                 <!-- Biểu đồ cột 7 ngày -->
+                <!-- Bieu do cot 7 ngay (thoi gian doc) -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="76dp"
+                    android:layout_height="90dp"
                     android:layout_marginTop="12dp"
                     android:baselineAligned="false"
                     android:gravity="bottom"
                     android:orientation="horizontal"
                     android:weightSum="7">
 
-                    <!-- T2 -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
@@ -203,8 +203,9 @@
                         android:orientation="vertical">
 
                         <View
+                            android:id="@+id/profileBar1"
                             android:layout_width="14dp"
-                            android:layout_height="36dp"
+                            android:layout_height="2dp"
                             android:background="@drawable/bg_home_indicator"
                             android:backgroundTint="#2563EB" />
 
@@ -217,7 +218,6 @@
                             android:textSize="10sp" />
                     </LinearLayout>
 
-                    <!-- T3 -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
@@ -226,8 +226,9 @@
                         android:orientation="vertical">
 
                         <View
+                            android:id="@+id/profileBar2"
                             android:layout_width="14dp"
-                            android:layout_height="48dp"
+                            android:layout_height="2dp"
                             android:background="@drawable/bg_home_indicator"
                             android:backgroundTint="#2563EB" />
 
@@ -240,7 +241,6 @@
                             android:textSize="10sp" />
                     </LinearLayout>
 
-                    <!-- T4 -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
@@ -249,8 +249,9 @@
                         android:orientation="vertical">
 
                         <View
+                            android:id="@+id/profileBar3"
                             android:layout_width="14dp"
-                            android:layout_height="28dp"
+                            android:layout_height="2dp"
                             android:background="@drawable/bg_home_indicator"
                             android:backgroundTint="#2563EB" />
 
@@ -263,7 +264,6 @@
                             android:textSize="10sp" />
                     </LinearLayout>
 
-                    <!-- T5 -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
@@ -272,8 +272,9 @@
                         android:orientation="vertical">
 
                         <View
+                            android:id="@+id/profileBar4"
                             android:layout_width="14dp"
-                            android:layout_height="52dp"
+                            android:layout_height="2dp"
                             android:background="@drawable/bg_home_indicator"
                             android:backgroundTint="#2563EB" />
 
@@ -286,7 +287,6 @@
                             android:textSize="10sp" />
                     </LinearLayout>
 
-                    <!-- T6 -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
@@ -295,8 +295,9 @@
                         android:orientation="vertical">
 
                         <View
+                            android:id="@+id/profileBar5"
                             android:layout_width="14dp"
-                            android:layout_height="44dp"
+                            android:layout_height="2dp"
                             android:background="@drawable/bg_home_indicator"
                             android:backgroundTint="#2563EB" />
 
@@ -309,7 +310,6 @@
                             android:textSize="10sp" />
                     </LinearLayout>
 
-                    <!-- T7 -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
@@ -318,8 +318,9 @@
                         android:orientation="vertical">
 
                         <View
+                            android:id="@+id/profileBar6"
                             android:layout_width="14dp"
-                            android:layout_height="60dp"
+                            android:layout_height="2dp"
                             android:background="@drawable/bg_home_indicator"
                             android:backgroundTint="#2563EB" />
 
@@ -332,7 +333,6 @@
                             android:textSize="10sp" />
                     </LinearLayout>
 
-                    <!-- CN (Active) -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
@@ -341,8 +341,9 @@
                         android:orientation="vertical">
 
                         <View
-                            android:layout_width="16dp"
-                            android:layout_height="68dp"
+                            android:id="@+id/profileBar7"
+                            android:layout_width="14dp"
+                            android:layout_height="2dp"
                             android:background="@drawable/bg_home_indicator"
                             android:backgroundTint="#2563EB" />
 
@@ -351,11 +352,12 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:text="CN"
-                            android:textColor="#2563EB"
-                            android:textSize="10sp"
-                            android:textStyle="bold" />
+                            android:textColor="#9CA3AF"
+                            android:textSize="10sp" />
                     </LinearLayout>
+
                 </LinearLayout>
+
 
                 <!-- Thống kê thời gian hôm nay -->
                 <LinearLayout

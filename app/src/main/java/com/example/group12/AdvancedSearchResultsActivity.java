@@ -44,7 +44,8 @@ public class AdvancedSearchResultsActivity extends AppCompatActivity {
         binding.rvAdvancedSearchResults.setLayoutManager(new LinearLayoutManager(this));
         binding.rvAdvancedSearchResults.setAdapter(adapter);
 
-        initSampleData();
+        // Khong can du lieu mau - chi tai tu API
+        // initSampleData();
 
         String incomingQuery = getIntent().getStringExtra("query");
         String incomingCategory = getIntent().getStringExtra("category");
@@ -91,13 +92,23 @@ public class AdvancedSearchResultsActivity extends AppCompatActivity {
                         if (books != null && !books.isEmpty()) {
                             allItems.clear();
                             for (Book b : books) {
-                                String author = b.getAuthor() != null && !b.getAuthor().trim().isEmpty() ? b.getAuthor() : "Khuyết danh";
-                                String catName = b.getCategoryName() != null ? b.getCategoryName() : "Tổng hợp";
-                                String initial = !b.getTitle().isEmpty() ? b.getTitle().substring(0, Math.min(2, b.getTitle().length())).toUpperCase() : "BK";
+                                // Fix NPE: check null title
+                                String title = b.getTitle();
+                                if (title == null) title = "Không tiêu đề";
 
+                                String author = b.getAuthor() != null && !b.getAuthor().trim().isEmpty() ? b.getAuthor() : "Khuyết danh";
+                                String catName = b.getCategoryName() != null && !b.getCategoryName().trim().isEmpty() ? b.getCategoryName() : "Tổng hợp";
+
+                                // Fix NPE: safe initial extraction
+                                String initial = "BK";
+                                if (!title.trim().isEmpty()) {
+                                    initial = title.trim().substring(0, Math.min(2, title.trim().length())).toUpperCase();
+                                }
+
+                                // TODO: Lay status, rating, language tu API neu co
                                 allItems.add(new AdvancedSearchItem(
                                         b.getBookID(),
-                                        b.getTitle(),
+                                        title,
                                         author,
                                         catName,
                                         "Đã hoàn thành",
@@ -121,15 +132,16 @@ public class AdvancedSearchResultsActivity extends AppCompatActivity {
         }
     }
 
-    private void initSampleData() {
-        allItems.clear();
-        allItems.add(new AdvancedSearchItem(1, "Thư viện nửa đêm", "Matt Haig", "Văn học", "Đã hoàn thành", "4.8", "Tiếng Việt", "TV"));
-        allItems.add(new AdvancedSearchItem(2, "Nhà giả kim", "Paulo Coelho", "Kinh tế", "Đã hoàn thành", "4.9", "Tiếng Việt", "NK"));
-        allItems.add(new AdvancedSearchItem(3, "Sức mạnh của thói quen", "Charles Duhigg", "Kỹ năng sống", "Đã hoàn thành", "4.7", "Tiếng Việt", "SM"));
-        allItems.add(new AdvancedSearchItem(4, "Đắc nhân tâm", "Dale Carnegie", "Kỹ năng sống", "Đã hoàn thành", "4.9", "Tiếng Việt", "ĐN"));
-        allItems.add(new AdvancedSearchItem(5, "Cây cam ngọt của tôi", "J. M. Vasconcelos", "Văn học", "Đã hoàn thành", "4.9", "Tiếng Việt", "CC"));
-        allItems.add(new AdvancedSearchItem(6, "Khởi nghiệp tinh gọn", "Eric Ries", "Kinh tế", "Đang ra", "4.6", "Tiếng Việt", "KN"));
-    }
+    // Da xoa du lieu mau - chi su dung du lieu tu API
+    // private void initSampleData() {
+    //     allItems.clear();
+    //     allItems.add(new AdvancedSearchItem(1, "Thu vien nua dem", "Matt Haig", "Van hoc", "Da hoan thanh", "4.8", "Tieng Viet", "TV"));
+    //     allItems.add(new AdvancedSearchItem(2, "Nha gia kim", "Paulo Coelho", "Kinh te", "Da hoan thanh", "4.9", "Tieng Viet", "NK"));
+    //     allItems.add(new AdvancedSearchItem(3, "Suc manh cua thoi quen", "Charles Duhigg", "Ky nang song", "Da hoan thanh", "4.7", "Tieng Viet", "SM"));
+    //     allItems.add(new AdvancedSearchItem(4, "Dac nhan tam", "Dale Carnegie", "Ky nang song", "Da hoan thanh", "4.9", "Tieng Viet", "DN"));
+    //     allItems.add(new AdvancedSearchItem(5, "Cay cam ngot cua toi", "J. M. Vasconcelos", "Van hoc", "Da hoan thanh", "4.9", "Tieng Viet", "CC"));
+    //     allItems.add(new AdvancedSearchItem(6, "Khoi nghiep tinh gon", "Eric Ries", "Kinh te", "Dang ra", "4.6", "Tieng Viet", "KN"));
+    // }
 
     private void filterAdvancedResults(String q, String cat, String st) {
         List<AdvancedSearchItem> matched = new ArrayList<>();

@@ -33,7 +33,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="24dp"
                 android:fontFamily="serif"
-                android:text="Arifureta"
+                android:text=""
                 android:textColor="#111827"
                 android:textSize="24sp"
                 android:textStyle="bold" />
@@ -206,7 +206,7 @@
                 android:ellipsize="end"
                 android:gravity="center"
                 android:maxLines="1"
-                android:text="Arifureta"
+                android:text=""
                 android:textColor="#6B7280"
                 android:textSize="11sp" />
         </LinearLayout>

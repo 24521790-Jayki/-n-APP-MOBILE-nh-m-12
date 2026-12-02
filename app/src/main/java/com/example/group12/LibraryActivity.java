@@ -25,6 +25,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.group12.adapter.BookAdapter;
+import com.example.group12.adapter.BookGroup;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.example.group12.api.ApiClient;
 import com.example.group12.api.Book;
 import com.example.group12.api.BooksApi;
@@ -35,7 +37,13 @@ import com.example.group12.LibrarySettingsActivity;
 import com.example.group12.BookDetailActivity;
 import com.google.android.material.button.MaterialButton;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -125,6 +133,16 @@ public class LibraryActivity extends AppCompatActivity {
 
         // Trang thai ban dau: dong bo dinh dang 4 nut (Tat ca active)
         updateChipSelection(0);
+
+        // Nut loc (settings) va sap xep (sort) o tren cung
+        binding.btnFilter.setOnClickListener(v ->
+                settingsLauncher.launch(new Intent(LibraryActivity.this, LibrarySettingsActivity.class)));
+        binding.btnSort.setOnClickListener(v ->
+                sortLauncher.launch(new Intent(LibraryActivity.this, LibrarySortActivity.class)));
+
+        // Nut tai sach len (upload)
+        binding.btnUploadBook.setOnClickListener(v ->
+                startActivity(new Intent(LibraryActivity.this, UploadBookActivity.class)));
 
         binding.btnScrollTop.setOnClickListener(v -> binding.recyclerBooks.smoothScrollToPosition(0));
 
@@ -217,12 +235,82 @@ public class LibraryActivity extends AppCompatActivity {
         for (int i = 0; i < chips.length; i++) {            if (i == selectedIndex) {                chips[i].setBackgroundTintList(ColorStateList.valueOf(activeColor));                chips[i].setTextColor(activeTextColor);            } else {                chips[i].setBackgroundTintList(ColorStateList.valueOf(inactiveBgColor));                chips[i].setTextColor(inactiveTextColor);            }        }    }
 
     // Goi API lay danh sach sach
+    // Gom sach theo bo (series); sach khong co series la the don
+    private List<BookGroup> buildGroups(List<Book> books) {
+        List<BookGroup> result = new ArrayList<>();
+        if (books == null) return result;
+        Map<String, List<Book>> bySeries = new LinkedHashMap<>();
+        for (Book b : books) {
+            String s = b.getSeriesName();
+            if (s != null && !s.trim().isEmpty()) {
+                bySeries.computeIfAbsent(s.trim(), k -> new ArrayList<>()).add(b);
+            }
+        }
+        for (Map.Entry<String, List<Book>> e : bySeries.entrySet()) {
+            List<Book> vols = e.getValue();
+            vols.sort((x, y) -> {
+                Integer xi = x.getSeriesIndex();
+                Integer yi = y.getSeriesIndex();
+                int a = xi != null ? xi : Integer.MAX_VALUE;
+                int b = yi != null ? yi : Integer.MAX_VALUE;
+                return Integer.compare(a, b);
+            });
+            result.add(new BookGroup(e.getKey(), vols.get(0), vols));
+        }
+        for (Book b : books) {
+            String s = b.getSeriesName();
+            if (s == null || s.trim().isEmpty()) {
+                result.add(new BookGroup(b));
+            }
+        }
+        return result;
+    }
+
+    // Mo BottomSheet liet ke cac tap trong mot bo
+    private void showSeriesVolumes(BookGroup group) {
+        BottomSheetDialog sheet = new BottomSheetDialog(this);
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(16);
+        container.setPadding(pad, pad, pad, pad);
+        for (Book vol : group.volumes) {
+            TextView tv = new TextView(this);
+            String idx = vol.getSeriesIndex() != null ? "Tập " + vol.getSeriesIndex() + " · " : "";
+            tv.setText(idx + vol.getTitle());
+            tv.setTextSize(15);
+            tv.setTextColor(Color.parseColor("#111827"));
+            tv.setPadding(0, dp(6), 0, dp(6));
+            tv.setOnClickListener(v -> {
+                sheet.dismiss();
+                openBookDetail(vol);
+            });
+            container.addView(tv);
+        }
+        sheet.setContentView(container);
+        sheet.show();
+    }
+
+    private void openBookDetail(Book book) {
+        Intent intent = new Intent(LibraryActivity.this, BookDetailActivity.class);
+        intent.putExtra("book_id", book.getBookID());
+        intent.putExtra("book_title", book.getTitle());
+        intent.putExtra("book_author", book.getAuthor());
+        intent.putExtra("book_category", book.getCategoryName());
+        intent.putExtra("book_description", book.getDescription());
+        startActivity(intent);
+    }
+
+    private int dp(int v) {
+        return (int) (v * getResources().getDisplayMetrics().density);
+    }
+
     private void fetchBooks() {
         SessionManager sessionManager = new SessionManager(this);        String token = sessionManager.getToken();
 
         if (token == null || token.isEmpty()) {            Toast.makeText(this, "Vui lòng đăng nhập lại", Toast.LENGTH_LONG).show();            return;        }
 
         BooksApi booksApi = ApiClient.getClient().create(BooksApi.class);        booksApi.getBooks("Bearer " + token).enqueue(new Callback<BooksResponse>() {            @Override
-            public void onResponse(Call<BooksResponse> call, Response<BooksResponse> response) {                if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {                    List<Book> books = response.body().getData();                    bookAdapter.setBooks(books);                    updateBookCount();                } else {                    Toast.makeText(                            LibraryActivity.this,                            "Không thể tải sách - HTTP " + response.code(),                            Toast.LENGTH_LONG                    ).show();                }            }
+            public void onResponse(Call<BooksResponse> call, Response<BooksResponse> response) {                if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {                    List<Book> books = response.body().getData();                    bookAdapter.setOnGroupClickListener(grp -> showSeriesVolumes(grp));
+                    bookAdapter.setGroups(buildGroups(books));                    updateBookCount();                } else {                    Toast.makeText(                            LibraryActivity.this,                            "Không thể tải sách - HTTP " + response.code(),                            Toast.LENGTH_LONG                    ).show();                }            }
             @Override
             public void onFailure(Call<BooksResponse> call, Throwable t) {                Toast.makeText(                        LibraryActivity.this,                        "Lỗi kết nối: " + t.getMessage(),                        Toast.LENGTH_LONG                ).show();            }        });    }}

@@ -10,6 +10,8 @@ import com.example.group12.api.BooksApi;
 import com.example.group12.api.ProgressResponse;
 import com.example.group12.db.AppDatabase;
 import com.example.group12.db.dao.ReadingProgressDao;
+import com.example.group12.db.dao.BookDao;
+import com.example.group12.db.entity.BookEntity;
 import com.example.group12.db.dao.ReadingSessionDao;
 import com.example.group12.db.entity.ReadingProgress;
 import com.example.group12.db.entity.ReadingSession;
@@ -37,6 +39,7 @@ public class BookRepository {
     private static final String TAG = "BookRepository";
     private final ReadingProgressDao progressDao;
     private final ReadingSessionDao sessionDao;
+    private final BookDao bookDao;
     private final Context context;
     private final ExecutorService executor;
     private final BooksApi booksApi;
@@ -51,6 +54,7 @@ public class BookRepository {
         AppDatabase db = AppDatabase.getInstance(this.context);
         this.progressDao = db.readingProgressDao();
         this.sessionDao = db.readingSessionDao();
+        this.bookDao = db.bookDao();
         this.executor = Executors.newSingleThreadExecutor();
         this.booksApi = ApiClient.getClient().create(BooksApi.class);
     }
@@ -225,6 +229,30 @@ public class BookRepository {
             file.delete();
             Log.d(TAG, "Da xoa file epub: book_" + bookId);
         }
+    }
+
+    // Luu thong tin sach (metadata + series) vao database local
+    public void saveBookMetadata(BookEntity book) {
+        executor.execute(() -> {
+            book.setLastUpdated(System.currentTimeMillis());
+            bookDao.insertBook(book);
+            Log.d(TAG, "Da luu metadata sach: " + book.getTitle() + " (series: " + book.getSeriesName() + ")");
+        });
+    }
+
+    // Lay thong tin sach tu database local
+    public LiveData<BookEntity> getBookMetadataLive(int bookId) {
+        return bookDao.getBookLive(bookId);
+    }
+
+    // Lay tat ca sach trong mot series
+    public LiveData<List<BookEntity>> getBooksInSeriesLive(String seriesName) {
+        return bookDao.getBooksInSeriesLive(seriesName);
+    }
+
+    // Lay tat ca ten series
+    public LiveData<List<String>> getAllSeriesNamesLive() {
+        return bookDao.getAllSeriesNamesLive();
     }
 }
 

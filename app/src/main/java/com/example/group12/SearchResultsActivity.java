@@ -57,8 +57,8 @@ public class SearchResultsActivity extends AppCompatActivity {
 
         binding.rvSearchResults.setLayoutManager(new LinearLayoutManager(this));
 
-        // Khởi tạo dữ liệu mẫu trước phòng trường hợp offline
-        initSampleData();
+        // Khong can du lieu mau - chi tai tu API
+        // initSampleData();
 
         // Lấy filter_type từ Intent nếu có
         String incomingFilter = getIntent().getStringExtra("filter_type");
@@ -147,11 +147,19 @@ public class SearchResultsActivity extends AppCompatActivity {
                             for (Book b : books) {
                                 String tag = b.getCategoryName() != null ? b.getCategoryName() : "Sách điện tử";
                                 String author = b.getAuthor() != null && !b.getAuthor().trim().isEmpty() ? b.getAuthor() : "Khuyết danh";
-                                String initial = b.getTitle().length() > 0 ? b.getTitle().substring(0, Math.min(2, b.getTitle().length())).toUpperCase() : "BK";
+
+                                // Fix NPE: safe title handling
+                                String title = b.getTitle();
+                                if (title == null) title = "Không tiêu đề";
+
+                                String initial = "BK";
+                                if (!title.trim().isEmpty()) {
+                                    initial = title.trim().substring(0, Math.min(2, title.trim().length())).toUpperCase();
+                                }
 
                                 allBooks.add(new SearchResultItem(
                                         b.getBookID(),
-                                        b.getTitle(),
+                                        title,
                                         author,
                                         tag,
                                         "4.9",
@@ -164,7 +172,10 @@ public class SearchResultsActivity extends AppCompatActivity {
 
                             for (Map.Entry<String, Integer> entry : authorBookCount.entrySet()) {
                                 String authorName = entry.getKey();
-                                String initial = authorName.length() > 0 ? authorName.substring(0, Math.min(2, authorName.length())).toUpperCase() : "TG";
+                                String initial = "TG";
+                                if (authorName != null && !authorName.trim().isEmpty()) {
+                                    initial = authorName.trim().substring(0, Math.min(2, authorName.trim().length())).toUpperCase();
+                                }
                                 allAuthors.add(new AuthorSearchItem(
                                         authorName,
                                         entry.getValue() + " tác phẩm trên Trạm đọc",
@@ -231,25 +242,6 @@ public class SearchResultsActivity extends AppCompatActivity {
         chip.setTypeface(null, Typeface.NORMAL);
     }
 
-    private void initSampleData() {
-        allBooks.clear();
-        allBooks.add(new SearchResultItem(1, "Thư viện nửa đêm", "Matt Haig", "E-Book", "4.8", "(120 đánh giá)", "TV"));
-        allBooks.add(new SearchResultItem(2, "Thư viện kỳ diệu của Mr. Lemoncello", "Chris Grabenstein", "Sách nói", "4.9", "(95 đánh giá)", "ML"));
-        allBooks.add(new SearchResultItem(3, "Thư viện ánh sáng", "Nguyễn Nhật Ánh", "E-Book", "4.7", "(210 đánh giá)", "TA"));
-        allBooks.add(new SearchResultItem(4, "Bí mật ở thư viện thành phố", "Agatha Christie", "Sách nói", "4.6", "(84 đánh giá)", "BM"));
-        allBooks.add(new SearchResultItem(5, "Thư viện thời gian", "Marc Levy", "E-Book", "4.5", "(67 đánh giá)", "TT"));
-        allBooks.add(new SearchResultItem(6, "Hành trình trong thư viện cổ", "Carlos Ruiz Zafón", "E-Book", "4.9", "(310 đánh giá)", "HT"));
-        allBooks.add(new SearchResultItem(7, "Nhà giả kim", "Paulo Coelho", "E-Book", "4.9", "(500 đánh giá)", "NK"));
-        allBooks.add(new SearchResultItem(8, "Đắc nhân tâm", "Dale Carnegie", "Sách nói", "4.9", "(890 đánh giá)", "ĐN"));
-
-        allAuthors.clear();
-        allAuthors.add(new AuthorSearchItem("Nguyễn Nhật Ánh", "28 tác phẩm trên Trạm đọc", "NA"));
-        allAuthors.add(new AuthorSearchItem("Matt Haig", "12 tác phẩm trên Trạm đọc", "MH"));
-        allAuthors.add(new AuthorSearchItem("Dale Carnegie", "8 tác phẩm trên Trạm đọc", "DC"));
-        allAuthors.add(new AuthorSearchItem("Agatha Christie", "45 tác phẩm trên Trạm đọc", "AC"));
-        allAuthors.add(new AuthorSearchItem("Marc Levy", "19 tác phẩm trên Trạm đọc", "ML"));
-        allAuthors.add(new AuthorSearchItem("Paulo Coelho", "15 tác phẩm trên Trạm đọc", "PC"));
-    }
 
     private void applyFilterAndSearch(String query, String filterType) {
         updateChipStyles(filterType);

@@ -34,6 +34,30 @@ public class EpubContentParser {
     private static final Pattern SENTENCE_PATTERN =
             Pattern.compile("[^.!?…]+[.!?…]+|[^.!?…]+$");
 
+    // CSS Override de chuan hoa hien thi cho cac file EPUB moi
+    // Loai bo font-family, font-size, line-height, margin, padding tu file EPUB goc
+    private static final String CSS_NORMALIZE = "" +
+            "body { " +
+            "   font-family: inherit !important; " +
+            "   font-size: inherit !important; " +
+            "   line-height: inherit !important; " +
+            "   margin: 0 !important; " +
+            "   padding: 0 !important; " +
+            "} " +
+            "p, div, h1, h2, h3, h4, h5, h6, li, blockquote { " +
+            "   font-family: inherit !important; " +
+            "   font-size: inherit !important; " +
+            "   line-height: 1.6 !important; " +
+            "   margin: 0 0 1em 0 !important; " +
+            "   padding: 0 !important; " +
+            "   text-align: justify !important; " +
+            "} " +
+            "br { " +
+            "   display: block; " +
+            "   margin: 0; " +
+            "   content: \"\"; " +
+            "}";
+
     // Phan tich file epub va tra ve BookContent
     public static BookContent parse(File epubFile, int bookId) {
         BookContent content = new BookContent();
@@ -58,6 +82,9 @@ public class EpubContentParser {
                 InputStream is = zipFile.getInputStream(entry);
                 Document doc = Jsoup.parse(is, "UTF-8", "");
                 is.close();
+
+                // TIEM CSS CHUAN HOA DE GHI DE CAU HINH TU EPUB GOC
+                injectNormalizeCss(doc);
 
                 // Bo qua trang thong tin (credits) va muc luc (TOC) de khong tinh la chuong
                 if (shouldSkipNonContentPage(doc)) continue;
@@ -87,6 +114,18 @@ public class EpubContentParser {
         }
 
         return content;
+    }
+
+    // Tiem CSS chuan hoa vao document de ghi de cac quy tac CSS cua EPUB goc
+    private static void injectNormalizeCss(Document doc) {
+        if (doc == null || doc.head() == null) return;
+        Element styleEl = doc.head().selectFirst("style[epub-normalize]");
+        if (styleEl == null) {
+            styleEl = new Element("style");
+            styleEl.attr("epub-normalize", "true");
+            doc.head().appendChild(styleEl);
+        }
+        styleEl.html(CSS_NORMALIZE);
     }
 
     // Tim thu muc chua file content.opf
@@ -148,6 +187,8 @@ public class EpubContentParser {
                 String idref = itemref.attr("idref");
                 String href = idToHref.get(idref);
                 if (href != null) {
+                    // Chuan hoa href: bo #fragment, giai ma URL (vd %20), chuan hoa ../
+                    href = normalizeHref(href);
                     hrefs.add(href);
                 }
             }
@@ -155,6 +196,29 @@ public class EpubContentParser {
             Log.e(TAG, "Loi parse spine: " + e.getMessage());
         }
         return hrefs;
+    }
+
+    // Chuan hoa duong dan href cua spine: bo #fragment, giai ma URL, xu ly ../
+    private static String normalizeHref(String href) {
+        if (href == null) return "";
+        int hash = href.indexOf('#');
+        if (hash >= 0) href = href.substring(0, hash);
+        try {
+            href = java.net.URLDecoder.decode(href, "UTF-8");
+        } catch (Exception ignored) {
+        }
+        StringBuilder sb = new StringBuilder();
+        for (String part : href.split("/")) {
+            if (part.isEmpty() || part.equals(".")) continue;
+            if (part.equals("..")) {
+                int idx = sb.lastIndexOf("/");
+                if (idx >= 0) sb.setLength(idx);
+            } else {
+                if (sb.length() > 0) sb.append('/');
+                sb.append(part);
+            }
+        }
+        return sb.toString();
     }
 
     // Doc metadata (title, author) tu content.opf

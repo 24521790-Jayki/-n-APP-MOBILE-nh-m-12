@@ -10,6 +10,9 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.group12.api.ApiClient;
+import com.example.group12.repository.BookRepository;
+
+import java.io.File;
 import com.example.group12.databinding.ActivityBookDetailBinding;
 import com.example.group12.model.BookChaptersResponse;
 import com.example.group12.model.Chapter;
@@ -67,6 +70,8 @@ public class BookDetailActivity extends AppCompatActivity {
         // Tải danh sách chương từ server
         if (bookId > 0) {
             loadBookChapters(bookId);
+            // Preload cache EPUB ngay khi mở chi tiết (không chờ tới lúc bấm đọc/nghe)
+            preloadEpubCache(bookId);
         }
 
         // Nút Quay lại
@@ -122,6 +127,27 @@ public class BookDetailActivity extends AppCompatActivity {
         intent.putExtra("chapter_number", chapterNumber);
         intent.putExtra("chapter_title", chapterTitle);
         startActivity(intent);
+    }
+
+    // Preload tai EPUB ve cache local ngay khi mo chi tiet sach
+    private void preloadEpubCache(int bookId) {
+        new Thread(() -> {
+            try {
+                BookRepository repo = new BookRepository(this);
+                if (!repo.isEpubDownloaded(bookId)) {
+                    repo.downloadEpub(bookId, new BookRepository.DownloadCallback() {
+                        @Override
+                        public void onSuccess(File file) {
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                        }
+                    });
+                }
+            } catch (Exception ignored) {
+            }
+        }).start();
     }
 
     private void loadBookChapters(int id) {

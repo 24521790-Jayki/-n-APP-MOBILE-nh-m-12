@@ -243,6 +243,11 @@ public class ReaderViewModel extends AndroidViewModel {
     }
 
     // Luu tien do doc
+    // Luu phien doc (thoi gian mo app) vao Room de thong ke Streak
+    public void saveReadingSession(int bookId, int chapters, int paras, long durationMs) {
+        repository.saveReadingSession(bookId, chapters, paras, durationMs);
+    }
+
     public void saveProgress(int bookId, int chapterIdx, int paraIdx,
                              int sentIdx, float ttsSpeed) {
         ReadingProgress progress = new ReadingProgress();

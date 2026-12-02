@@ -5,7 +5,7 @@
     android:id="@+id/overlaySettingsModal"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#660F172A"
+    android:background="#00000000"
     android:clickable="true"
     android:focusable="true"
     tools:ignore="HardcodedText,ContentDescription,SmallSp,UseCompoundDrawables,DisableBaselineAlignment">
@@ -17,7 +17,7 @@
         android:layout_margin="16dp"
         app:cardBackgroundColor="#FFFFFF"
         app:cardCornerRadius="24dp"
-        app:cardElevation="16dp"
+        app:cardElevation="8dp"
         app:strokeColor="#E2E8F0"
         app:strokeWidth="1dp">
 

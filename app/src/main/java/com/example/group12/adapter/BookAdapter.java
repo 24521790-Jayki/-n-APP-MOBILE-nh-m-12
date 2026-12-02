@@ -41,6 +41,11 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
     // Danh sach sach sau khi loc va sap xep
     private final List<Book> bookList = new ArrayList<>();
 
+    // Che do gop nhom series
+    private final List<BookGroup> allGroups = new ArrayList<>();
+    private final List<BookGroup> groupList = new ArrayList<>();
+    private boolean grouped = false;
+
     private int currentDisplayMode = VIEW_TYPE_GRID;
     private boolean showAudioBadge = true;
     private int currentSortType = SORT_NEWEST;
@@ -85,6 +90,7 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
 
     // Cap nhat danh sach sach
     public void setBooks(List<Book> books) {
+        grouped = false;
         allBooks.clear();
 
         if (books != null) {
@@ -92,6 +98,24 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
         }
 
         applyFilterAndSort();
+    }
+
+    // Cap nhat danh sach nhom (series + sach don)
+    public void setGroups(List<BookGroup> groups) {
+        grouped = true;
+        allGroups.clear();
+        if (groups != null) allGroups.addAll(groups);
+        applyFilterAndSort();
+    }
+
+    public interface OnGroupClickListener {
+        void onGroupClick(BookGroup group);
+    }
+
+    private OnGroupClickListener groupListener;
+
+    public void setOnGroupClickListener(OnGroupClickListener l) {
+        this.groupListener = l;
     }
 
     // Tim kiem sach theo ten sach va tac gia
@@ -111,6 +135,10 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
     }
 
     private void applyFilterAndSort() {
+        if (grouped) {
+            applyFilterAndSortGroups();
+            return;
+        }
         bookList.clear();
 
         for (Book book : allBooks) {
@@ -187,6 +215,30 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
         notifyDataSetChanged();
     }
 
+    // Loc va sap xep theo nhom series
+    private void applyFilterAndSortGroups() {
+        groupList.clear();
+        for (BookGroup g : allGroups) {
+            StringBuilder hay = new StringBuilder();
+            if (g.seriesName != null) hay.append(g.seriesName.toLowerCase(Locale.ROOT)).append(' ');
+            if (g.representative != null) {
+                if (g.representative.getTitle() != null) hay.append(g.representative.getTitle().toLowerCase(Locale.ROOT)).append(' ');
+                if (g.representative.getAuthor() != null) hay.append(g.representative.getAuthor().toLowerCase(Locale.ROOT));
+            }
+            if (currentKeyword.isEmpty() || hay.toString().contains(currentKeyword)) {
+                groupList.add(g);
+            }
+        }
+        Collator collator = Collator.getInstance(Locale.getDefault());
+        collator.setStrength(Collator.PRIMARY);
+        groupList.sort((g1, g2) -> {
+            String t1 = (g1.representative != null && g1.representative.getTitle() != null) ? g1.representative.getTitle() : "";
+            String t2 = (g2.representative != null && g2.representative.getTitle() != null) ? g2.representative.getTitle() : "";
+            return collator.compare(t1, t2);
+        });
+        notifyDataSetChanged();
+    }
+
     @Override
     public int getItemViewType(int position) {
         return currentDisplayMode;
@@ -210,6 +262,10 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
             @NonNull BookViewHolder holder,
             int position
     ) {
+        if (grouped) {
+            bindGroup(holder, position);
+            return;
+        }
         Book book = bookList.get(position);
 
         holder.txtBookTitle.setText(book.getTitle());
@@ -246,9 +302,39 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
         });
     }
 
+    // Bind mot nhom (series hoac sach don)
+    private void bindGroup(BookViewHolder holder, int position) {
+        BookGroup g = groupList.get(position);
+        Book book = g.representative;
+        holder.txtBookTitle.setText(g.isSeries ? g.seriesName : (book != null ? book.getTitle() : ""));
+        holder.txtBookAuthor.setText(
+                book != null && book.getAuthor() != null && !book.getAuthor().trim().isEmpty()
+                        ? book.getAuthor() : "Khuyết danh");
+        holder.txtBookCategory.setText(
+                book != null && book.getCategoryName() != null && !book.getCategoryName().trim().isEmpty()
+                        ? book.getCategoryName() : "Chưa phân loại");
+        if (holder.txtBookCoverTitle != null) {
+            holder.txtBookCoverTitle.setText(book != null ? book.getTitle() : "");
+        }
+        if (holder.txtBookStatus != null) {
+            holder.txtBookStatus.setText(g.isSeries ? (g.volumes.size() + " tập") : "Có sẵn");
+            holder.txtBookStatus.setVisibility(View.VISIBLE);
+        }
+        if (holder.txtAudioBadge != null) {
+            holder.txtAudioBadge.setVisibility(showAudioBadge ? View.VISIBLE : View.GONE);
+        }
+        holder.itemView.setOnClickListener(v -> {
+            if (g.isSeries) {
+                if (groupListener != null) groupListener.onGroupClick(g);
+            } else if (listener != null && book != null) {
+                listener.onBookClick(book);
+            }
+        });
+    }
+
     @Override
     public int getItemCount() {
-        return bookList.size();
+        return grouped ? groupList.size() : bookList.size();
     }
 
     static class BookViewHolder extends RecyclerView.ViewHolder {

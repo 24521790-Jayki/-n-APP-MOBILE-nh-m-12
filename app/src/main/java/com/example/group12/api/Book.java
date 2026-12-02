@@ -16,6 +16,10 @@ public class Book {
     private String CreatedAt;
     private String UpdatedAt;
 
+    // Series/Collection fields for grouping books like Hyouka volumes
+    private String SeriesName;
+    private Integer SeriesIndex;
+
     public int getBookID() {
         return BookID;
     }
@@ -66,5 +70,22 @@ public class Book {
 
     public String getUpdatedAt() {
         return UpdatedAt;
+    }
+
+    // Series/Collection getters
+    public String getSeriesName() {
+        return SeriesName;
+    }
+
+    public void setSeriesName(String seriesName) {
+        this.SeriesName = seriesName;
+    }
+
+    public Integer getSeriesIndex() {
+        return SeriesIndex;
+    }
+
+    public void setSeriesIndex(Integer seriesIndex) {
+        this.SeriesIndex = seriesIndex;
     }
 }

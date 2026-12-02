@@ -3,6 +3,7 @@ package com.example.group12;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.View;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -82,6 +83,7 @@ public class StreakActivity extends AppCompatActivity {
             
             // Update week days UI
             updateWeekDaysUI(sessions);
+            updateBarChart(sessions);
             
             // Total stats
             long totalDuration = sessions.stream().mapToLong(ReadingSession::getDurationMs).sum();
@@ -185,6 +187,59 @@ public class StreakActivity extends AppCompatActivity {
             
             cal.add(Calendar.DAY_OF_MONTH, 1);
         }
+    }
+
+    // Ve chieu cao cot theo thoi gian doc tung ngay (truc tung = thoi gian)
+    // Sua loi: cot khong de che nhan ngay, can chinh layout_params de cot nam duoi textview ngay
+    private void updateBarChart(List<ReadingSession> sessions) {
+        java.util.Map<Long, Long> durByDate = new java.util.HashMap<>();
+        if (sessions != null) {
+            for (ReadingSession s : sessions) {
+                Long prev = durByDate.get(s.getDate());
+                durByDate.put(s.getDate(), (prev != null ? prev : 0L) + s.getDurationMs());
+            }
+        }
+        Calendar cal = Calendar.getInstance();
+        cal.set(Calendar.HOUR_OF_DAY, 0);
+        cal.set(Calendar.MINUTE, 0);
+        cal.set(Calendar.SECOND, 0);
+        cal.set(Calendar.MILLISECOND, 0);
+        cal.set(Calendar.DAY_OF_WEEK, Calendar.MONDAY);
+        long[] dayMs = new long[7];
+        for (int i = 0; i < 7; i++) {
+            dayMs[i] = cal.getTimeInMillis();
+            cal.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        long[] durs = new long[7];
+        long max = 0L;
+        for (int i = 0; i < 7; i++) {
+            Long d = durByDate.get(dayMs[i]);
+            durs[i] = d != null ? d : 0L;
+            if (durs[i] > max) max = durs[i];
+        }
+        View[] bars = {binding.barMon, binding.barTue, binding.barWed, binding.barThu, binding.barFri, binding.barSat, binding.barSun};
+        int maxHeight = dp(120); // Giam chut de de khong gian cho nhan gia tri
+        for (int i = 0; i < 7; i++) {
+            int h = 0;
+            if (max > 0L && durs[i] > 0L) {
+                h = Math.round(((float) durs[i] / max) * maxHeight);
+                h = Math.max(dp(8), h); // Chieu cao toi thieu 8dp neu co du lieu
+            }
+            // Neu khong co du lieu -> h = 0 (an cot di)
+            android.view.ViewGroup.LayoutParams lp = bars[i].getLayoutParams();
+            if (lp != null) {
+                lp.height = h;
+                bars[i].setLayoutParams(lp);
+            }
+            // Hien thi gia tri thoi gian tren dinh cot neu co du lieu
+            if (h > 0) {
+                // TODO: Them TextView hien thi gia tri tren cot
+            }
+        }
+    }
+
+    private int dp(int v) {
+        return (int) (v * getResources().getDisplayMetrics().density);
     }
 
     private String formatDuration(long durationMs) {

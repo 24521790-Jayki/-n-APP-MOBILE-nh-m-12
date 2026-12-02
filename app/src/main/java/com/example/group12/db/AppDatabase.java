@@ -10,17 +10,20 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import com.example.group12.db.dao.ReadingProgressDao;
 import com.example.group12.db.dao.ReadingSessionDao;
+import com.example.group12.db.dao.BookDao;
+import com.example.group12.db.entity.BookEntity;
 import com.example.group12.db.entity.ReadingProgress;
 import com.example.group12.db.entity.ReadingSession;
 
 // Room database chinh cua ung dung - luu tien do doc va du lieu offline
-@Database(entities = {ReadingProgress.class, ReadingSession.class}, version = 2, exportSchema = false)
+@Database(entities = {ReadingProgress.class, ReadingSession.class, BookEntity.class}, version = 3, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
 
     private static volatile AppDatabase INSTANCE;
 
     public abstract ReadingProgressDao readingProgressDao();
     public abstract ReadingSessionDao readingSessionDao();
+    public abstract BookDao bookDao();
 
     // Migration tu version 1 -> 2 (them bang reading_sessions)
     static final Migration MIGRATION_1_2 = new Migration(1, 2) {
@@ -41,6 +44,32 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    // Migration tu version 2 -> 3 (them bang books voi series support)
+    static final Migration MIGRATION_2_3 = new Migration(2, 3) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            database.execSQL("CREATE TABLE IF NOT EXISTS `books` (" +
+                    "`bookId` INTEGER PRIMARY KEY NOT NULL, " +
+                    "`title` TEXT, " +
+                    "`author` TEXT, " +
+                    "`description` TEXT, " +
+                    "`categoryId` INTEGER NOT NULL DEFAULT 0, " +
+                    "`categoryName` TEXT, " +
+                    "`language` TEXT, " +
+                    "`epubStoragePath` TEXT, " +
+                    "`epubOriginalName` TEXT, " +
+                    "`epubSizeBytes` INTEGER, " +
+                    "`coverImagePath` TEXT, " +
+                    "`createdAt` TEXT, " +
+                    "`updatedAt` TEXT, " +
+                    "`seriesName` TEXT, " +
+                    "`seriesIndex` INTEGER, " +
+                    "`lastUpdated` INTEGER NOT NULL)");
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_books_seriesName` ON `books` (`seriesName`)");
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_books_seriesName_seriesIndex` ON `books` (`seriesName`, `seriesIndex`)");
+        }
+    };
+
     // Singleton pattern - dam bao chi co 1 instance duy nhat
     public static AppDatabase getInstance(Context context) {
         if (INSTANCE == null) {
@@ -50,7 +79,7 @@ public abstract class AppDatabase extends RoomDatabase {
                             context.getApplicationContext(),
                             AppDatabase.class,
                             "group12_reader_db")
-                            .addMigrations(MIGRATION_1_2)
+                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                             .fallbackToDestructiveMigration()
                             .build();
                 }
