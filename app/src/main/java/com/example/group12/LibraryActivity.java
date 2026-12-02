@@ -183,12 +183,12 @@ public class LibraryActivity extends AppCompatActivity {
 
     private void applyLibraryPreferences() {
         String displayMode = libraryPrefs.getString(LibrarySettingsActivity.KEY_DISPLAY_MODE, "grid");
-        boolean showAudio = libraryPrefs.getBoolean(LibrarySettingsActivity.KEY_SHOW_AUDIO, true);
+
         boolean showProgress = libraryPrefs.getBoolean(LibrarySettingsActivity.KEY_SHOW_PROGRESS, true);
         boolean wifiOnly = libraryPrefs.getBoolean(LibrarySettingsActivity.KEY_WIFI_ONLY, false);
 
         if (bookAdapter != null) {            bookAdapter.setDisplayMode("list".equalsIgnoreCase(displayMode) ? BookAdapter.VIEW_TYPE_LIST : BookAdapter.VIEW_TYPE_GRID);
-            bookAdapter.setShowAudioBadge(showAudio);        }    }
+        }    }
 
     private void setupRecyclerView() {
         bookAdapter = new BookAdapter();

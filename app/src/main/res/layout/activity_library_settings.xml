@@ -203,52 +203,6 @@
                 android:layout_marginTop="12dp"
                 android:background="#F1F5F9" />
 
-            <!-- MỤC 2: Hiện nhãn Audio -->
-            <RelativeLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_toStartOf="@+id/switchShowAudioBadge"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Hiện nhãn Audio"
-                        android:textColor="#111827"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="Nhận biết sách có phiên bản sách nói."
-                        android:textColor="#6B7280"
-                        android:textSize="11sp" />
-                </LinearLayout>
-
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/switchShowAudioBadge"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true"
-                    android:checked="true"
-                    app:thumbTint="@color/switch_thumb"
-                    app:trackTint="@color/switch_track" />
-            </RelativeLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="12dp"
-                android:background="#F1F5F9" />
-
             <!-- MỤC 3: Chỉ tải sách qua Wi-Fi -->
             <RelativeLayout
                 android:layout_width="match_parent"

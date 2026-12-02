@@ -48,20 +48,22 @@
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/txtAudioBadge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="top|end"
-                android:layout_margin="4dp"
-                android:background="#EDE9FE"
-                android:paddingHorizontal="5dp"
-                android:paddingVertical="2dp"
-                android:text="♫"
-                android:textColor="#6D28D9"
-                android:textSize="9sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
+            <!-- Nút tải sách -->
+            <ImageButton
+                android:id="@+id/btnDownloadBook"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="bottom|end"
+                android:layout_margin="8dp"
+                android:background="@drawable/bg_home_indicator"
+                android:backgroundTint="#2563EB"
+                android:contentDescription="Tải sách"
+                android:padding="6dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_download"
+                android:visibility="gone"
+                app:tint="#FFFFFF" />
+
         </FrameLayout>
 
         <!-- Thông tin sách dạng List -->

@@ -34,6 +34,7 @@ import com.example.group12.model.Chapter;
 import com.example.group12.model.ChapterContentResponse;
 import com.example.group12.model.Paragraph;
 import com.example.group12.model.Sentence;
+import com.example.group12.repository.BookRepository;
 import com.example.group12.service.TtsMediaSessionService;
 import com.example.group12.translate.TranslatorRepository;
 import com.example.group12.ui.reader.ReaderParagraphAdapter;
@@ -336,6 +337,12 @@ public class ReaderActivity extends AppCompatActivity
         updateProgressText(0, totalParas);
 
         applyTheme(currentThemeKey);
+
+        // Luu thoi gian doc gan nhat cho sap xep "Doc gan day"
+        if (currentBookId != -1) {
+            BookRepository repo = new BookRepository(this);
+            repo.saveLastReadTime(currentBookId);
+        }
 
         // Cuon len dau trang khi sang chuong moi
         binding.nestedScrollView.post(() -> binding.nestedScrollView.scrollTo(0, 0));
@@ -858,11 +865,18 @@ public class ReaderActivity extends AppCompatActivity
             "   margin: 0 0 1.2em 0 !important; " +
             "   padding: 0 !important; " +
             "   text-align: justify !important; " +
+            "   /* text-indent preserved from original EPUB */" +
             "} " +
             "br { " +
             "   display: block; " +
             "   margin: 0; " +
             "   content: \"\"; " +
+            "} " +
+            "img { " +
+            "   max-width: 100% !important; " +
+            "   height: auto !important; " +
+            "   display: block; " +
+            "   margin: 1em auto; " +
             "}";
 
     // Chon tieu de sach de hien thi: uu tien tieu de EPUB hop le, sau do tieu de API (intent)

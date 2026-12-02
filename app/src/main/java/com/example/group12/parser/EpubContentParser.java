@@ -18,7 +18,10 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
@@ -51,11 +54,18 @@ public class EpubContentParser {
             "   margin: 0 0 1em 0 !important; " +
             "   padding: 0 !important; " +
             "   text-align: justify !important; " +
+            "   /* text-indent preserved from original EPUB */" +
             "} " +
             "br { " +
             "   display: block; " +
             "   margin: 0; " +
             "   content: \"\"; " +
+            "} " +
+            "img { " +
+            "   max-width: 100% !important; " +
+            "   height: auto !important; " +
+            "   display: block; " +
+            "   margin: 1em auto; " +
             "}";
 
     // Phan tich file epub va tra ve BookContent
@@ -70,6 +80,9 @@ public class EpubContentParser {
 
             // Doc metadata tu content.opf
             parseMetadata(zipFile, opfDir, content);
+
+            // Build image map: href -> base64 data URI
+            Map<String, String> imageMap = buildImageMap(zipFile, opfDir);
 
             List<Chapter> chapters = new ArrayList<>();
             int chapterIdx = 0;
@@ -96,8 +109,8 @@ public class EpubContentParser {
                 String title = extractChapterTitle(doc, chapterIdx);
                 chapter.setTitle(title);
 
-                // Parse cac doan van tu body (Bao toan dinh dang doan va thu le)
-                List<Paragraph> paragraphs = parseParagraphs(doc, chapterIdx);
+                // Parse cac doan van tu body (Bao toan dinh dang doan va thu le) + images
+                List<Paragraph> paragraphs = parseParagraphs(doc, chapterIdx, imageMap);
                 chapter.setParagraphs(paragraphs);
 
                 if (!paragraphs.isEmpty()) {
@@ -114,6 +127,49 @@ public class EpubContentParser {
         }
 
         return content;
+    }
+
+    // Xay dung map anh: relative path -> base64 data URI
+    private static Map<String, String> buildImageMap(ZipFile zipFile, String opfDir) {
+        Map<String, String> imageMap = new HashMap<>();
+        try {
+            // Duyet tat ca entries trong zip de tim file anh
+            for (ZipEntry entry : java.util.Collections.list(zipFile.entries())) {
+                String name = entry.getName().toLowerCase();
+                if (name.endsWith(".jpg") || name.endsWith(".jpeg") || name.endsWith(".png") 
+                        || name.endsWith(".gif") || name.endsWith(".webp") || name.endsWith(".bmp")) {
+                    String fullPath = entry.getName();
+                    String relPath = fullPath;
+                    if (!opfDir.isEmpty() && fullPath.startsWith(opfDir + "/")) {
+                        relPath = fullPath.substring(opfDir.length() + 1);
+                    }
+                    
+                    try (InputStream is = zipFile.getInputStream(entry)) {
+                        byte[] bytes = is.readAllBytes();
+                        String mimeType = getMimeType(fullPath);
+                        String base64 = Base64.getEncoder().encodeToString(bytes);
+                        String dataUri = "data:" + mimeType + ";base64," + base64;
+                        imageMap.put(relPath, dataUri);
+                        // Also store with just filename for matching
+                        String fileName = fullPath.substring(fullPath.lastIndexOf('/') + 1);
+                        imageMap.put(fileName, dataUri);
+                    }
+                }
+            }
+        } catch (IOException e) {
+            Log.w(TAG, "Error building image map: " + e.getMessage());
+        }
+        return imageMap;
+    }
+
+    private static String getMimeType(String fileName) {
+        String lower = fileName.toLowerCase();
+        if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
+        if (lower.endsWith(".png")) return "image/png";
+        if (lower.endsWith(".gif")) return "image/gif";
+        if (lower.endsWith(".webp")) return "image/webp";
+        if (lower.endsWith(".bmp")) return "image/bmp";
+        return "image/jpeg";
     }
 
     // Tiem CSS chuan hoa vao document de ghi de cac quy tac CSS cua EPUB goc
@@ -221,6 +277,18 @@ public class EpubContentParser {
         return sb.toString();
     }
 
+    // Chuan hoa duong dan anh: giai ma URL, xoa fragment
+    private static String normalizeImageSrc(String src) {
+        if (src == null) return "";
+        int hash = src.indexOf('#');
+        if (hash >= 0) src = src.substring(0, hash);
+        try {
+            src = java.net.URLDecoder.decode(src, "UTF-8");
+        } catch (Exception ignored) {
+        }
+        return src;
+    }
+
     // Doc metadata (title, author) tu content.opf
     private static void parseMetadata(ZipFile zipFile, String opfDir, BookContent content) {
         try {
@@ -323,14 +391,15 @@ public class EpubContentParser {
     }
 
     // Parse cac doan van (paragraph) tu body cua file XHTML
-    private static List<Paragraph> parseParagraphs(Document doc, int chapterIdx) {
+    private static List<Paragraph> parseParagraphs(Document doc, int chapterIdx, Map<String, String> imageMap) {
         List<Paragraph> paragraphs = new ArrayList<>();
         if (doc == null || doc.body() == null) return paragraphs;
 
         Document cloneDoc = doc.clone();
 
         // Trich xuat van ban theo DOM (bao toan whitespace goc, khong chen space may moc).
-        Elements blockElements = cloneDoc.select("p, h1, h2, h3, h4, h5, h6, li, blockquote, div");
+        // Include img tags in selection
+        Elements blockElements = cloneDoc.select("p, h1, h2, h3, h4, h5, h6, li, blockquote, div, img");
         if (blockElements.isEmpty()) {
             blockElements = cloneDoc.select("body");
         }
@@ -342,16 +411,72 @@ public class EpubContentParser {
             }
 
             String tagName = el.tagName().toLowerCase();
+            
+            // Check if this element contains only images (no text)
+            Elements childImages = el.select("> img");
+            String rawText = getWholeTextFromElement(el);
+            boolean hasText = rawText != null && !rawText.trim().isEmpty();
+            
+            // If element is <p> or <div> containing images but no/minimal text, extract images
+            if (!tagName.equals("img") && !childImages.isEmpty() && (!hasText || rawText.trim().length() < 10)) {
+                // Extract all images from this container
+                for (Element img : childImages) {
+                    String src = img.attr("src");
+                    if (src != null && !src.isEmpty()) {
+                        src = normalizeImageSrc(src);
+                        String dataUri = imageMap.get(src);
+                        if (dataUri == null) {
+                            String fileName = src.substring(src.lastIndexOf('/') + 1);
+                            dataUri = imageMap.get(fileName);
+                        }
+                        if (dataUri != null) {
+                            String paragraphId = "chap_" + chapterIdx + "_para_" + paraIdx;
+                            String altText = img.attr("alt");
+                            if (altText == null || altText.isEmpty()) {
+                                altText = "Hình ảnh";
+                            }
+                            Paragraph imgPara = new Paragraph(paragraphId, paraIdx, dataUri, altText);
+                            paragraphs.add(imgPara);
+                            paraIdx++;
+                        }
+                    }
+                }
+                continue; // Skip text processing for this element
+            }
+            
+            // Handle standalone <img> tags
+            if (tagName.equals("img")) {
+                String src = el.attr("src");
+                if (src != null && !src.isEmpty()) {
+                    src = normalizeImageSrc(src);
+                    String dataUri = imageMap.get(src);
+                    if (dataUri == null) {
+                        String fileName = src.substring(src.lastIndexOf('/') + 1);
+                        dataUri = imageMap.get(fileName);
+                    }
+                    if (dataUri != null) {
+                        String paragraphId = "chap_" + chapterIdx + "_para_" + paraIdx;
+                        String altText = el.attr("alt");
+                        if (altText == null || altText.isEmpty()) {
+                            altText = "Hình ảnh";
+                        }
+                        Paragraph imgPara = new Paragraph(paragraphId, paraIdx, dataUri, altText);
+                        paragraphs.add(imgPara);
+                        paraIdx++;
+                    }
+                }
+                continue;
+            }
+
+            // Process text paragraphs
+            if (!hasText) continue;
+
             String type = "body";
             if (tagName.startsWith("h")) {
                 type = "heading";
             } else if (tagName.equals("blockquote") || el.attr("style").contains("text-align: center") || el.attr("align").equalsIgnoreCase("center")) {
                 type = "center";
             }
-
-            // Trich xuat van ban theo DOM: bao toan inline whitespace, giu ranh gioi block & <br>.
-            String rawText = getWholeTextFromElement(el);
-            if (rawText == null || rawText.trim().isEmpty()) continue;
 
             String[] lines = rawText.split("\\r?\\n+");
             for (String line : lines) {

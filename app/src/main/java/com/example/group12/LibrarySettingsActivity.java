@@ -17,7 +17,6 @@ public class LibrarySettingsActivity extends AppCompatActivity {
     public static final String PREF_NAME = "library_prefs";
     public static final String KEY_DISPLAY_MODE = "pref_display_mode";
     public static final String KEY_SHOW_PROGRESS = "pref_show_progress";
-    public static final String KEY_SHOW_AUDIO = "pref_show_audio";
     public static final String KEY_WIFI_ONLY = "pref_wifi_only";
 
     private ActivityLibrarySettingsBinding binding;
@@ -38,7 +37,6 @@ public class LibrarySettingsActivity extends AppCompatActivity {
         isGridMode = !"list".equalsIgnoreCase(savedMode);
 
         binding.switchShowProgress.setChecked(preferences.getBoolean(KEY_SHOW_PROGRESS, true));
-        binding.switchShowAudioBadge.setChecked(preferences.getBoolean(KEY_SHOW_AUDIO, true));
         binding.switchWifiOnly.setChecked(preferences.getBoolean(KEY_WIFI_ONLY, false));
 
         updateDisplayModeUI();
@@ -60,7 +58,6 @@ public class LibrarySettingsActivity extends AppCompatActivity {
             preferences.edit()
                     .putString(KEY_DISPLAY_MODE, isGridMode ? "grid" : "list")
                     .putBoolean(KEY_SHOW_PROGRESS, binding.switchShowProgress.isChecked())
-                    .putBoolean(KEY_SHOW_AUDIO, binding.switchShowAudioBadge.isChecked())
                     .putBoolean(KEY_WIFI_ONLY, binding.switchWifiOnly.isChecked())
                     .apply();
 

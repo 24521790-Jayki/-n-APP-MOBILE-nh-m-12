@@ -75,6 +75,20 @@ public class BookRepository {
         });
     }
 
+    // Luu thoi gian doc gan nhat cho sap xep "Doc gan day"
+    public void saveLastReadTime(int bookId) {
+        executor.execute(() -> {
+            android.content.SharedPreferences prefs = context.getSharedPreferences("reading_history_prefs", Context.MODE_PRIVATE);
+            prefs.edit().putLong("last_read_" + bookId, System.currentTimeMillis()).apply();
+        });
+    }
+
+    // Lay thoi gian doc gan nhat
+    public long getLastReadTime(int bookId) {
+        android.content.SharedPreferences prefs = context.getSharedPreferences("reading_history_prefs", Context.MODE_PRIVATE);
+        return prefs.getLong("last_read_" + bookId, 0);
+    }
+
     // Dong bo tien do doc len server API
     private void syncProgressToServer(ReadingProgress progress) {
         try {

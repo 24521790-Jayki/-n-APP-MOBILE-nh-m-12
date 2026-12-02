@@ -14,6 +14,11 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.util.Base64;
+import android.view.View;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -23,6 +28,7 @@ import com.example.group12.R;
 import com.example.group12.model.Paragraph;
 import com.example.group12.model.Sentence;
 
+import java.io.ByteArrayInputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -142,55 +148,89 @@ public class ReaderParagraphAdapter
     public void onBindViewHolder(@NonNull ParagraphViewHolder holder, int position) {
         Paragraph para = paragraphs.get(position);
 
-        holder.txtParagraph.setTextColor(textColor);
-
         String type = para.getParagraphType();
-        boolean isBody = false;
-        if ("heading".equals(type)) {
-            holder.txtParagraph.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22 * fontScale);
-            holder.txtParagraph.setTypeface(getBaseTypeface(), Typeface.BOLD);
-            holder.txtParagraph.setGravity(Gravity.CENTER);
-            holder.txtParagraph.setPadding(dpToPx(holder.itemView, 16), dpToPx(holder.itemView, 16), dpToPx(holder.itemView, 16), dpToPx(holder.itemView, 16));
-        } else if ("center".equals(type)) {
-            holder.txtParagraph.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16 * fontScale);
-            holder.txtParagraph.setTypeface(getBaseTypeface(), Typeface.ITALIC);
-            holder.txtParagraph.setGravity(Gravity.CENTER);
-            holder.txtParagraph.setPadding(dpToPx(holder.itemView, 20), dpToPx(holder.itemView, 8), dpToPx(holder.itemView, 20), dpToPx(holder.itemView, 8));
-        } else {
-            isBody = true;
-            holder.txtParagraph.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18 * fontScale);
-            holder.txtParagraph.setTypeface(getBaseTypeface(), Typeface.NORMAL);
-            holder.txtParagraph.setGravity(Gravity.START | Gravity.TOP);
-            holder.txtParagraph.setPadding(dpToPx(holder.itemView, 20), dpToPx(holder.itemView, 6), dpToPx(holder.itemView, 20), dpToPx(holder.itemView, 10));
-        }
+        boolean isImage = "image".equals(type);
 
-        // Thut dau dong o cap doan van (khong chen ky tu vao noi dung) - chi ap dung cho doan body.
-        SpannableString spannable = new SpannableString(para.getFullText());
-        if (isBody && spannable.length() > 0) {
-            int firstLineIndent = dpToPx(holder.itemView, 24);
-            spannable.setSpan(
-                    new LeadingMarginSpan.Standard(firstLineIndent, 0),
-                    0, spannable.length(),
-                    Spanned.SPAN_INCLUSIVE_INCLUSIVE);
-        }
-
-        if (position == highlightParaIdx && highlightSentIdx >= 0) {
-            // Highlight cau dang doc
-            List<Sentence> sentences = para.getSentences();
-
-            if (highlightSentIdx < sentences.size()) {
-                Sentence sent = sentences.get(highlightSentIdx);
-                int start = Math.max(0, sent.getCharStart());
-                int end = Math.min(para.getFullText().length(), sent.getCharEnd());
-
-                spannable.setSpan(
-                        new BackgroundColorSpan(highlightBgColor),
-                        start, end,
-                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        if (isImage) {
+            // Handle image paragraph
+            holder.txtParagraph.setVisibility(View.GONE);
+            holder.imgParagraph.setVisibility(View.VISIBLE);
+            
+            String imageUrl = para.getImageUrl();
+            if (imageUrl != null && imageUrl.startsWith("data:")) {
+                // Parse base64 data URI
+                try {
+                    String base64Data = imageUrl.substring(imageUrl.indexOf(",") + 1);
+                    byte[] decodedBytes = Base64.decode(base64Data, Base64.DEFAULT);
+                    Bitmap bitmap = BitmapFactory.decodeByteArray(decodedBytes, 0, decodedBytes.length);
+                    if (bitmap != null) {
+                        holder.imgParagraph.setImageBitmap(bitmap);
+                    }
+                } catch (Exception e) {
+                    android.util.Log.e("ReaderParagraphAdapter", "Error decoding image: " + e.getMessage());
+                }
             }
-            holder.txtParagraph.setText(spannable);
+            
+            // Set content description for accessibility
+            String altText = para.getImageAltText();
+            if (altText != null) {
+                holder.imgParagraph.setContentDescription(altText);
+            }
         } else {
-            holder.txtParagraph.setText(spannable);
+            // Handle text paragraph (existing logic)
+            holder.txtParagraph.setVisibility(View.VISIBLE);
+            holder.imgParagraph.setVisibility(View.GONE);
+            holder.txtParagraph.setTextColor(textColor);
+
+            boolean isBody = false;
+            if ("heading".equals(type)) {
+                holder.txtParagraph.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22 * fontScale);
+                holder.txtParagraph.setTypeface(getBaseTypeface(), Typeface.BOLD);
+                holder.txtParagraph.setGravity(Gravity.CENTER);
+                holder.txtParagraph.setPadding(dpToPx(holder.itemView, 16), dpToPx(holder.itemView, 16), dpToPx(holder.itemView, 16), dpToPx(holder.itemView, 16));
+            } else if ("center".equals(type)) {
+                holder.txtParagraph.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16 * fontScale);
+                holder.txtParagraph.setTypeface(getBaseTypeface(), Typeface.ITALIC);
+                holder.txtParagraph.setGravity(Gravity.CENTER);
+                holder.txtParagraph.setPadding(dpToPx(holder.itemView, 20), dpToPx(holder.itemView, 8), dpToPx(holder.itemView, 20), dpToPx(holder.itemView, 8));
+            } else {
+                isBody = true;
+                holder.txtParagraph.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18 * fontScale);
+                holder.txtParagraph.setTypeface(getBaseTypeface(), Typeface.NORMAL);
+                holder.txtParagraph.setGravity(Gravity.START | Gravity.TOP);
+                holder.txtParagraph.setPadding(dpToPx(holder.itemView, 20), dpToPx(holder.itemView, 6), dpToPx(holder.itemView, 20), dpToPx(holder.itemView, 10));
+            }
+
+            // Thut dau dong o cap doan van (khong chen ky tu vao noi dung) - chi ap dung cho doan body.
+            SpannableString spannable = new SpannableString(para.getFullText());
+            if (isBody && spannable.length() > 0) {
+                // Calculate first line indent based on font size: 1.5em = 1.5 * fontSizeInPx
+                float fontSizePx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 18 * fontScale, holder.itemView.getResources().getDisplayMetrics());
+                int firstLineIndent = (int) (fontSizePx * 1.5f);
+                spannable.setSpan(
+                        new LeadingMarginSpan.Standard(firstLineIndent, 0),
+                        0, spannable.length(),
+                        Spanned.SPAN_INCLUSIVE_INCLUSIVE);
+            }
+
+            if (position == highlightParaIdx && highlightSentIdx >= 0) {
+                // Highlight cau dang doc
+                List<Sentence> sentences = para.getSentences();
+
+                if (highlightSentIdx < sentences.size()) {
+                    Sentence sent = sentences.get(highlightSentIdx);
+                    int start = Math.max(0, sent.getCharStart());
+                    int end = Math.min(para.getFullText().length(), sent.getCharEnd());
+
+                    spannable.setSpan(
+                            new BackgroundColorSpan(highlightBgColor),
+                            start, end,
+                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+                holder.txtParagraph.setText(spannable);
+            } else {
+                holder.txtParagraph.setText(spannable);
+            }
         }
 
         // Chon van ban: nhan giu -> tu dong chon nguyen doan, hien ActionMode Dich/Bat TTS
@@ -248,10 +288,12 @@ public class ReaderParagraphAdapter
 
     static class ParagraphViewHolder extends RecyclerView.ViewHolder {
         TextView txtParagraph;
+        ImageView imgParagraph;
 
         ParagraphViewHolder(@NonNull View itemView) {
             super(itemView);
             txtParagraph = itemView.findViewById(R.id.txtParagraph);
+            imgParagraph = itemView.findViewById(R.id.imgParagraph);
         }
     }
 }

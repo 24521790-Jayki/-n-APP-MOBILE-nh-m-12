@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageButton;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -47,7 +48,6 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
     private boolean grouped = false;
 
     private int currentDisplayMode = VIEW_TYPE_GRID;
-    private boolean showAudioBadge = true;
     private int currentSortType = SORT_NEWEST;
     private String currentKeyword = "";
     private int currentFilterType = FILTER_ALL;
@@ -59,10 +59,20 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
         void onBookClick(Book book);
     }
 
+    // Callback khi nhan nut tai sach
+    public interface OnDownloadClickListener {
+        void onDownloadClick(Book book);
+    }
+
     private OnBookClickListener listener;
+    private OnDownloadClickListener downloadListener;
 
     public void setOnBookClickListener(OnBookClickListener listener) {
         this.listener = listener;
+    }
+
+    public void setOnDownloadClickListener(OnDownloadClickListener listener) {
+        this.downloadListener = listener;
     }
 
     public void setDisplayMode(int displayMode) {
@@ -76,15 +86,13 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
         return currentDisplayMode;
     }
 
-    public void setShowAudioBadge(boolean showAudioBadge) {
-        this.showAudioBadge = showAudioBadge;
-        notifyDataSetChanged();
-    }
+
 
     // Loc sach theo loai (Tat ca, Audio, Offline, Cong dong, Yeu thich)
     public void setFilterType(int filterType, Context context) {
         this.currentFilterType = filterType;
         this.context = context;
+        android.util.Log.d("BookAdapter", "setFilterType: " + filterType + " (ALL=0, OFFLINE=1, COMMUNITY=2, FAVORITE=3)");
         applyFilterAndSort();
     }
 
@@ -162,15 +170,19 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
                     if (context != null) {
                         android.content.SharedPreferences prefs = context.getSharedPreferences("epub_prefs", Context.MODE_PRIVATE);
                         matchesFilter = prefs.getBoolean("epub_downloaded_" + book.getBookID(), false);
+                        android.util.Log.d("BookAdapter", "FILTER_OFFLINE bookId=" + book.getBookID() + " title=" + book.getTitle() + " downloaded=" + matchesFilter);
                     }
                     break;
                 case FILTER_COMMUNITY:
-                    matchesFilter = "community".equalsIgnoreCase(book.getCategoryName());
+                    String cat = book.getCategoryName();
+                    matchesFilter = cat != null && ("community".equalsIgnoreCase(cat) || "Cộng đồng".equalsIgnoreCase(cat) || "cong dong".equalsIgnoreCase(cat));
+                    android.util.Log.d("BookAdapter", "FILTER_COMMUNITY bookId=" + book.getBookID() + " category=" + cat + " match=" + matchesFilter);
                     break;
                 case FILTER_FAVORITE:
                     if (context != null) {
                         SharedPreferences favPrefs = context.getSharedPreferences("favorite_books_prefs", Context.MODE_PRIVATE);
                         matchesFilter = favPrefs.getBoolean("fav_" + book.getBookID(), false);
+                        android.util.Log.d("BookAdapter", "FILTER_FAVORITE bookId=" + book.getBookID() + " title=" + book.getTitle() + " fav=" + matchesFilter);
                     }
                     break;
                 case FILTER_ALL:
@@ -206,6 +218,17 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
                 });
                 break;
             case SORT_RECENT_READ:
+                if (context != null) {
+                    android.content.SharedPreferences prefs = context.getSharedPreferences("reading_history_prefs", Context.MODE_PRIVATE);
+                    Collections.sort(bookList, (b1, b2) -> {
+                        long t1 = prefs.getLong("last_read_" + b1.getBookID(), 0);
+                        long t2 = prefs.getLong("last_read_" + b2.getBookID(), 0);
+                        return Long.compare(t2, t1); // Descending: most recent first
+                    });
+                } else {
+                    Collections.sort(bookList, (b1, b2) -> Integer.compare(b2.getBookID(), b1.getBookID()));
+                }
+                break;
             case SORT_NEWEST:
             default:
                 Collections.sort(bookList, (b1, b2) -> Integer.compare(b2.getBookID(), b1.getBookID()));
@@ -226,7 +249,32 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
                 if (g.representative.getAuthor() != null) hay.append(g.representative.getAuthor().toLowerCase(Locale.ROOT));
             }
             if (currentKeyword.isEmpty() || hay.toString().contains(currentKeyword)) {
-                groupList.add(g);
+                // Apply filter type for groups too
+                boolean matchesFilter = true;
+                if (currentFilterType != FILTER_ALL && g.representative != null) {
+                    Book rep = g.representative;
+                    switch (currentFilterType) {
+                        case FILTER_OFFLINE:
+                            if (context != null) {
+                                android.content.SharedPreferences prefs = context.getSharedPreferences("epub_prefs", Context.MODE_PRIVATE);
+                                matchesFilter = prefs.getBoolean("epub_downloaded_" + rep.getBookID(), false);
+                            }
+                            break;
+                        case FILTER_COMMUNITY:
+                            String cat = rep.getCategoryName();
+                            matchesFilter = cat != null && ("community".equalsIgnoreCase(cat) || "Cộng đồng".equalsIgnoreCase(cat) || "cong dong".equalsIgnoreCase(cat));
+                            break;
+                        case FILTER_FAVORITE:
+                            if (context != null) {
+                                SharedPreferences favPrefs = context.getSharedPreferences("favorite_books_prefs", Context.MODE_PRIVATE);
+                                matchesFilter = favPrefs.getBoolean("fav_" + rep.getBookID(), false);
+                            }
+                            break;
+                    }
+                }
+                if (matchesFilter) {
+                    groupList.add(g);
+                }
             }
         }
         Collator collator = Collator.getInstance(Locale.getDefault());
@@ -290,8 +338,21 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
             holder.txtBookStatus.setText("Có sẵn");
         }
 
-        if (holder.txtAudioBadge != null) {
-            holder.txtAudioBadge.setVisibility(showAudioBadge ? View.VISIBLE : View.GONE);
+        // Download button logic
+        if (holder.btnDownloadBook != null && context != null) {
+            SharedPreferences prefs = context.getSharedPreferences("epub_prefs", Context.MODE_PRIVATE);
+            boolean isDownloaded = prefs.getBoolean("epub_downloaded_" + book.getBookID(), false);
+            
+            if (isDownloaded) {
+                holder.btnDownloadBook.setVisibility(View.GONE);
+            } else {
+                holder.btnDownloadBook.setVisibility(View.VISIBLE);
+                holder.btnDownloadBook.setOnClickListener(v -> {
+                    if (downloadListener != null) {
+                        downloadListener.onDownloadClick(book);
+                    }
+                });
+            }
         }
 
         // Su kien nhan vao sach
@@ -320,9 +381,26 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
             holder.txtBookStatus.setText(g.isSeries ? (g.volumes.size() + " tập") : "Có sẵn");
             holder.txtBookStatus.setVisibility(View.VISIBLE);
         }
-        if (holder.txtAudioBadge != null) {
-            holder.txtAudioBadge.setVisibility(showAudioBadge ? View.VISIBLE : View.GONE);
+
+        // Download button for single books in groups (not series)
+        if (!g.isSeries && holder.btnDownloadBook != null && book != null && context != null) {
+            SharedPreferences prefs = context.getSharedPreferences("epub_prefs", Context.MODE_PRIVATE);
+            boolean isDownloaded = prefs.getBoolean("epub_downloaded_" + book.getBookID(), false);
+            
+            if (isDownloaded) {
+                holder.btnDownloadBook.setVisibility(View.GONE);
+            } else {
+                holder.btnDownloadBook.setVisibility(View.VISIBLE);
+                holder.btnDownloadBook.setOnClickListener(v -> {
+                    if (downloadListener != null) {
+                        downloadListener.onDownloadClick(book);
+                    }
+                });
+            }
+        } else if (holder.btnDownloadBook != null) {
+            holder.btnDownloadBook.setVisibility(View.GONE);
         }
+
         holder.itemView.setOnClickListener(v -> {
             if (g.isSeries) {
                 if (groupListener != null) groupListener.onGroupClick(g);
@@ -344,7 +422,7 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
         TextView txtBookCategory;
         TextView txtBookCoverTitle;
         TextView txtBookStatus;
-        TextView txtAudioBadge;
+        ImageButton btnDownloadBook;
 
         public BookViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -354,7 +432,7 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
             txtBookCategory = itemView.findViewById(R.id.txtBookCategory);
             txtBookCoverTitle = itemView.findViewById(R.id.txtBookCoverTitle);
             txtBookStatus = itemView.findViewById(R.id.txtBookStatus);
-            txtAudioBadge = itemView.findViewById(R.id.txtAudioBadge);
+            btnDownloadBook = itemView.findViewById(R.id.btnDownloadBook);
         }
     }
 }
