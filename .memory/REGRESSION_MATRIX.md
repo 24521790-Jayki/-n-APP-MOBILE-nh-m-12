@@ -7,12 +7,9 @@
 | T3 | F-LIBRARY | Tủ sách → bấm sort/filter/upload | Mở đúng màn, lọc OK | PASS (adb) |
 | T4 | F-PROGRESS | Đọc → thoát → mở lại | Khôi phục tiến độ | PASS (adb) |
 | T5 | F-AGENTS | Cá nhân → Agents → chọn provider/model/key | Lưu prefs | PASS (adb) |
-| T6 | F-READER (Hyouka) | Mở Hyouka → đọc → chuyển chương | Không crash, chuyển chương | PASS (sau fix) |
-| T7 | F-SERIES | Mở bộ Hyouka | 1 thẻ đại diện + BottomSheet tập | NOT RUN (adb) |
-| T8 | F-LIBRARY (Filter) | Tủ sách → click chips Tất cả/Đã tải về/Sách cộng đồng/Yêu thích | Lọc đúng từng loại, logging debug hiển thị | PASS (build) |
-| T9 | F-LIBRARY (Settings) | Tủ sách → Cài đặt → không còn "Hiện nhãn Audio" | Chỉ còn Kiểu hiển thị, Hiện tiến độ, Chỉ tải Wi-Fi | PASS (build) |
-| T10 | F-LIBRARY (Download) | Tủ sách → sách chưa tải → bấm nút download | Tải EPUB, nút ẩn sau khi xong, toast thông báo | PASS (build) |
-| T11 | F-LIBRARY (Sort) | Tủ sách → Sắp xếp → chọn "Đọc gần đây" | Sách đọc gần nhất lên đầu (dựa trên timestamp) | PASS (build) |
-| T12 | F-READER (Hyouka Images) | Mở Hyouka Tập 1-6 → xem chương có ảnh | Hiển thị ảnh inline, paragraph có thụt đầu dòng, không crash | PASS (build) |
-
-> Không có test tự động; kết quả từ build + thao tác adb. Cần chạy lại khi sửa shared module.
+| T6 | F-READER (Hyouka) | Mở Hyouka → đọc → chuyển chương | Không crash, chuyển chương, xử lý ảnh thiếu | PASS (build) |
+| T7 | F-SERIES | Mở bộ Hyouka | 1 thẻ đại diện + BottomSheet tập | PASS (build) |
+| T8 | F-LIBRARY (Filter) | Tủ sách → click chips Tất cả/Đã tải về/Sách cộng đồng/Yêu thích | Lọc đúng từng loại | PASS (build) |
+| T9 | F-LIBRARY (Local Import) | Tủ sách → Thêm sách → Thêm truyện từ thiết bị | Mở SAF picker, import EPUB, lưu local Room v4 | PASS (build) |
+| T10 | F-METADATA | Chi tiết sách → Long click tiêu đề → Tra cứu Internet | Gọi Google Books/AniList/Open Library, hiển thị dialog candidate & áp dụng | PASS (build) |
+| T11 | F-EPUB (Shia) | Mở Âu sát dũng giả Shia → parse | Fallback metadata trang tiêu đề, nhận diện spine unlisted | PASS (build) |

@@ -69,21 +69,6 @@ public class MyUploadedBooksActivity extends AppCompatActivity {
     }
 
     // Da xoa du lieu mau - chi su dung du lieu tu API
-    // private void initSampleData() {
-    //     allBooks = new ArrayList<>();
-    //     // Da duyet (8)
-    //     allBooks.add(new MyUploadedBookItem("Lich su kinh te Viet Nam the ky 20", "Tran Van A", "10/11/2024", "Da duyet", "LS"));
-    //     allBooks.add(new MyUploadedBookItem("Cam nang lap trinh Kotlin nang cao", "Nguyen Van B", "05/11/2024", "Da duyet", "KT"));
-    //     allBooks.add(new MyUploadedBookItem("Tuyen tap tho tinh xuan thu", "Le Thi C", "01/11/2024", "Da duyet", "TH"));
-    //     allBooks.add(new MyUploadedBookItem("Phuong phap hoc tap thong minh", "Pham Van D", "28/10/2024", "Da duyet", "PP"));
-    //     allBooks.add(new MyUploadedBookItem("Nhap mon Tri tue nhan tao", "Hoang Van E", "20/10/2024", "Da duyet", "AI"));
-    //     allBooks.add(new MyUploadedBookItem("Ky nang thuyet trinh truoc dam dong", "Vu Thi F", "15/10/2024", "Da duyet", "KN"));
-    //     allBooks.add(new MyUploadedBookItem("Nghe thuat quan ly thoi gian", "Do Van G", "10/10/2024", "Da duyet", "QT"));
-    //     allBooks.add(new MyUploadedBookItem("Hanh trinh kham pha vu tru", "Bui Thi H", "05/10/2024", "Da duyet", "VT"));
-    //     // Dang cho duyet (2)
-    //     allBooks.add(new MyUploadedBookItem("Tu duy phan bien trong thoi dai so", "Nguyen Van A", "12/11/2024", "Dang cho duyet", "TD"));
-    //     allBooks.add(new MyUploadedBookItem("Kinh nghiem thuc chien DevOps cho Startup", "Tran Van B", "11/11/2024", "Dang cho duyet", "DV"));
-    // }
 
     private void updateChipStyles(String type) {
         int inactiveBg = Color.parseColor("#F1F5F9");

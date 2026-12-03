@@ -23,56 +23,95 @@ public class Book {
     public int getBookID() {
         return BookID;
     }
+    public void setBookID(int bookID) {
+        this.BookID = bookID;
+    }
 
     public String getTitle() {
         return Title;
+    }
+    public void setTitle(String title) {
+        this.Title = title;
     }
 
     public String getAuthor() {
         return Author;
     }
+    public void setAuthor(String author) {
+        this.Author = author;
+    }
 
     public String getDescription() {
         return Description;
+    }
+    public void setDescription(String description) {
+        this.Description = description;
     }
 
     public int getCategoryID() {
         return CategoryID;
     }
+    public void setCategoryID(int categoryID) {
+        this.CategoryID = categoryID;
+    }
 
     public String getCategoryName() {
         return CategoryName;
+    }
+    public void setCategoryName(String categoryName) {
+        this.CategoryName = categoryName;
     }
 
     public String getLanguage() {
         return Language;
     }
+    public void setLanguage(String language) {
+        this.Language = language;
+    }
 
     public String getEpubStoragePath() {
         return EpubStoragePath;
+    }
+    public void setEpubStoragePath(String epubStoragePath) {
+        this.EpubStoragePath = epubStoragePath;
     }
 
     public String getEpubOriginalName() {
         return EpubOriginalName;
     }
+    public void setEpubOriginalName(String epubOriginalName) {
+        this.EpubOriginalName = epubOriginalName;
+    }
 
     public Long getEpubSizeBytes() {
         return EpubSizeBytes;
+    }
+    public void setEpubSizeBytes(Long epubSizeBytes) {
+        this.EpubSizeBytes = epubSizeBytes;
     }
 
     public String getCoverImagePath() {
         return CoverImagePath;
     }
+    public void setCoverImagePath(String coverImagePath) {
+        this.CoverImagePath = coverImagePath;
+    }
 
     public String getCreatedAt() {
         return CreatedAt;
+    }
+    public void setCreatedAt(String createdAt) {
+        this.CreatedAt = createdAt;
     }
 
     public String getUpdatedAt() {
         return UpdatedAt;
     }
+    public void setUpdatedAt(String updatedAt) {
+        this.UpdatedAt = updatedAt;
+    }
 
-    // Series/Collection getters
+    // Series/Collection getters & setters
     public String getSeriesName() {
         return SeriesName;
     }

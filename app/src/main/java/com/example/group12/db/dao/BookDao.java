@@ -11,7 +11,7 @@ import com.example.group12.db.entity.BookEntity;
 
 import java.util.List;
 
-// DAO truy van thong tin sach local (metadata, series info)
+// DAO truy van thong tin sach local va server (metadata, series info, local import)
 @Dao
 public interface BookDao {
 
@@ -29,6 +29,15 @@ public interface BookDao {
 
     @Query("SELECT * FROM books WHERE bookId = :bookId")
     BookEntity getBookSync(int bookId);
+
+    @Query("SELECT * FROM books WHERE sha256Hash = :hash LIMIT 1")
+    BookEntity findBySha256Sync(String hash);
+
+    @Query("SELECT * FROM books WHERE sourceType = :sourceType ORDER BY lastUpdated DESC")
+    LiveData<List<BookEntity>> getBooksBySourceTypeLive(String sourceType);
+
+    @Query("SELECT * FROM books WHERE sourceType = :sourceType ORDER BY lastUpdated DESC")
+    List<BookEntity> getBooksBySourceTypeSync(String sourceType);
 
     @Query("SELECT * FROM books WHERE seriesName = :seriesName ORDER BY seriesIndex ASC")
     LiveData<List<BookEntity>> getBooksInSeriesLive(String seriesName);

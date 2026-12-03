@@ -39,6 +39,12 @@ public class TranslatorRepository {
         engines.add(new GoogleTranslateEngine());
     }
 
+    public TranslatorRepository(List<TranslatorEngine> injectedEngines) {
+        if (injectedEngines != null) {
+            engines.addAll(injectedEngines);
+        }
+    }
+
     public String getApiKey(Context ctx) {
         return ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getString(KEY_API, "");
     }
@@ -102,9 +108,9 @@ public class TranslatorRepository {
             String prompt = buildAnalysisPrompt(text, from, to);
             // 1) Thu engine AI (Nano/Gemini) de sinh JSON day du
             for (TranslatorEngine e : engines) {
-                if (e instanceof GoogleTranslateEngine) continue;
+                if (!(e instanceof GenerativeEngine)) continue;
                 try {
-                    String raw = e.ask(prompt, apiKey);
+                    String raw = ((GenerativeEngine) e).ask(prompt, apiKey);
                     AiAnalysis a = parseAnalysis(raw, e.name());
                     if (!a.translation.isEmpty() || !a.dictionary.isEmpty() || !a.explanation.isEmpty()) {
                         mainHandler.post(() -> cb.onSuccess(a));
@@ -141,9 +147,9 @@ public class TranslatorRepository {
                         + chapterText + "\n\nCâu hỏi: " + userMessage;
             }
             for (TranslatorEngine e : engines) {
-                if (e instanceof GoogleTranslateEngine) continue;
+                if (!(e instanceof GenerativeEngine)) continue;
                 try {
-                    String r = e.ask(prompt, apiKey);
+                    String r = ((GenerativeEngine) e).ask(prompt, apiKey);
                     if (r != null && !r.trim().isEmpty()) {
                         final String res = r.trim();
                         mainHandler.post(() -> cb.onSuccess(res, e.name()));

@@ -18,7 +18,7 @@ import java.nio.charset.StandardCharsets;
 // - OpenAI
 // - OpenRouter (gw mo, tuong thich OpenAI, truy cap nhieu model)
 // Cau hinh provider/model doc tu SharedPreferences("ai_settings").
-public class ExternalGeminiEngine implements TranslatorEngine {
+public class ExternalGeminiEngine implements GenerativeEngine {
 
     private final Context ctx;
 

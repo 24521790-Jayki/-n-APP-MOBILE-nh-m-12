@@ -5,13 +5,17 @@ import androidx.room.PrimaryKey;
 import androidx.room.Index;
 import androidx.annotation.Nullable;
 
-// Entity luu thong tin sach local (metadata, series info)
+// Entity luu thong tin sach local va server (metadata, series info, local import fields)
 @Entity(tableName = "books",
         indices = {
             @Index(value = "bookId", unique = true),
-            @Index(value = "seriesName")
+            @Index(value = "seriesName"),
+            @Index(value = "sha256Hash")
         })
 public class BookEntity {
+
+    public static final String SOURCE_SERVER = "SERVER";
+    public static final String SOURCE_LOCAL = "LOCAL";
 
     @PrimaryKey(autoGenerate = false)
     private int bookId;
@@ -33,6 +37,12 @@ public class BookEntity {
     private String seriesName;
     @Nullable
     private Integer seriesIndex;
+
+    // Local Import & Source Separation fields
+    private String sourceType = SOURCE_SERVER; // "SERVER" or "LOCAL"
+    private String sha256Hash;
+    private String originalFilename;
+    private String parsedStatus = "PARSED";
 
     private long lastUpdated;
 
@@ -56,6 +66,10 @@ public class BookEntity {
     public String getUpdatedAt() { return updatedAt; }
     public String getSeriesName() { return seriesName; }
     public Integer getSeriesIndex() { return seriesIndex; }
+    public String getSourceType() { return sourceType; }
+    public String getSha256Hash() { return sha256Hash; }
+    public String getOriginalFilename() { return originalFilename; }
+    public String getParsedStatus() { return parsedStatus; }
     public long getLastUpdated() { return lastUpdated; }
 
     // Setters
@@ -74,5 +88,13 @@ public class BookEntity {
     public void setUpdatedAt(String updatedAt) { this.updatedAt = updatedAt; }
     public void setSeriesName(String seriesName) { this.seriesName = seriesName; }
     public void setSeriesIndex(Integer seriesIndex) { this.seriesIndex = seriesIndex; }
+    public void setSourceType(String sourceType) { this.sourceType = sourceType; }
+    public void setSha256Hash(String sha256Hash) { this.sha256Hash = sha256Hash; }
+    public void setOriginalFilename(String originalFilename) { this.originalFilename = originalFilename; }
+    public void setParsedStatus(String parsedStatus) { this.parsedStatus = parsedStatus; }
     public void setLastUpdated(long lastUpdated) { this.lastUpdated = lastUpdated; }
+
+    public boolean isLocal() {
+        return SOURCE_LOCAL.equalsIgnoreCase(sourceType);
+    }
 }

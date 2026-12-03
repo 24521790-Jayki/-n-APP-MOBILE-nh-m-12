@@ -16,7 +16,7 @@ import com.example.group12.db.entity.ReadingProgress;
 import com.example.group12.db.entity.ReadingSession;
 
 // Room database chinh cua ung dung - luu tien do doc va du lieu offline
-@Database(entities = {ReadingProgress.class, ReadingSession.class, BookEntity.class}, version = 3, exportSchema = false)
+@Database(entities = {ReadingProgress.class, ReadingSession.class, BookEntity.class}, version = 4, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
 
     private static volatile AppDatabase INSTANCE;
@@ -39,7 +39,6 @@ public abstract class AppDatabase extends RoomDatabase {
                     "`createdAt` INTEGER NOT NULL)");
             database.execSQL("CREATE INDEX IF NOT EXISTS `index_reading_sessions_date` ON `reading_sessions` (`date`)");
             database.execSQL("CREATE INDEX IF NOT EXISTS `index_reading_sessions_bookId` ON `reading_sessions` (`bookId`)");
-            // Them unique index con thieu cho bang reading_progress (entity moi khai bao @Index(unique=true) tren bookId)
             database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_reading_progress_bookId` ON `reading_progress` (`bookId`)");
         }
     };
@@ -70,6 +69,18 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    // Migration tu version 3 -> 4 (them cac truong Local Import & Source Separation)
+    static final Migration MIGRATION_3_4 = new Migration(3, 4) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            database.execSQL("ALTER TABLE `books` ADD COLUMN `sourceType` TEXT DEFAULT 'SERVER'");
+            database.execSQL("ALTER TABLE `books` ADD COLUMN `sha256Hash` TEXT");
+            database.execSQL("ALTER TABLE `books` ADD COLUMN `originalFilename` TEXT");
+            database.execSQL("ALTER TABLE `books` ADD COLUMN `parsedStatus` TEXT DEFAULT 'PARSED'");
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_books_sha256Hash` ON `books` (`sha256Hash`)");
+        }
+    };
+
     // Singleton pattern - dam bao chi co 1 instance duy nhat
     public static AppDatabase getInstance(Context context) {
         if (INSTANCE == null) {
@@ -79,7 +90,7 @@ public abstract class AppDatabase extends RoomDatabase {
                             context.getApplicationContext(),
                             AppDatabase.class,
                             "group12_reader_db")
-                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                             .fallbackToDestructiveMigration()
                             .build();
                 }

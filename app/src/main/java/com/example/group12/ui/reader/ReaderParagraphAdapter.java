@@ -184,10 +184,10 @@ public class ReaderParagraphAdapter
 
             boolean isBody = false;
             if ("heading".equals(type)) {
-                holder.txtParagraph.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22 * fontScale);
+                holder.txtParagraph.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24 * fontScale);
                 holder.txtParagraph.setTypeface(getBaseTypeface(), Typeface.BOLD);
                 holder.txtParagraph.setGravity(Gravity.CENTER);
-                holder.txtParagraph.setPadding(dpToPx(holder.itemView, 16), dpToPx(holder.itemView, 16), dpToPx(holder.itemView, 16), dpToPx(holder.itemView, 16));
+                holder.txtParagraph.setPadding(dpToPx(holder.itemView, 16), dpToPx(holder.itemView, 24), dpToPx(holder.itemView, 16), dpToPx(holder.itemView, 28));
             } else if ("center".equals(type)) {
                 holder.txtParagraph.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16 * fontScale);
                 holder.txtParagraph.setTypeface(getBaseTypeface(), Typeface.ITALIC);

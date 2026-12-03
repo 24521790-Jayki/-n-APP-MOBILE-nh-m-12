@@ -20,8 +20,12 @@ import android.widget.Toast;
 import android.os.Handler;
 import android.os.Looper;
 
+import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
@@ -66,6 +70,7 @@ public class ReaderActivity extends AppCompatActivity
     private final String selectedText = "Có những bình yên chỉ tìm thấy khi ta thôi vội vã.";
 
     // Thong tin chuong va sach dang doc
+    private final java.util.concurrent.ExecutorService readerExecutor = java.util.concurrent.Executors.newSingleThreadExecutor();
     private int currentBookId = -1;
     private long readerOpenTime = 0L;
     private int currentChapterIndex = 0;
@@ -98,9 +103,41 @@ public class ReaderActivity extends AppCompatActivity
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
         readerOpenTime = System.currentTimeMillis();
         binding = ActivityReaderBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+
+        // Xu ly WindowInsets cho thanh trang thai (Status bar) & thanh dieu huong (Nav bar) de khong bi tran viend/chong len nhau
+        ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
+            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+
+            // Top bar (Header): Tăng padding-top bang voi chieu cao status bar
+            binding.topBar.setPadding(
+                    binding.topBar.getPaddingLeft(),
+                    dp(12) + systemBars.top,
+                    binding.topBar.getPaddingRight(),
+                    dp(10)
+            );
+
+            // Bottom bar (Footer): Tăng padding-bottom bang voi chieu cao nav bar
+            binding.bottomBar.setPadding(
+                    binding.bottomBar.getPaddingLeft(),
+                    dp(16),
+                    binding.bottomBar.getPaddingRight(),
+                    dp(16) + systemBars.bottom
+            );
+
+            // Scroll view noi dung: Đam bao noi dung khong bi che khuat khi hien/an thanh Header & Footer
+            binding.nestedScrollView.setPadding(
+                    binding.nestedScrollView.getPaddingLeft(),
+                    dp(60) + systemBars.top,
+                    binding.nestedScrollView.getPaddingRight(),
+                    dp(90) + systemBars.bottom
+            );
+
+            return insets;
+        });
 
         // Khoi tao ViewModel
         viewModel = new ViewModelProvider(this).get(ReaderViewModel.class);
@@ -144,7 +181,7 @@ public class ReaderActivity extends AppCompatActivity
         }
 
         // Initialize reading time tracking
-        bookRepository = new BookRepository(this);
+        bookRepository = BookRepository.getInstance(this);
         initReadingTimeTracking();
 
         // Quan sat LiveData tu ViewModel
@@ -355,7 +392,7 @@ public class ReaderActivity extends AppCompatActivity
 
         // Luu thoi gian doc gan nhat cho sap xep "Doc gan day"
         if (currentBookId != -1) {
-            BookRepository repo = new BookRepository(this);
+            BookRepository repo = BookRepository.getInstance(this);
             repo.saveLastReadTime(currentBookId);
         }
 
@@ -392,7 +429,10 @@ public class ReaderActivity extends AppCompatActivity
             // Cập nhật thanh tiến trình
             int totalParas = 1;
             if (currentChapterIndex >= 0 && currentChapterIndex < currentBookContent.getChapters().size()) {
-                totalParas = currentBookContent.getChapters().get(currentChapterIndex).getParagraphs().size();
+                Chapter chap = currentBookContent.getChapters().get(currentChapterIndex);
+                if (chap != null && chap.getParagraphs() != null && !chap.getParagraphs().isEmpty()) {
+                    totalParas = chap.getParagraphs().size();
+                }
             }
             updateProgressText(savedParaIdx, totalParas);
         }
@@ -432,10 +472,16 @@ public class ReaderActivity extends AppCompatActivity
     }
 
     private void updateProgressText(int currentParaIdx, int totalParas) {
+        int totalChaps = (currentBookContent != null && currentBookContent.getChapters() != null && !currentBookContent.getChapters().isEmpty())
+                ? currentBookContent.getChapters().size() : Math.max(1, totalChapters);
         int parasCount = Math.max(1, totalParas);
-        int percent = (int) (((currentParaIdx + 1) * 100.0f) / parasCount);
-        percent = Math.min(100, Math.max(0, percent));
-        binding.txtPageProgress.setText("Đoạn " + (currentParaIdx + 1) + "/" + parasCount + " - " + percent + "%");
+        int currentChapNum = currentChapterIndex + 1;
+
+        float chapterProgressRatio = (float) (currentParaIdx + 1) / parasCount;
+        float overallProgressFloat = ((currentChapterIndex + chapterProgressRatio) / totalChaps) * 100.0f;
+        int overallPercent = Math.min(100, Math.max(0, Math.round(overallProgressFloat)));
+
+        binding.txtPageProgress.setText("Chương " + currentChapNum + "/" + totalChaps + " (Đoạn " + (currentParaIdx + 1) + "/" + parasCount + ") - " + overallPercent + "%");
     }
 
     private void setupClickListeners() {
@@ -701,10 +747,6 @@ public class ReaderActivity extends AppCompatActivity
 
         int scrollY = binding.nestedScrollView.getScrollY();
         float ratio = Math.max(0f, Math.min(1.0f, (float) scrollY / maxScroll));
-        int percent = Math.min(100, Math.max(0, Math.round(ratio * 100f)));
-
-        binding.seekBarProgress.setMax(100);
-        binding.seekBarProgress.setProgress(percent);
 
         int totalParas = 1;
         if (currentBookContent != null && currentChapterIndex < currentBookContent.getChapters().size()) {
@@ -715,6 +757,17 @@ public class ReaderActivity extends AppCompatActivity
         }
 
         int currentParaIdx = Math.min(totalParas - 1, Math.round(ratio * (totalParas - 1)));
+
+        int totalChaps = (currentBookContent != null && currentBookContent.getChapters() != null && !currentBookContent.getChapters().isEmpty())
+                ? currentBookContent.getChapters().size() : Math.max(1, totalChapters);
+
+        float chapterProgressRatio = (float) (currentParaIdx + 1) / totalParas;
+        float overallProgressFloat = ((currentChapterIndex + chapterProgressRatio) / totalChaps) * 100.0f;
+        int overallPercent = Math.min(100, Math.max(0, Math.round(overallProgressFloat)));
+
+        binding.seekBarProgress.setMax(100);
+        binding.seekBarProgress.setProgress(overallPercent);
+
         updateProgressText(currentParaIdx, totalParas);
 
         // Luu tien do doc khi nguoi dung vuot scroll (per chapter)
@@ -807,7 +860,6 @@ public class ReaderActivity extends AppCompatActivity
     }
 
     private void changeChapter(int direction) {
-        // So chuong uu tien lay tu noi dung dang mo (chinh xac nhat)
         int contentSize = (currentBookContent != null && currentBookContent.getChapters() != null)
                 ? currentBookContent.getChapters().size() : 0;
         int total = contentSize > 1 ? contentSize : Math.max(totalChapters, contentSize);
@@ -829,8 +881,10 @@ public class ReaderActivity extends AppCompatActivity
         } else {
             loadChapterContentFromApi(currentBookId, currentChapterIndex + 1);
         }
-        // Luu tien do ngay sau khi chuyen chuong
-        viewModel.saveProgress(currentBookId, currentChapterIndex, 0, 0, 1.0f);
+
+        readerExecutor.execute(() -> {
+            viewModel.saveProgress(currentBookId, currentChapterIndex, 0, 0, 1.0f);
+        });
     }
 
     // Chuan hoa href: giai ma URL, xoa fragment/anchor, chuan hoa duong dan tuong doi
@@ -1063,6 +1117,9 @@ public class ReaderActivity extends AppCompatActivity
 
     @Override
     protected void onDestroy() {
+        if (readerExecutor != null && !readerExecutor.isShutdown()) {
+            readerExecutor.shutdown();
+        }
         try {
             // Save any remaining accumulated reading time
             if (accumulatedReadingTime > 0 && currentBookId != -1) {
@@ -1305,20 +1362,23 @@ public class ReaderActivity extends AppCompatActivity
                 if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
                     ChapterContentResponse.Data data = response.body().getData();
                     if (data != null) {
-                        BookContent content = buildBookContentFromApiChapter(data);
-                        currentBookContent = content;
-                        if (firstLoad) {
-                            // Cache noi dung lay tu API de lan sau khong phai tai lai
-                            viewModel.cacheBookContent(bookId, content);
-                        }
-                        displayChapter(0);
-                        currentChapterIndex = chapterNumber - 1;
-                        binding.txtChapterNumber.setText("Chương " + chapterNumber + ": " + (data.getTitle() != null ? data.getTitle() : ""));
+                        readerExecutor.execute(() -> {
+                            BookContent content = buildBookContentFromApiChapter(data);
+                            currentBookContent = content;
+                            if (firstLoad) {
+                                viewModel.cacheBookContent(bookId, content);
+                            }
+                            runOnUiThread(() -> {
+                                displayChapter(0);
+                                currentChapterIndex = chapterNumber - 1;
+                                binding.txtChapterNumber.setText("Chương " + chapterNumber + ": " + (data.getTitle() != null ? data.getTitle() : ""));
 
-                        TtsMediaSessionService ttsService = TtsMediaSessionService.getInstance();
-                        if (ttsService != null) {
-                            ttsService.setBookContent(content);
-                        }
+                                TtsMediaSessionService ttsService = TtsMediaSessionService.getInstance();
+                                if (ttsService != null) {
+                                    ttsService.setBookContent(content);
+                                }
+                            });
+                        });
                     }
                 }
             }

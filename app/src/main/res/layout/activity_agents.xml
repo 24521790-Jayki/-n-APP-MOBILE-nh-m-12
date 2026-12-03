@@ -127,24 +127,29 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="Nhà cung cấp"
-                        android:textColor="#6B7280"
-                        android:textSize="12sp" />
+                        android:layout_marginTop="12dp"
+                        android:text="Nhà cung cấp AI"
+                        android:textColor="#0F172A"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
 
                     <Spinner
                         android:id="@+id/spinnerProvider"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp" />
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_home_indicator"
+                        android:backgroundTint="#F1F5F9"
+                        android:paddingVertical="4dp" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="Model"
-                        android:textColor="#6B7280"
-                        android:textSize="12sp" />
+                        android:layout_marginTop="14dp"
+                        android:text="Model AI"
+                        android:textColor="#0F172A"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
 
                     <EditText
                         android:id="@+id/edtModel"

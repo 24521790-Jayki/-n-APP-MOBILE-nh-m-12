@@ -17,7 +17,7 @@ import kotlinx.coroutines.CoroutineScope;
 // Engine dich thu 1: Gemini Nano tren thiet bi (ML Kit GenAI Prompt API, khong can mang)
 // Chi hoat dong tren may ho tro AICore + Gemini Nano (vd Pixel 8+, Galaxy S24+, Android 16).
 // generateContent() la ham suspend (Kotlin) -> goi tu Java qua runBlocking.
-public class GeminiNanoEngine implements TranslatorEngine {
+public class GeminiNanoEngine implements GenerativeEngine {
 
     @Override
     public String name() {

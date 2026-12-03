@@ -52,7 +52,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Thư viện nửa đêm"
+                android:text="Tác phẩm đang đọc"
                 android:textColor="#111827"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -237,7 +237,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Thư viện nửa đêm"
+                            android:text="Tác phẩm đang đọc"
                             android:textColor="#111827"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -323,7 +323,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:lineSpacingExtra="3sp"
-                        android:text="Tôi là trợ lý AI cho sách 'Thư viện nửa đêm'. Bạn muốn hỏi gì về cuốn sách này?"
+                        android:text="Tôi là trợ lý AI phân tích sách. Bạn muốn hỏi gì về cuốn sách này?"
                         android:textColor="#111827"
                         android:textSize="13sp" />
                 </LinearLayout>

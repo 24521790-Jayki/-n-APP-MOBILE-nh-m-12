@@ -71,7 +71,7 @@ public class AudioPlayerActivity extends AppCompatActivity
         binding = ActivityAudioPlayerBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        repository = new BookRepository(this);
+        repository = BookRepository.getInstance(this);
 
         // Khoi tao dich vu TtsMediaSessionService chay nen
         Intent serviceIntent = new Intent(this, TtsMediaSessionService.class);

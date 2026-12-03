@@ -6,19 +6,24 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.example.group12.LibrarySettingsActivity;
 import com.example.group12.R;
 import com.example.group12.api.Book;
+import com.example.group12.db.entity.ReadingProgress;
 
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder> {
 
@@ -46,6 +51,9 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
     private final List<BookGroup> allGroups = new ArrayList<>();
     private final List<BookGroup> groupList = new ArrayList<>();
     private boolean grouped = false;
+
+    // Map luu tien do doc theo bookId
+    private Map<Integer, ReadingProgress> progressMap = new HashMap<>();
 
     private int currentDisplayMode = VIEW_TYPE_GRID;
     private int currentSortType = SORT_NEWEST;
@@ -86,13 +94,15 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
         return currentDisplayMode;
     }
 
-
+    public void setProgressMap(Map<Integer, ReadingProgress> progressMap) {
+        this.progressMap = progressMap != null ? progressMap : new HashMap<>();
+        notifyDataSetChanged();
+    }
 
     // Loc sach theo loai (Tat ca, Audio, Offline, Cong dong, Yeu thich)
     public void setFilterType(int filterType, Context context) {
         this.currentFilterType = filterType;
         this.context = context;
-        android.util.Log.d("BookAdapter", "setFilterType: " + filterType + " (ALL=0, OFFLINE=1, COMMUNITY=2, FAVORITE=3)");
         applyFilterAndSort();
     }
 
@@ -154,7 +164,6 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
             String author = book.getAuthor() == null ? "" : book.getAuthor().toLowerCase(Locale.ROOT);
             String category = book.getCategoryName() == null ? "" : book.getCategoryName().toLowerCase(Locale.ROOT);
 
-            // Filter by keyword
             boolean matchesKeyword = currentKeyword.isEmpty()
                     || title.contains(currentKeyword)
                     || author.contains(currentKeyword)
@@ -162,27 +171,22 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
 
             if (!matchesKeyword) continue;
 
-            // Filter by type
             boolean matchesFilter = true;
             switch (currentFilterType) {
                 case FILTER_OFFLINE:
-                    // Check if book is downloaded locally
                     if (context != null) {
-                        android.content.SharedPreferences prefs = context.getSharedPreferences("epub_prefs", Context.MODE_PRIVATE);
+                        SharedPreferences prefs = context.getSharedPreferences("epub_prefs", Context.MODE_PRIVATE);
                         matchesFilter = prefs.getBoolean("epub_downloaded_" + book.getBookID(), false);
-                        android.util.Log.d("BookAdapter", "FILTER_OFFLINE bookId=" + book.getBookID() + " title=" + book.getTitle() + " downloaded=" + matchesFilter);
                     }
                     break;
                 case FILTER_COMMUNITY:
                     String cat = book.getCategoryName();
                     matchesFilter = cat != null && ("community".equalsIgnoreCase(cat) || "Cộng đồng".equalsIgnoreCase(cat) || "cong dong".equalsIgnoreCase(cat));
-                    android.util.Log.d("BookAdapter", "FILTER_COMMUNITY bookId=" + book.getBookID() + " category=" + cat + " match=" + matchesFilter);
                     break;
                 case FILTER_FAVORITE:
                     if (context != null) {
                         SharedPreferences favPrefs = context.getSharedPreferences("favorite_books_prefs", Context.MODE_PRIVATE);
                         matchesFilter = favPrefs.getBoolean("fav_" + book.getBookID(), false);
-                        android.util.Log.d("BookAdapter", "FILTER_FAVORITE bookId=" + book.getBookID() + " title=" + book.getTitle() + " fav=" + matchesFilter);
                     }
                     break;
                 case FILTER_ALL:
@@ -219,11 +223,11 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
                 break;
             case SORT_RECENT_READ:
                 if (context != null) {
-                    android.content.SharedPreferences prefs = context.getSharedPreferences("reading_history_prefs", Context.MODE_PRIVATE);
+                    SharedPreferences prefs = context.getSharedPreferences("reading_history_prefs", Context.MODE_PRIVATE);
                     Collections.sort(bookList, (b1, b2) -> {
                         long t1 = prefs.getLong("last_read_" + b1.getBookID(), 0);
                         long t2 = prefs.getLong("last_read_" + b2.getBookID(), 0);
-                        return Long.compare(t2, t1); // Descending: most recent first
+                        return Long.compare(t2, t1);
                     });
                 } else {
                     Collections.sort(bookList, (b1, b2) -> Integer.compare(b2.getBookID(), b1.getBookID()));
@@ -238,7 +242,6 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
         notifyDataSetChanged();
     }
 
-    // Loc va sap xep theo nhom series
     private void applyFilterAndSortGroups() {
         groupList.clear();
         for (BookGroup g : allGroups) {
@@ -249,14 +252,13 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
                 if (g.representative.getAuthor() != null) hay.append(g.representative.getAuthor().toLowerCase(Locale.ROOT));
             }
             if (currentKeyword.isEmpty() || hay.toString().contains(currentKeyword)) {
-                // Apply filter type for groups too
                 boolean matchesFilter = true;
                 if (currentFilterType != FILTER_ALL && g.representative != null) {
                     Book rep = g.representative;
                     switch (currentFilterType) {
                         case FILTER_OFFLINE:
                             if (context != null) {
-                                android.content.SharedPreferences prefs = context.getSharedPreferences("epub_prefs", Context.MODE_PRIVATE);
+                                SharedPreferences prefs = context.getSharedPreferences("epub_prefs", Context.MODE_PRIVATE);
                                 matchesFilter = prefs.getBoolean("epub_downloaded_" + rep.getBookID(), false);
                             }
                             break;
@@ -338,6 +340,9 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
             holder.txtBookStatus.setText("Có sẵn");
         }
 
+        // Hien thi tien do doc dua tren cai dat "pref_show_progress" trong LibrarySettingsActivity
+        bindReadingProgress(holder, book.getBookID());
+
         // Download button logic
         if (holder.btnDownloadBook != null && context != null) {
             SharedPreferences prefs = context.getSharedPreferences("epub_prefs", Context.MODE_PRIVATE);
@@ -355,7 +360,6 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
             }
         }
 
-        // Su kien nhan vao sach
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) {
                 listener.onBookClick(book);
@@ -382,7 +386,10 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
             holder.txtBookStatus.setVisibility(View.VISIBLE);
         }
 
-        // Download button for single books in groups (not series)
+        if (book != null) {
+            bindReadingProgress(holder, book.getBookID());
+        }
+
         if (!g.isSeries && holder.btnDownloadBook != null && book != null && context != null) {
             SharedPreferences prefs = context.getSharedPreferences("epub_prefs", Context.MODE_PRIVATE);
             boolean isDownloaded = prefs.getBoolean("epub_downloaded_" + book.getBookID(), false);
@@ -410,6 +417,40 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
         });
     }
 
+    private void bindReadingProgress(BookViewHolder holder, int bookId) {
+        if (holder.layoutProgressContainer == null) return;
+
+        Context ctx = holder.itemView.getContext();
+        SharedPreferences libPrefs = ctx.getSharedPreferences(LibrarySettingsActivity.PREF_NAME, Context.MODE_PRIVATE);
+        boolean showProgress = libPrefs.getBoolean(LibrarySettingsActivity.KEY_SHOW_PROGRESS, true);
+
+        if (!showProgress) {
+            holder.layoutProgressContainer.setVisibility(View.GONE);
+            return;
+        }
+
+        holder.layoutProgressContainer.setVisibility(View.VISIBLE);
+        ReadingProgress progress = progressMap.get(bookId);
+
+        if (progress != null && (progress.getChapterIndex() > 0 || progress.getParagraphIndex() > 0)) {
+            int chapNum = progress.getChapterIndex() + 1;
+            int estPercent = Math.min(100, Math.max(10, chapNum * 15));
+            if (holder.txtReadingProgress != null) {
+                holder.txtReadingProgress.setText("Đã đọc: Chương " + chapNum + " (" + estPercent + "%)");
+            }
+            if (holder.progressBarReading != null) {
+                holder.progressBarReading.setProgress(estPercent);
+            }
+        } else {
+            if (holder.txtReadingProgress != null) {
+                holder.txtReadingProgress.setText("Chưa đọc");
+            }
+            if (holder.progressBarReading != null) {
+                holder.progressBarReading.setProgress(0);
+            }
+        }
+    }
+
     @Override
     public int getItemCount() {
         return grouped ? groupList.size() : bookList.size();
@@ -423,6 +464,9 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
         TextView txtBookCoverTitle;
         TextView txtBookStatus;
         ImageButton btnDownloadBook;
+        View layoutProgressContainer;
+        TextView txtReadingProgress;
+        ProgressBar progressBarReading;
 
         public BookViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -433,6 +477,9 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
             txtBookCoverTitle = itemView.findViewById(R.id.txtBookCoverTitle);
             txtBookStatus = itemView.findViewById(R.id.txtBookStatus);
             btnDownloadBook = itemView.findViewById(R.id.btnDownloadBook);
+            layoutProgressContainer = itemView.findViewById(R.id.layoutProgressContainer);
+            txtReadingProgress = itemView.findViewById(R.id.txtReadingProgress);
+            progressBarReading = itemView.findViewById(R.id.progressBarReading);
         }
     }
 }

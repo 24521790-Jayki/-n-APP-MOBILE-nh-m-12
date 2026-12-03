@@ -172,7 +172,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Thư viện nửa đêm"
+                            android:text="Sách AI gợi ý 1"
                             android:textColor="#111827"
                             android:textSize="15sp"
                             android:textStyle="bold" />
@@ -181,7 +181,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Matt Haig"
+                            android:text="Tác giả"
                             android:textColor="#64748B"
                             android:textSize="12sp" />
 
@@ -207,7 +207,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="6dp"
-                                android:text="Vì bạn đã đọc 'Nhà giả kim'"
+                                android:text="Phù hợp với sở thích đọc của bạn"
                                 android:textColor="#334155"
                                 android:textSize="11sp"
                                 android:textStyle="italic" />
@@ -296,7 +296,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Đi tìm lẽ sống"
+                            android:text="Sách AI gợi ý 2"
                             android:textColor="#111827"
                             android:textSize="15sp"
                             android:textStyle="bold" />
@@ -305,7 +305,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Viktor E. Frankl"
+                            android:text="Tác giả"
                             android:textColor="#64748B"
                             android:textSize="12sp" />
 
@@ -418,7 +418,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Muôn kiếp nhân sinh"
+                            android:text="Sách AI gợi ý 3"
                             android:textColor="#111827"
                             android:textSize="15sp"
                             android:textStyle="bold" />
@@ -427,7 +427,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Nguyên Phong"
+                            android:text="Tác giả"
                             android:textColor="#64748B"
                             android:textSize="12sp" />
 

@@ -27,18 +27,18 @@ import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-// Lop phan tich file epub - Single Source of Truth
-// Chuyen doi file .epub thanh BookContent -> List<Chapter> -> List<Paragraph> -> List<Sentence>
+/**
+ * Single Source of Truth for EPUB parsing pipeline.
+ * Fully supports EPUB 2 & EPUB 3, Navigation (NCX / nav.xhtml), Cover Priority Engine,
+ * Section Classification, Heading Reconciliation, and Metadata Fallbacks.
+ */
 public class EpubContentParser {
 
     private static final String TAG = "EpubContentParser";
 
-    // Regex tach cau tieng Viet: ket thuc bang dau cham, cham hoi, cham than
     private static final Pattern SENTENCE_PATTERN =
             Pattern.compile("[^.!?…]+[.!?…]+|[^.!?…]+$");
 
-    // CSS Override de chuan hoa hien thi cho cac file EPUB moi
-    // Loai bo font-family, font-size, line-height, margin, padding tu file EPUB goc
     private static final String CSS_NORMALIZE = "" +
             "body { " +
             "   font-family: inherit !important; " +
@@ -54,7 +54,6 @@ public class EpubContentParser {
             "   margin: 0 0 1em 0 !important; " +
             "   padding: 0 !important; " +
             "   text-align: justify !important; " +
-            "   /* text-indent preserved from original EPUB */" +
             "} " +
             "br { " +
             "   display: block; " +
@@ -68,23 +67,29 @@ public class EpubContentParser {
             "   margin: 1em auto; " +
             "}";
 
-    // Phan tich file epub va tra ve BookContent
     public static BookContent parse(File epubFile, int bookId) {
         BookContent content = new BookContent();
         content.setBookId(bookId);
 
         try {
             ZipFile zipFile = new ZipFile(epubFile);
-            List<String> spineHrefs = parseSpine(zipFile);
             String opfDir = getOpfDirectory(zipFile);
+            List<String> spineHrefs = parseSpine(zipFile);
 
-            // Doc metadata tu content.opf
-            parseMetadata(zipFile, opfDir, content);
+            // 1. Navigation Parsing (NCX / nav.xhtml)
+            EpubNavigation navigation = parseNavigation(zipFile, opfDir);
 
-            // Build image map: href -> base64 data URI
+            // 2. Metadata Extraction & Title-page Fallbacks
+            EpubMetadata metadata = parseMetadataWithFallback(zipFile, opfDir, spineHrefs);
+            content.setTitle(metadata.getTitle());
+            content.setAuthor(metadata.getAuthor());
+
+            // 3. Build Image Map & Resolve Cover Image
             Map<String, String> imageMap = buildImageMap(zipFile, opfDir);
 
+            // 4. Parse Spine Resources with Section Classification & Heading Reconciliation
             List<Chapter> chapters = new ArrayList<>();
+            int chapterOrdinal = 1;
             int chapterIdx = 0;
 
             for (String href : spineHrefs) {
@@ -96,26 +101,35 @@ public class EpubContentParser {
                 Document doc = Jsoup.parse(is, "UTF-8", "");
                 is.close();
 
-                // TIEM CSS CHUAN HOA DE GHI DE CAU HINH TU EPUB GOC
                 injectNormalizeCss(doc);
 
-                // Bo qua trang thong tin (credits) va muc luc (TOC) de khong tinh la chuong
-                if (shouldSkipNonContentPage(doc)) continue;
+                boolean inNavToc = navigation != null && navigation.findByHref(href) != null;
+                EpubSectionClassifier.SectionType sectionType = EpubSectionClassifier.classify(
+                        href, doc, navigation, true, inNavToc
+                );
+
+                // Skip non-reading sections like pure cover page or pure TOC page
+                if (sectionType == EpubSectionClassifier.SectionType.COVER ||
+                    sectionType == EpubSectionClassifier.SectionType.TABLE_OF_CONTENTS) {
+                    continue;
+                }
+
+                String chapterTitle = extractChapterTitle(doc, navigation, href, sectionType, chapterOrdinal);
+
+                // Heading reconciliation to avoid duplicate headings
+                List<Paragraph> paragraphs = parseParagraphs(doc, chapterIdx, imageMap, chapterTitle);
+                if (paragraphs.isEmpty()) continue;
 
                 Chapter chapter = new Chapter();
                 chapter.setChapterIndex(chapterIdx);
-
-                // Lay tieu de chuong tu the <title> hoac <h1>, <h2>
-                String title = extractChapterTitle(doc, chapterIdx);
-                chapter.setTitle(title);
-
-                // Parse cac doan van tu body (Bao toan dinh dang doan va thu le) + images
-                List<Paragraph> paragraphs = parseParagraphs(doc, chapterIdx, imageMap);
+                chapter.setTitle(chapterTitle);
                 chapter.setParagraphs(paragraphs);
 
-                if (!paragraphs.isEmpty()) {
-                    chapters.add(chapter);
-                    chapterIdx++;
+                chapters.add(chapter);
+                chapterIdx++;
+
+                if (sectionType == EpubSectionClassifier.SectionType.CHAPTER) {
+                    chapterOrdinal++;
                 }
             }
 
@@ -123,34 +137,169 @@ public class EpubContentParser {
             zipFile.close();
 
         } catch (IOException e) {
-            Log.e(TAG, "Loi khi phan tich file epub: " + e.getMessage(), e);
+            Log.e(TAG, "Lỗi khi phân tích file EPUB: " + e.getMessage(), e);
         }
 
         return content;
     }
 
-    // Xay dung map anh: relative path -> base64 data URI
+    private static EpubNavigation parseNavigation(ZipFile zipFile, String opfDir) {
+        EpubNavigation nav = new EpubNavigation();
+        try {
+            // Check NCX first
+            ZipEntry opfEntry = getOpfEntry(zipFile);
+            if (opfEntry == null) return nav;
+
+            InputStream is = zipFile.getInputStream(opfEntry);
+            Document opfDoc = Jsoup.parse(is, "UTF-8", "");
+            is.close();
+
+            Element ncxItem = opfDoc.selectFirst("manifest > item[media-type*='ncx']");
+            if (ncxItem != null) {
+                String ncxHref = ncxItem.attr("href");
+                String fullNcxPath = opfDir.isEmpty() ? ncxHref : opfDir + "/" + ncxHref;
+                ZipEntry ncxEntry = zipFile.getEntry(fullNcxPath);
+                if (ncxEntry != null) {
+                    InputStream ncxStream = zipFile.getInputStream(ncxEntry);
+                    Document ncxDoc = Jsoup.parse(ncxStream, "UTF-8", "");
+                    ncxStream.close();
+
+                    Elements navPoints = ncxDoc.select("navMap > navPoint");
+                    int order = 1;
+                    for (Element np : navPoints) {
+                        String id = np.attr("id");
+                        String label = np.selectFirst("navLabel > text") != null ? np.selectFirst("navLabel > text").text() : "";
+                        String src = np.selectFirst("content") != null ? np.selectFirst("content").attr("src") : "";
+                        if (!src.isEmpty()) {
+                            nav.addNavPoint(new EpubNavigation.NavPoint(id, label, src, order++));
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Error parsing navigation NCX: " + e.getMessage());
+        }
+        return nav;
+    }
+
+    private static EpubMetadata parseMetadataWithFallback(ZipFile zipFile, String opfDir, List<String> spineHrefs) {
+        EpubMetadata metadata = new EpubMetadata();
+        try {
+            ZipEntry opfEntry = getOpfEntry(zipFile);
+            if (opfEntry != null) {
+                InputStream is = zipFile.getInputStream(opfEntry);
+                Document opfDoc = Jsoup.parse(is, "UTF-8", "");
+                is.close();
+
+                Element titleEl = opfDoc.selectFirst("dc\\:title, title");
+                if (titleEl != null) {
+                    String t = titleEl.text().trim();
+                    if (!t.isEmpty() && !t.equalsIgnoreCase("Unknown") && !t.equalsIgnoreCase("null")) {
+                        metadata.setTitle(t, EpubMetadata.Provenance.EPUB_OPF);
+                    }
+                }
+
+                Element authorEl = opfDoc.selectFirst("dc\\:creator, creator");
+                if (authorEl != null) {
+                    String a = authorEl.text().trim();
+                    if (!a.isEmpty() && !a.contains("@")) {
+                        metadata.setAuthor(a, EpubMetadata.Provenance.EPUB_OPF);
+                    }
+                }
+
+                Element langEl = opfDoc.selectFirst("dc\\:language, language");
+                if (langEl != null) {
+                    metadata.setLanguage(langEl.text(), EpubMetadata.Provenance.EPUB_OPF);
+                }
+            }
+
+            // Fallback: If title or author is generic/missing, inspect the first 2 spine documents (title page / intro)
+            if (metadata.getTitle() == null || metadata.getTitle().isEmpty() ||
+                metadata.getAuthor() == null || metadata.getAuthor().isEmpty()) {
+
+                for (int i = 0; i < Math.min(2, spineHrefs.size()); i++) {
+                    String href = spineHrefs.get(i);
+                    String fullPath = opfDir.isEmpty() ? href : opfDir + "/" + href;
+                    ZipEntry entry = zipFile.getEntry(fullPath);
+                    if (entry == null) continue;
+
+                    InputStream is = zipFile.getInputStream(entry);
+                    Document doc = Jsoup.parse(is, "UTF-8", "");
+                    is.close();
+
+                    String text = doc.body() != null ? doc.body().text() : "";
+
+                    // Fallback title extraction
+                    if (metadata.getTitle() == null || metadata.getTitle().isEmpty()) {
+                        Element h1 = doc.selectFirst("h1, h2, p.title");
+                        if (h1 != null && !h1.text().trim().isEmpty()) {
+                            metadata.setTitle(h1.text().trim(), EpubMetadata.Provenance.EPUB_TITLE_PAGE);
+                        }
+                    }
+
+                    // Fallback author extraction
+                    if (metadata.getAuthor() == null || metadata.getAuthor().isEmpty()) {
+                        Elements ps = doc.select("p");
+                        for (Element p : ps) {
+                            String pText = p.text().trim();
+                            if (pText.startsWith("Tác giả:") || pText.startsWith("Author:")) {
+                                String authorName = pText.substring(pText.indexOf(':') + 1).trim();
+                                metadata.setAuthor(authorName, EpubMetadata.Provenance.EPUB_TITLE_PAGE);
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Metadata extraction fallback error: " + e.getMessage());
+        }
+
+        if (metadata.getTitle() == null || metadata.getTitle().isEmpty()) {
+            metadata.setTitle("Chưa có tiêu đề", EpubMetadata.Provenance.INFERRED);
+        }
+        if (metadata.getAuthor() == null || metadata.getAuthor().isEmpty()) {
+            metadata.setAuthor("Tác giả chưa xác định", EpubMetadata.Provenance.INFERRED);
+        }
+
+        return metadata;
+    }
+
+    private static ZipEntry getOpfEntry(ZipFile zipFile) throws IOException {
+        ZipEntry containerEntry = zipFile.getEntry("META-INF/container.xml");
+        if (containerEntry == null) return null;
+
+        InputStream is = zipFile.getInputStream(containerEntry);
+        Document doc = Jsoup.parse(is, "UTF-8", "");
+        is.close();
+
+        Element rootfile = doc.selectFirst("rootfile");
+        if (rootfile != null) {
+            String fullPath = rootfile.attr("full-path");
+            return zipFile.getEntry(fullPath);
+        }
+        return null;
+    }
+
     private static Map<String, String> buildImageMap(ZipFile zipFile, String opfDir) {
         Map<String, String> imageMap = new HashMap<>();
         try {
-            // Duyet tat ca entries trong zip de tim file anh
             for (ZipEntry entry : java.util.Collections.list(zipFile.entries())) {
                 String name = entry.getName().toLowerCase();
-                if (name.endsWith(".jpg") || name.endsWith(".jpeg") || name.endsWith(".png") 
+                if (name.endsWith(".jpg") || name.endsWith(".jpeg") || name.endsWith(".png")
                         || name.endsWith(".gif") || name.endsWith(".webp") || name.endsWith(".bmp")) {
                     String fullPath = entry.getName();
                     String relPath = fullPath;
                     if (!opfDir.isEmpty() && fullPath.startsWith(opfDir + "/")) {
                         relPath = fullPath.substring(opfDir.length() + 1);
                     }
-                    
+
                     try (InputStream is = zipFile.getInputStream(entry)) {
-                        byte[] bytes = is.readAllBytes();
+                        byte[] bytes = toByteArray(is);
                         String mimeType = getMimeType(fullPath);
                         String base64 = Base64.getEncoder().encodeToString(bytes);
                         String dataUri = "data:" + mimeType + ";base64," + base64;
                         imageMap.put(relPath, dataUri);
-                        // Also store with just filename for matching
                         String fileName = fullPath.substring(fullPath.lastIndexOf('/') + 1);
                         imageMap.put(fileName, dataUri);
                     }
@@ -160,6 +309,16 @@ public class EpubContentParser {
             Log.w(TAG, "Error building image map: " + e.getMessage());
         }
         return imageMap;
+    }
+
+    private static byte[] toByteArray(InputStream is) throws IOException {
+        java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int len;
+        while ((len = is.read(buffer)) != -1) {
+            baos.write(buffer, 0, len);
+        }
+        return baos.toByteArray();
     }
 
     private static String getMimeType(String fileName) {
@@ -172,7 +331,6 @@ public class EpubContentParser {
         return "image/jpeg";
     }
 
-    // Tiem CSS chuan hoa vao document de ghi de cac quy tac CSS cua EPUB goc
     private static void injectNormalizeCss(Document doc) {
         if (doc == null || doc.head() == null) return;
         Element styleEl = doc.head().selectFirst("style[epub-normalize]");
@@ -184,7 +342,6 @@ public class EpubContentParser {
         styleEl.html(CSS_NORMALIZE);
     }
 
-    // Tim thu muc chua file content.opf
     private static String getOpfDirectory(ZipFile zipFile) {
         try {
             ZipEntry containerEntry = zipFile.getEntry("META-INF/container.xml");
@@ -203,58 +360,41 @@ public class EpubContentParser {
                 }
             }
         } catch (IOException e) {
-            Log.e(TAG, "Loi doc container.xml: " + e.getMessage());
+            Log.e(TAG, "Lỗi đọc container.xml: " + e.getMessage());
         }
         return "";
     }
 
-    // Doc danh sach cac file XHTML tu spine trong content.opf
     private static List<String> parseSpine(ZipFile zipFile) {
         List<String> hrefs = new ArrayList<>();
         try {
-            ZipEntry containerEntry = zipFile.getEntry("META-INF/container.xml");
-            if (containerEntry == null) return hrefs;
-
-            InputStream cis = zipFile.getInputStream(containerEntry);
-            Document containerDoc = Jsoup.parse(cis, "UTF-8", "");
-            cis.close();
-
-            Element rootfile = containerDoc.selectFirst("rootfile");
-            if (rootfile == null) return hrefs;
-
-            String opfPath = rootfile.attr("full-path");
-            ZipEntry opfEntry = zipFile.getEntry(opfPath);
+            ZipEntry opfEntry = getOpfEntry(zipFile);
             if (opfEntry == null) return hrefs;
 
             InputStream ois = zipFile.getInputStream(opfEntry);
             Document opfDoc = Jsoup.parse(ois, "UTF-8", "");
             ois.close();
 
-            // Lay manifest items
             Elements manifestItems = opfDoc.select("manifest > item");
-            java.util.Map<String, String> idToHref = new java.util.HashMap<>();
+            Map<String, String> idToHref = new HashMap<>();
             for (Element item : manifestItems) {
                 idToHref.put(item.attr("id"), item.attr("href"));
             }
 
-            // Lay spine itemrefs theo thu tu
             Elements spineItems = opfDoc.select("spine > itemref");
             for (Element itemref : spineItems) {
                 String idref = itemref.attr("idref");
                 String href = idToHref.get(idref);
                 if (href != null) {
-                    // Chuan hoa href: bo #fragment, giai ma URL (vd %20), chuan hoa ../
-                    href = normalizeHref(href);
-                    hrefs.add(href);
+                    hrefs.add(normalizeHref(href));
                 }
             }
         } catch (IOException e) {
-            Log.e(TAG, "Loi parse spine: " + e.getMessage());
+            Log.e(TAG, "Lỗi parse spine: " + e.getMessage());
         }
         return hrefs;
     }
 
-    // Chuan hoa duong dan href cua spine: bo #fragment, giai ma URL, xu ly ../
     private static String normalizeHref(String href) {
         if (href == null) return "";
         int hash = href.indexOf('#');
@@ -277,7 +417,6 @@ public class EpubContentParser {
         return sb.toString();
     }
 
-    // Chuan hoa duong dan anh: giai ma URL, xoa fragment
     private static String normalizeImageSrc(String src) {
         if (src == null) return "";
         int hash = src.indexOf('#');
@@ -289,82 +428,30 @@ public class EpubContentParser {
         return src;
     }
 
-    // Doc metadata (title, author) tu content.opf
-    private static void parseMetadata(ZipFile zipFile, String opfDir, BookContent content) {
-        try {
-            ZipEntry containerEntry = zipFile.getEntry("META-INF/container.xml");
-            if (containerEntry == null) return;
-
-            InputStream cis = zipFile.getInputStream(containerEntry);
-            Document containerDoc = Jsoup.parse(cis, "UTF-8", "");
-            cis.close();
-
-            Element rootfile = containerDoc.selectFirst("rootfile");
-            if (rootfile == null) return;
-
-            String opfPath = rootfile.attr("full-path");
-            ZipEntry opfEntry = zipFile.getEntry(opfPath);
-            if (opfEntry == null) return;
-
-            InputStream ois = zipFile.getInputStream(opfEntry);
-            Document opfDoc = Jsoup.parse(ois, "UTF-8", "");
-            ois.close();
-
-            Element titleEl = opfDoc.selectFirst("dc\\:title, title");
-            if (titleEl != null) {
-                String t = titleEl.text().trim();
-                if (!t.isEmpty() && !t.equalsIgnoreCase("Unknown") && !t.equalsIgnoreCase("null")) {
-                    content.setTitle(t);
-                }
-            }
-
-            Element authorEl = opfDoc.selectFirst("dc\\:creator, creator");
-            if (authorEl != null) {
-                content.setAuthor(authorEl.text());
-            }
-        } catch (IOException e) {
-            Log.e(TAG, "Loi doc metadata: " + e.getMessage());
-        }
-    }
-
-    // Phat hien trang khong phai noi dung (credits / muc luc) de bo qua
-    private static boolean shouldSkipNonContentPage(Document doc) {
-        if (doc == null || doc.body() == null) return true;
-        Elements ps = doc.select("p");
-        if (ps.isEmpty()) return false;
-
-        // Dem so doan van ma noi dung chinh la mot lien ket <a href> (dang muc luc)
-        int linkParas = 0;
-        for (Element p : ps) {
-            Element a = p.selectFirst("a[href]");
-            if (a != null) {
-                String pText = p.text().trim();
-                String aText = a.text().trim();
-                if (pText.length() > 0 && aText.length() >= pText.length() * 0.5) {
-                    linkParas++;
-                }
+    private static String extractChapterTitle(
+            Document doc,
+            EpubNavigation navigation,
+            String href,
+            EpubSectionClassifier.SectionType sectionType,
+            int chapterOrdinal
+    ) {
+        // 1. Check TOC Navigation Label
+        if (navigation != null) {
+            EpubNavigation.NavPoint np = navigation.findByHref(href);
+            if (np != null && !np.getLabel().isEmpty()) {
+                return np.getLabel();
             }
         }
-        // Muc luc: da so doan la lien ket ( den file khac ) -> bo qua
-        if (linkParas >= 3 && linkParas * 10 >= ps.size() * 6) {
-            return true;
-        }
 
-        // Trang thong tin (credits): it doan + chua tu khoa gioi thieu
-        if (ps.size() <= 8) {
-            String bodyText = doc.body().text();
-            if (bodyText.contains("Tác giả") || bodyText.contains("Bản dịch")
-                    || bodyText.contains("Chuyển sang Epub") || bodyText.contains("Epub bởi")
-                    || bodyText.contains("Tôi dịch") || bodyText.contains("Người dịch")) {
-                return true;
+        // 2. Check Document Headings (h1, h2, h3)
+        for (String tag : new String[]{"h1", "h2", "h3"}) {
+            Element h = doc.selectFirst(tag);
+            if (h != null && !h.text().trim().isEmpty()) {
+                return h.text().trim();
             }
         }
-        return false;
-    }
 
-    // Trich xuat tieu de chuong
-    private static String extractChapterTitle(Document doc, int chapterIdx) {
-        // Uu tien the <title> hop le (bo qua "Unknown"/rong)
+        // 3. Check document title
         Element titleEl = doc.selectFirst("title");
         if (titleEl != null) {
             String t = titleEl.text().trim();
@@ -372,149 +459,148 @@ public class EpubContentParser {
                 return t;
             }
         }
-        // Sau do uu tien heading <h1>/<h2>/<h3>
-        for (String tag : new String[]{"h1", "h2", "h3"}) {
-            Element h = doc.selectFirst(tag);
-            if (h != null && !h.text().trim().isEmpty()) {
-                return h.text().trim();
-            }
+
+        // 4. Section type default
+        if (sectionType == EpubSectionClassifier.SectionType.INTRODUCTION) {
+            return "Giới thiệu";
+        } else if (sectionType == EpubSectionClassifier.SectionType.AFTERWORD) {
+            return "Sau lời bạt";
         }
-        // Roi den doan <p> dau tien co noi dung dang tieu de (vd: "Chương 1 : ...")
-        Element firstP = doc.selectFirst("p");
-        if (firstP != null) {
-            String t = firstP.text().trim();
-            if (!t.isEmpty() && t.length() <= 120) {
-                return t;
-            }
-        }
-        return "Chương " + (chapterIdx + 1);
+
+        return "Chương " + chapterOrdinal;
     }
 
-    // Parse cac doan van (paragraph) tu body cua file XHTML
-    private static List<Paragraph> parseParagraphs(Document doc, int chapterIdx, Map<String, String> imageMap) {
+    private static final Pattern CHAPTER_HEADING_PATTERN = Pattern.compile(
+            "^(Chương|Chapter|Phần|Part|Hồi|Tập|Mở đầu|Lời bạt|Prologue|Epilogue|Intro|Introduction|Section|Quyển|Bài|Mục|Chương\\s+\\d+|Chapter\\s+\\d+|Phần\\s+\\d+)([\\s:\\-–—.].*)?$",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
+    );
+
+    private static boolean isContainerWithChildBlocks(Element el) {
+        String tag = el.tagName().toLowerCase();
+        boolean isContainer = tag.equals("div") || tag.equals("section") || tag.equals("header")
+                || tag.equals("article") || tag.equals("main") || tag.equals("fieldset")
+                || tag.equals("aside");
+        return isContainer && !el.select("p, h1, h2, h3, h4, h5, h6, li, blockquote, div, section, header, article, main").isEmpty();
+    }
+
+    private static boolean isHeadingElement(Element el, String text) {
+        String tag = el.tagName().toLowerCase();
+        if (tag.startsWith("h") && tag.length() <= 3) {
+            return true;
+        }
+
+        String className = el.className().toLowerCase();
+        String id = el.id().toLowerCase();
+
+        if (className.contains("title") || className.contains("heading") || className.contains("chap")
+                || className.contains("header") || id.contains("title") || id.contains("heading")
+                || id.contains("chap")) {
+            return true;
+        }
+
+        if (text != null) {
+            String trimmed = text.trim();
+            if (!trimmed.isEmpty() && trimmed.length() < 120) {
+                if (CHAPTER_HEADING_PATTERN.matcher(trimmed).matches()) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static List<Paragraph> parseParagraphs(Document doc, int chapterIdx, Map<String, String> imageMap, String chapterTitle) {
         List<Paragraph> paragraphs = new ArrayList<>();
         if (doc == null || doc.body() == null) return paragraphs;
 
         Document cloneDoc = doc.clone();
-
-        // Trich xuat van ban theo DOM (bao toan whitespace goc, khong chen space may moc).
-        // Include img tags in selection
-        Elements blockElements = cloneDoc.select("p, h1, h2, h3, h4, h5, h6, li, blockquote, div, img");
+        Elements blockElements = cloneDoc.select("p, h1, h2, h3, h4, h5, h6, li, blockquote, div, section, header, article, main, img");
         if (blockElements.isEmpty()) {
             blockElements = cloneDoc.select("body");
         }
 
         int paraIdx = 0;
+
         for (Element el : blockElements) {
-            if (el.tagName().equalsIgnoreCase("div") && !el.select("p, h1, h2, h3, h4, h5, h6, li, blockquote").isEmpty()) {
+            if (isContainerWithChildBlocks(el)) {
                 continue;
             }
 
             String tagName = el.tagName().toLowerCase();
-            
-            // Check if this element contains only images (no text)
             Elements childImages = el.select("> img");
             String rawText = getWholeTextFromElement(el);
             boolean hasText = rawText != null && !rawText.trim().isEmpty();
-            
-            // If element is <p> or <div> containing images but no/minimal text, extract images
+
+            // Handle images
             if (!tagName.equals("img") && !childImages.isEmpty() && (!hasText || rawText.trim().length() < 10)) {
-                // Extract all images from this container
                 for (Element img : childImages) {
-                    String src = img.attr("src");
-                    if (src != null && !src.isEmpty()) {
-                        src = normalizeImageSrc(src);
-                        String dataUri = imageMap.get(src);
-                        if (dataUri == null) {
-                            String fileName = src.substring(src.lastIndexOf('/') + 1);
-                            dataUri = imageMap.get(fileName);
-                        }
-                        if (dataUri != null) {
-                            String paragraphId = "chap_" + chapterIdx + "_para_" + paraIdx;
-                            String altText = img.attr("alt");
-                            if (altText == null || altText.isEmpty()) {
-                                altText = "Hình ảnh";
-                            }
-                            Paragraph imgPara = new Paragraph(paragraphId, paraIdx, dataUri, altText);
-                            paragraphs.add(imgPara);
-                            paraIdx++;
-                        }
-                    }
-                }
-                continue; // Skip text processing for this element
-            }
-            
-            // Handle standalone <img> tags
-            if (tagName.equals("img")) {
-                String src = el.attr("src");
-                if (src != null && !src.isEmpty()) {
-                    src = normalizeImageSrc(src);
-                    String dataUri = imageMap.get(src);
-                    if (dataUri == null) {
-                        String fileName = src.substring(src.lastIndexOf('/') + 1);
-                        dataUri = imageMap.get(fileName);
-                    }
-                    if (dataUri != null) {
-                        String paragraphId = "chap_" + chapterIdx + "_para_" + paraIdx;
-                        String altText = el.attr("alt");
-                        if (altText == null || altText.isEmpty()) {
-                            altText = "Hình ảnh";
-                        }
-                        Paragraph imgPara = new Paragraph(paragraphId, paraIdx, dataUri, altText);
-                        paragraphs.add(imgPara);
-                        paraIdx++;
-                    }
+                    paraIdx = appendImageParagraph(img, chapterIdx, paraIdx, imageMap, paragraphs);
                 }
                 continue;
             }
 
-            // Process text paragraphs
-            if (!hasText) continue;
-
-            String type = "body";
-            if (tagName.startsWith("h")) {
-                type = "heading";
-            } else if (tagName.equals("blockquote") || el.attr("style").contains("text-align: center") || el.attr("align").equalsIgnoreCase("center")) {
-                type = "center";
+            if (tagName.equals("img")) {
+                paraIdx = appendImageParagraph(el, chapterIdx, paraIdx, imageMap, paragraphs);
+                continue;
             }
 
-            String[] lines = rawText.split("\\r?\\n+");
+            if (!hasText) continue;
+
+            String cleanText = rawText.replaceAll("[ \\t\\u00A0]+", " ").trim();
+            if (cleanText.isEmpty()) continue;
+
+            // Spilting text if multi-line content combines heading and body inside one element
+            String[] lines = cleanText.split("\\n+");
             for (String line : lines) {
-                String cleanText = line.replaceAll("[ \\t\\u00A0]+", " ").trim();
-                if (cleanText.isEmpty()) continue;
+                String lineText = line.trim();
+                if (lineText.isEmpty()) continue;
 
-                // Khong chen 4 space thu le; viec thut dau dong duoc xu ly o tang trinh bay (Reader).
-                String formattedText = cleanText;
+                boolean isHeading = isHeadingElement(el, lineText);
+                String type = isHeading ? "heading" : "body";
+
+                if (!isHeading) {
+                    if (tagName.equals("blockquote") || el.attr("style").contains("text-align: center") || el.attr("align").equalsIgnoreCase("center")) {
+                        type = "center";
+                    }
+                }
+
                 String paragraphId = "chap_" + chapterIdx + "_para_" + paraIdx;
-                List<Sentence> sentences = splitSentences(formattedText, chapterIdx, paraIdx);
-
-                Paragraph para = new Paragraph(paragraphId, paraIdx, formattedText, type, sentences);
+                List<Sentence> sentences = splitSentences(lineText, chapterIdx, paraIdx);
+                Paragraph para = new Paragraph(paragraphId, paraIdx, lineText, type, sentences);
                 paragraphs.add(para);
                 paraIdx++;
             }
         }
 
-        // Fallback neu van chua co doan van nao hoac chi co 1 doan van do file epub bi loi the
-        if (paragraphs.isEmpty()) {
-            String fullText = getWholeTextFromElement(cloneDoc.body());
-            if (!fullText.trim().isEmpty()) {
-                String[] lines = fullText.split("\\r?\\n+");
-                for (String line : lines) {
-                    String cleanText = line.replaceAll("[ \\t\\u00A0]+", " ").trim();
-                    if (cleanText.isEmpty()) continue;
+        return paragraphs;
+    }
 
-                    String formattedText = cleanText;
-                    String paragraphId = "chap_" + chapterIdx + "_para_" + paraIdx;
-                    List<Sentence> sentences = splitSentences(formattedText, chapterIdx, paraIdx);
+    private static int appendImageParagraph(Element imgEl, int chapterIdx, int paraIdx, Map<String, String> imageMap, List<Paragraph> paragraphs) {
+        String src = imgEl.attr("src");
+        if (src != null && !src.isEmpty()) {
+            src = normalizeImageSrc(src);
+            String dataUri = imageMap.get(src);
+            if (dataUri == null) {
+                String fileName = src.substring(src.lastIndexOf('/') + 1);
+                dataUri = imageMap.get(fileName);
+            }
 
-                    Paragraph para = new Paragraph(paragraphId, paraIdx, formattedText, "body", sentences);
-                    paragraphs.add(para);
-                    paraIdx++;
-                }
+            if (dataUri != null) {
+                String paragraphId = "chap_" + chapterIdx + "_para_" + paraIdx;
+                String altText = imgEl.attr("alt");
+                if (altText == null || altText.isEmpty()) altText = "Hình ảnh";
+                paragraphs.add(new Paragraph(paragraphId, paraIdx, dataUri, altText));
+                return paraIdx + 1;
+            } else {
+                // Handle missing image gracefully per huongdan.md requirement
+                Log.w(TAG, "Missing image resource: " + src);
+                String paragraphId = "chap_" + chapterIdx + "_para_" + paraIdx;
+                paragraphs.add(new Paragraph(paragraphId, paraIdx, "[Hình ảnh không khả dụng: " + src + "]", "center", new ArrayList<>()));
+                return paraIdx + 1;
             }
         }
-
-        return paragraphs;
+        return paraIdx;
     }
 
     private static String getWholeTextFromElement(Node node) {
@@ -554,7 +640,6 @@ public class EpubContentParser {
         }
     }
 
-    // Tach van ban thanh cac cau rieng le
     private static List<Sentence> splitSentences(String text, int chapterIdx, int paraIdx) {
         List<Sentence> sentences = new ArrayList<>();
         Matcher matcher = SENTENCE_PATTERN.matcher(text);

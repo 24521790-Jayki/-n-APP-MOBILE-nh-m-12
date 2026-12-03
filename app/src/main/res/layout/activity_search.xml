@@ -303,7 +303,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp"
                         android:layout_weight="1"
-                        android:text="Thư viện nửa đêm"
+                        android:text="Tiểu thuyết"
                         android:textColor="#374151"
                         android:textSize="13sp" />
 
@@ -372,7 +372,7 @@
                     android:layout_height="36dp"
                     android:layout_marginEnd="6dp"
                     android:layout_marginBottom="6dp"
-                    android:text="Nhà giả kim"
+                    android:text="Văn học"
                     android:textColor="#475569"
                     android:textSize="12sp"
                     app:chipBackgroundColor="#F1F5F9"
@@ -428,7 +428,7 @@
                     android:layout_height="36dp"
                     android:layout_marginEnd="6dp"
                     android:layout_marginBottom="6dp"
-                    android:text="Đắc nhân tâm"
+                    android:text="Kinh tế"
                     android:textColor="#475569"
                     android:textSize="12sp"
                     app:chipBackgroundColor="#F1F5F9"

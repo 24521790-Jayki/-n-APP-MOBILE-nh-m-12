@@ -10,6 +10,8 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.group12.api.ApiClient;
+import com.example.group12.db.entity.BookEntity;
+import com.example.group12.metadata.MetadataReviewDialog;
 import com.example.group12.repository.BookRepository;
 
 import java.io.File;
@@ -62,25 +64,30 @@ public class BookDetailActivity extends AppCompatActivity {
         }
 
         // Tải trạng thái yêu thích đã lưu
-        if (bookId > 0) {
+        if (bookId != 0) {
             isFavorite = favPrefs.getBoolean("fav_" + bookId, false);
             updateFavoriteIcon();
         }
 
-        // Tải danh sách chương từ server
-        if (bookId > 0) {
+        // Tải danh sách chương
+        if (bookId != 0) {
             loadBookChapters(bookId);
-            // Preload cache EPUB ngay khi mở chi tiết (không chờ tới lúc bấm đọc/nghe)
             preloadEpubCache(bookId);
         }
 
         // Nút Quay lại
         binding.btnBack.setOnClickListener(v -> finish());
 
+        // Long click tên sách hoặc bấm nút Yêu thích long click để tìm thông tin sách trên Internet
+        binding.tvBookTitle.setOnLongClickListener(v -> {
+            triggerMetadataLookup();
+            return true;
+        });
+
         // Nút Yêu thích (Tim)
         binding.btnFavorite.setOnClickListener(v -> {
             isFavorite = !isFavorite;
-            if (bookId > 0) {
+            if (bookId != 0) {
                 favPrefs.edit().putBoolean("fav_" + bookId, isFavorite).apply();
             }
             updateFavoriteIcon();
@@ -94,7 +101,7 @@ public class BookDetailActivity extends AppCompatActivity {
         // Nút Đọc sách ngay -> Chuyển sang ReaderActivity
         binding.btnReadNow.setOnClickListener(v -> {
             Intent intent = new Intent(BookDetailActivity.this, ReaderActivity.class);
-            if (bookId > 0) intent.putExtra("bookId", bookId);
+            if (bookId != 0) intent.putExtra("bookId", bookId);
             intent.putExtra("book_title", bookTitle);
             startActivity(intent);
         });
@@ -107,10 +114,32 @@ public class BookDetailActivity extends AppCompatActivity {
         // Nút Nghe Audio -> Chuyển sang AudioPlayerActivity
         binding.btnListenAudio.setOnClickListener(v -> {
             Intent intent = new Intent(BookDetailActivity.this, AudioPlayerActivity.class);
-            if (bookId > 0) intent.putExtra("bookId", bookId);
+            if (bookId != 0) intent.putExtra("bookId", bookId);
             intent.putExtra("book_title", bookTitle);
             intent.putExtra("book_author", bookAuthor);
             startActivity(intent);
+        });
+    }
+
+    private void triggerMetadataLookup() {
+        BookEntity entity = new BookEntity();
+        entity.setBookId(bookId);
+        entity.setTitle(bookTitle);
+        entity.setAuthor(bookAuthor);
+
+        MetadataReviewDialog.show(this, entity, updated -> {
+            if (updated.getTitle() != null) {
+                bookTitle = updated.getTitle();
+                binding.tvBookTitle.setText(bookTitle);
+                binding.tvBookCoverTitle.setText(bookTitle);
+            }
+            if (updated.getAuthor() != null) {
+                bookAuthor = updated.getAuthor();
+                binding.tvBookAuthor.setText(bookAuthor);
+            }
+            if (updated.getDescription() != null) {
+                binding.tvBookDescription.setText(updated.getDescription());
+            }
         });
     }
 
@@ -122,27 +151,24 @@ public class BookDetailActivity extends AppCompatActivity {
 
     private void openReaderAtChapter(int chapterNumber, String chapterTitle) {
         Intent intent = new Intent(BookDetailActivity.this, ReaderActivity.class);
-        if (bookId > 0) intent.putExtra("bookId", bookId);
+        if (bookId != 0) intent.putExtra("bookId", bookId);
         intent.putExtra("book_title", bookTitle);
         intent.putExtra("chapter_number", chapterNumber);
         intent.putExtra("chapter_title", chapterTitle);
         startActivity(intent);
     }
 
-    // Preload tai EPUB ve cache local ngay khi mo chi tiet sach
     private void preloadEpubCache(int bookId) {
         new Thread(() -> {
             try {
-                BookRepository repo = new BookRepository(this);
+                BookRepository repo = BookRepository.getInstance(this);
                 if (!repo.isEpubDownloaded(bookId)) {
                     repo.downloadEpub(bookId, new BookRepository.DownloadCallback() {
                         @Override
-                        public void onSuccess(File file) {
-                        }
+                        public void onSuccess(File file) {}
 
                         @Override
-                        public void onError(String message) {
-                        }
+                        public void onError(String message) {}
                     });
                 }
             } catch (Exception ignored) {
@@ -182,7 +208,6 @@ public class BookDetailActivity extends AppCompatActivity {
 
             @Override
             public void onFailure(Call<BookChaptersResponse> call, Throwable t) {
-                // Keep default chapter UI
             }
         });
     }

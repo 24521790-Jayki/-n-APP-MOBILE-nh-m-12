@@ -23,6 +23,9 @@ public interface ReadingProgressDao {
     @Query("SELECT * FROM reading_progress WHERE bookId = :bookId LIMIT 1")
     ReadingProgress getProgress(int bookId);
 
+    @Query("SELECT * FROM reading_progress")
+    List<ReadingProgress> getAllProgressSync();
+
     @Query("DELETE FROM reading_progress WHERE bookId = :bookId")
     void delete(int bookId);
 }

@@ -133,15 +133,6 @@ public class AdvancedSearchResultsActivity extends AppCompatActivity {
     }
 
     // Da xoa du lieu mau - chi su dung du lieu tu API
-    // private void initSampleData() {
-    //     allItems.clear();
-    //     allItems.add(new AdvancedSearchItem(1, "Thu vien nua dem", "Matt Haig", "Van hoc", "Da hoan thanh", "4.8", "Tieng Viet", "TV"));
-    //     allItems.add(new AdvancedSearchItem(2, "Nha gia kim", "Paulo Coelho", "Kinh te", "Da hoan thanh", "4.9", "Tieng Viet", "NK"));
-    //     allItems.add(new AdvancedSearchItem(3, "Suc manh cua thoi quen", "Charles Duhigg", "Ky nang song", "Da hoan thanh", "4.7", "Tieng Viet", "SM"));
-    //     allItems.add(new AdvancedSearchItem(4, "Dac nhan tam", "Dale Carnegie", "Ky nang song", "Da hoan thanh", "4.9", "Tieng Viet", "DN"));
-    //     allItems.add(new AdvancedSearchItem(5, "Cay cam ngot cua toi", "J. M. Vasconcelos", "Van hoc", "Da hoan thanh", "4.9", "Tieng Viet", "CC"));
-    //     allItems.add(new AdvancedSearchItem(6, "Khoi nghiep tinh gon", "Eric Ries", "Kinh te", "Dang ra", "4.6", "Tieng Viet", "KN"));
-    // }
 
     private void filterAdvancedResults(String q, String cat, String st) {
         List<AdvancedSearchItem> matched = new ArrayList<>();

@@ -57,7 +57,7 @@ public class AgentsActivity extends AppCompatActivity {
 
     private void setupProviderModel() {
         ArrayAdapter<String> providerAdapter = new ArrayAdapter<>(
-                this, android.R.layout.simple_spinner_item, PROVIDER_NAMES);
+                this, R.layout.item_spinner_provider, PROVIDER_NAMES);
         providerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         binding.spinnerProvider.setAdapter(providerAdapter);
         int pIdx = indexOf(PROVIDER_CODES, translator.getProvider(this));

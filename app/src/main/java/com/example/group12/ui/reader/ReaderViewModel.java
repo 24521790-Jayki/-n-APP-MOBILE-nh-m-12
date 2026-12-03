@@ -46,7 +46,7 @@ public class ReaderViewModel extends AndroidViewModel {
 
     public ReaderViewModel(@NonNull Application application) {
         super(application);
-        repository = new BookRepository(application);
+        repository = BookRepository.getInstance(application);
         executor = Executors.newSingleThreadExecutor();
         ioExecutor = Executors.newSingleThreadExecutor();
         cacheDir = new File(application.getCacheDir(), "book_content_cache");

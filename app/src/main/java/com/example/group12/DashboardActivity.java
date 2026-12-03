@@ -43,7 +43,7 @@ public class DashboardActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
 
         sessionManager = new SessionManager(this);
-        repository = new BookRepository(this);
+        repository = BookRepository.getInstance(this);
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -147,7 +147,8 @@ public class DashboardActivity extends AppCompatActivity {
 
     private void loadTodayReadingTime() {
         repository.getTodayReadingTimeLive().observe(this, durationMs -> {
-            binding.tvTodayReadingTime.setText(formatDuration(durationMs));
+            long duration = (durationMs != null) ? durationMs : 0L;
+            binding.tvTodayReadingTime.setText(formatDuration(duration));
         });
     }
 

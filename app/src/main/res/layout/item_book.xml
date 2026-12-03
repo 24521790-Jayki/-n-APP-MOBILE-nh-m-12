@@ -108,6 +108,35 @@
             android:textSize="10sp"
             android:textStyle="bold" />
 
+        <!-- Tiến độ đọc (bật/tắt theo Cài đặt thư viện) -->
+        <LinearLayout
+            android:id="@+id/layoutProgressContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical"
+            android:visibility="visible">
+
+            <TextView
+                android:id="@+id/txtReadingProgress"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Chưa đọc"
+                android:textColor="#2563EB"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <ProgressBar
+                android:id="@+id/progressBarReading"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="4dp"
+                android:layout_marginTop="3dp"
+                android:max="100"
+                android:progress="0"
+                android:progressTint="#2563EB" />
+        </LinearLayout>
+
     </LinearLayout>
 
 </com.google.android.material.card.MaterialCardView>

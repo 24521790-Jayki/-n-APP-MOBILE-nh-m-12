@@ -138,7 +138,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:gravity="center"
-                            android:text="THƯ VIỆN\nNỬA ĐÊM"
+                            android:text="SÁCH NÓI"
                             android:textColor="#FFFFFF"
                             android:textSize="20sp"
                             android:textStyle="bold" />
@@ -147,7 +147,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="32dp"
-                            android:text="MATT HAIG"
+                            android:text="TRẠM ĐỌC"
                             android:textColor="#94A3B8"
                             android:textSize="10sp"
                             android:letterSpacing="0.2" />
@@ -162,7 +162,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:gravity="center"
-                android:text="Thư viện nửa đêm"
+                android:text="Đang phát sách nói"
                 android:textColor="#111827"
                 android:textSize="22sp"
                 android:textStyle="bold" />
@@ -173,7 +173,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:gravity="center"
-                android:text="Matt Haig"
+                android:text="Tác giả"
                 android:textColor="#6B7280"
                 android:textSize="13sp" />
 

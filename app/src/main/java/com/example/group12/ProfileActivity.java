@@ -52,7 +52,7 @@ public class ProfileActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
 
         sessionManager = new SessionManager(this);
-        repository = new BookRepository(this);
+        repository = BookRepository.getInstance(this);
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -331,7 +331,8 @@ public class ProfileActivity extends AppCompatActivity {
 
     private void loadTodayReadingTime() {
         repository.getTodayReadingTimeLive().observe(this, durationMs -> {
-            String timeText = formatDuration(durationMs);
+            long duration = (durationMs != null) ? durationMs : 0L;
+            String timeText = formatDuration(duration);
             binding.tvTodayReadingTime.setText(timeText);
             binding.tvTodayReadingTimeBottom.setText(timeText);
         });
@@ -434,7 +435,7 @@ public class ProfileActivity extends AppCompatActivity {
     // Nap phien doc 7 ngay va ve bieu do cot (dong bo) - DISABLED: Streak feature removed
     /*
     private void setupStreakChart() {
-        BookRepository repo = new BookRepository(this);
+        BookRepository repo = BookRepository.getInstance(this);
         Calendar cal = Calendar.getInstance();
         cal.set(Calendar.HOUR_OF_DAY, 0);
         cal.set(Calendar.MINUTE, 0);

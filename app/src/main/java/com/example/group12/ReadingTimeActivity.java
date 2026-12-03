@@ -29,7 +29,7 @@ public class ReadingTimeActivity extends AppCompatActivity {
         binding = ActivityReadingTimeBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        repository = new BookRepository(this);
+        repository = BookRepository.getInstance(this);
 
         binding.btnBack.setOnClickListener(v -> finish());
 

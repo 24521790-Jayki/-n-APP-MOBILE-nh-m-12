@@ -34,7 +34,7 @@ public class StreakActivity extends AppCompatActivity {
         binding = ActivityStreakBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        repository = new BookRepository(this);
+        repository = BookRepository.getInstance(this);
         executor = Executors.newSingleThreadExecutor();
 
         // Back button

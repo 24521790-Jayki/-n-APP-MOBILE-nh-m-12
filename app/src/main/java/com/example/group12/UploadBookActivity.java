@@ -56,7 +56,7 @@ public class UploadBookActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
 
         sessionManager = new SessionManager(this);
-        bookRepository = new BookRepository(this);
+        bookRepository = BookRepository.getInstance(this);
 
         // Chi Admin moi duoc them sach
         if (!sessionManager.isLoggedIn()

@@ -4,9 +4,7 @@ plugins {
 
 android {
     namespace = "com.example.group12"
-    compileSdk {
-        version = release(37)
-    }
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.example.group12"
@@ -20,9 +18,7 @@ android {
 
     buildTypes {
         release {
-            optimization {
-                enable = false
-            }
+            isMinifyEnabled = false
         }
     }
     compileOptions {
@@ -36,31 +32,37 @@ android {
 }
 
 dependencies {
+    // Hilt
+    implementation(libs.hilt.android)
+    annotationProcessor(libs.hilt.compiler)
+
     // Media3 for TTS service
-    implementation("androidx.media3:media3-session:1.4.1")
-    implementation("androidx.media3:media3-common:1.4.1")
+    implementation(libs.media3.session)
+    implementation(libs.media3.common)
     // Room persistence library
-    implementation("androidx.room:room-runtime:2.6.1")
-    annotationProcessor("androidx.room:room-compiler:2.6.1")
+    implementation(libs.room.runtime)
+    annotationProcessor(libs.room.compiler)
     // EPUB parsing library and HTML helper (exclude xmlpull duplicate class)
-    implementation("nl.siegmann.epublib:epublib-core:3.1") {
+    implementation(libs.epublib) {
         exclude(group = "xmlpull", module = "xmlpull")
     }
-    implementation("org.jsoup:jsoup:1.17.2")
+    implementation(libs.jsoup)
     // Compression utilities for unzip
-    implementation("org.apache.commons:commons-compress:1.26.0")
+    implementation(libs.commons.compress)
     // On-device AI (Gemini Nano) via ML Kit GenAI Prompt API
-    implementation("com.google.mlkit:genai-prompt:1.0.0-beta4")
+    implementation(libs.mlkit.genai)
     implementation(libs.activity.ktx)
     implementation(libs.appcompat)
     implementation(libs.constraintlayout)
     implementation(libs.material)
 
     // REST API
-    implementation("com.squareup.retrofit2:retrofit:2.11.0")
-    implementation("com.squareup.retrofit2:converter-gson:2.11.0")
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.gson)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
+    androidTestImplementation(libs.hilt.testing)
+    annotationProcessor(libs.hilt.compiler)
 }

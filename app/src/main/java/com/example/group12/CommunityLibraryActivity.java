@@ -8,10 +8,19 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.group12.adapter.CommunityBookAdapter;
 import com.example.group12.adapter.CommunityBookItem;
+import com.example.group12.api.ApiClient;
+import com.example.group12.api.Book;
+import com.example.group12.api.BooksApi;
+import com.example.group12.api.BooksResponse;
+import com.example.group12.api.SessionManager;
 import com.example.group12.databinding.ActivityCommunityLibraryBinding;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class CommunityLibraryActivity extends AppCompatActivity {
 
@@ -34,17 +43,7 @@ public class CommunityLibraryActivity extends AppCompatActivity {
         CommunityBookAdapter adapter = new CommunityBookAdapter();
         binding.rvCommunityBooks.setAdapter(adapter);
 
-        List<CommunityBookItem> communityBooks = new ArrayList<>();
-        communityBooks.add(new CommunityBookItem("Kinh tế học vĩ mô thực chiến", "PGS. TS Trần Văn Minh", "Hoàng Nam", "KT"));
-        communityBooks.add(new CommunityBookItem("Lập trình Java căn bản từ A-Z", "ThS. Lê Minh Quân", "Minh Thư", "JV"));
-        communityBooks.add(new CommunityBookItem("Tâm lý học hành vi con người", "Dr. Robert Cialdini", "Tuấn Kiệt", "TL"));
-        communityBooks.add(new CommunityBookItem("Nghệ thuật giao tiếp ứng xử", "Barbara Pachter", "Phương Linh", "GT"));
-        communityBooks.add(new CommunityBookItem("Khởi nghiệp kinh doanh số", "Eric Ries", "Gia Huy", "KN"));
-        communityBooks.add(new CommunityBookItem("Thiết kế UI/UX hiện đại", "Steve Krug", "Thu Hà", "UI"));
-        communityBooks.add(new CommunityBookItem("Trí tuệ nhân tạo tương lai", "Max Tegmark", "Đức Anh", "AI"));
-        communityBooks.add(new CommunityBookItem("Quản trị tài chính cá nhân", "Dave Ramsey", "Mai Anh", "TC"));
-
-        adapter.setItems(communityBooks);
+        fetchCommunityBooks(adapter);
 
         adapter.setOnItemClickListener(item -> {
             Intent intent = new Intent(CommunityLibraryActivity.this, BookDetailActivity.class);
@@ -52,5 +51,39 @@ public class CommunityLibraryActivity extends AppCompatActivity {
             intent.putExtra("book_author", item.getAuthor());
             startActivity(intent);
         });
+    }
+
+    private void fetchCommunityBooks(CommunityBookAdapter adapter) {
+        SessionManager sessionManager = new SessionManager(this);
+        String token = sessionManager.getToken();
+        List<CommunityBookItem> communityBooks = new ArrayList<>();
+
+        if (token != null && !token.isEmpty()) {
+            BooksApi api = ApiClient.getClient().create(BooksApi.class);
+            api.getBooks("Bearer " + token).enqueue(new Callback<BooksResponse>() {
+                @Override
+                public void onResponse(Call<BooksResponse> call, Response<BooksResponse> response) {
+                    if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
+                        List<Book> books = response.body().getData();
+                        if (books != null) {
+                            for (Book b : books) {
+                                String title = b.getTitle() != null ? b.getTitle() : "Không tiêu đề";
+                                String author = b.getAuthor() != null && !b.getAuthor().trim().isEmpty() ? b.getAuthor() : "Khuyết danh";
+                                String initial = title.trim().isEmpty() ? "CC" : title.trim().substring(0, Math.min(2, title.trim().length())).toUpperCase();
+                                communityBooks.add(new CommunityBookItem(title, author, "Cộng đồng", initial));
+                            }
+                        }
+                    }
+                    adapter.setItems(communityBooks);
+                }
+
+                @Override
+                public void onFailure(Call<BooksResponse> call, Throwable t) {
+                    adapter.setItems(communityBooks);
+                }
+            });
+        } else {
+            adapter.setItems(communityBooks);
+        }
     }
 }

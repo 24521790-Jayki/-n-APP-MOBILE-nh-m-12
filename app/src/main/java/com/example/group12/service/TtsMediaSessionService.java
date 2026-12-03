@@ -317,12 +317,15 @@ public class TtsMediaSessionService extends MediaSessionService
         }
 
         Paragraph para = paragraphs.get(currentParaIdx);
-        List<Sentence> sentences = para.getSentences();
+        List<Sentence> sentences = para != null ? para.getSentences() : null;
 
         if (sentences == null || sentences.isEmpty()) {
             sentences = new ArrayList<>();
-            sentences.add(new Sentence(0, para.getFullText(), 0, para.getFullText().length()));
-            para.setSentences(sentences);
+            String fullText = (para != null && para.getFullText() != null) ? para.getFullText() : "";
+            sentences.add(new Sentence(0, fullText, 0, fullText.length()));
+            if (para != null) {
+                para.setSentences(sentences);
+            }
         }
 
         if (currentSentIdx >= sentences.size()) {
