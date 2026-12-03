@@ -1,7 +1,5 @@
 package com.example.group12.translate;
 
-import android.os.Build;
-
 import com.google.mlkit.genai.prompt.GenerateContentRequest;
 import com.google.mlkit.genai.prompt.GenerateContentResponse;
 import com.google.mlkit.genai.prompt.Generation;
@@ -37,9 +35,6 @@ public class GeminiNanoEngine implements GenerativeEngine {
     }
 
     private String generate(String prompt) throws Exception {
-        if (Build.VERSION.SDK_INT < 26) {
-            throw new Exception("Can Android 8.0+");
-        }
 
         GenerativeModel model = Generation.INSTANCE.getClient();
         GenerateContentRequest request =

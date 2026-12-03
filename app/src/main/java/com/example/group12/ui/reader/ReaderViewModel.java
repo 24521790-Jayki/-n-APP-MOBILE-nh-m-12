@@ -41,16 +41,31 @@ public class ReaderViewModel extends AndroidViewModel {
     // Cache BookContent: Memory + Disk (JSON)
     private final Map<Integer, BookContent> memoryCache = new HashMap<>();
     private final File cacheDir;
-    // Tang version nay khi thay doi cach parse -> tu dong bo cache cu (vd: tach doan)
-    private static final int CACHE_VERSION = 4;
+    // Tang version nay khi thay doi cach parse -> tu dong bo cache cu (v8: recursive DOM & quote-safe paragraph normalization)
+    private static final int CACHE_VERSION = 8;
 
     public ReaderViewModel(@NonNull Application application) {
         super(application);
         repository = BookRepository.getInstance(application);
-        executor = Executors.newSingleThreadExecutor();
-        ioExecutor = Executors.newSingleThreadExecutor();
+        executor = com.example.group12.util.AppExecutors.getInstance().cpu();
+        ioExecutor = com.example.group12.util.AppExecutors.getInstance().io();
         cacheDir = new File(application.getCacheDir(), "book_content_cache");
         if (!cacheDir.exists()) cacheDir.mkdirs();
+
+        // Xoa cac file cache phien ban cu de dam bao dinh dang moi duoc cap nhat ngay
+        ioExecutor.execute(() -> {
+            try {
+                File[] files = cacheDir.listFiles();
+                if (files != null) {
+                    for (File f : files) {
+                        if (f.isFile() && !f.getName().endsWith("_v" + CACHE_VERSION + ".json")) {
+                            f.delete();
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        });
     }
 
     // Lay BookContent LiveData
@@ -75,6 +90,7 @@ public class ReaderViewModel extends AndroidViewModel {
 
     // Tai BookContent: uu tien Memory Cache -> Disk Cache -> Local EPUB -> Error "Chua tai"
     public void loadBookContent(int bookId) {
+        errorMessage.postValue(null);
         isLoading.setValue(true);
 
         // 1. Check Memory Cache
@@ -130,6 +146,11 @@ public class ReaderViewModel extends AndroidViewModel {
 
     // Tai hoac download va parse epub (uu tien cache: Memory -> Disk JSON -> Local EPUB -> Download)
     public void loadOrDownloadBook(int bookId) {
+        loadOrDownloadBook(bookId, null);
+    }
+
+    public void loadOrDownloadBook(int bookId, String remoteEpubPath) {
+        errorMessage.postValue(null);
         isLoading.setValue(true);
 
         // 1. Check Memory Cache
@@ -147,7 +168,8 @@ public class ReaderViewModel extends AndroidViewModel {
                     String json = new String(Files.readAllBytes(cacheFile.toPath()), StandardCharsets.UTF_8);
                     Type type = new TypeToken<BookContent>() {}.getType();
                     BookContent cached = new Gson().fromJson(json, type);
-                    if (cached != null && cached.getChapters() != null && !cached.getChapters().isEmpty()) {
+                    if (cached != null && cached.getChapters() != null && !cached.getChapters().isEmpty()
+                            && !hasEmptyApiStubChapters(cached)) {
                         memoryCache.put(bookId, cached);
                         bookContentLive.postValue(cached);
                         isLoading.postValue(false);
@@ -163,7 +185,7 @@ public class ReaderViewModel extends AndroidViewModel {
                 parseAndPostContent(bookId);
             } else {
                 // 4. Chua co -> tai EPUB ve (sau do se cache JSON + luu file local)
-                repository.downloadEpub(bookId, new BookRepository.DownloadCallback() {
+                repository.downloadEpub(bookId, remoteEpubPath, new BookRepository.DownloadCallback() {
                     @Override
                     public void onSuccess(File file) {
                         parseAndPostContent(bookId);
@@ -180,15 +202,28 @@ public class ReaderViewModel extends AndroidViewModel {
         });
     }
 
-    // Luu BookContent vao cache (Memory + Disk JSON) - dung cho noi dung lay tu API fallback
+    private boolean hasEmptyApiStubChapters(BookContent content) {
+        if (content == null || content.getChapters() == null) return true;
+        for (com.example.group12.model.Chapter ch : content.getChapters()) {
+            if (ch == null || ch.getParagraphs() == null || ch.getParagraphs().isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Luu BookContent vao cache (Memory + Disk JSON chi khi day du tat ca chuong)
     public void cacheBookContent(int bookId, BookContent content) {
         if (content == null) return;
         memoryCache.put(bookId, content);
-        cacheBookContentToDisk(bookId, content);
+        if (!hasEmptyApiStubChapters(content)) {
+            cacheBookContentToDisk(bookId, content);
+        }
     }
 
     // Download EPUB khi user bam nut "Tai xuong"
     public void downloadBook(int bookId) {
+        errorMessage.postValue(null);
         isLoading.setValue(true);
         repository.downloadEpub(bookId, new BookRepository.DownloadCallback() {
             @Override
@@ -262,7 +297,6 @@ public class ReaderViewModel extends AndroidViewModel {
     @Override
     protected void onCleared() {
         super.onCleared();
-        executor.shutdown();
-        ioExecutor.shutdown();
+        // Shared AppExecutors pools stay alive across screens; do not shut them down here.
     }
 }

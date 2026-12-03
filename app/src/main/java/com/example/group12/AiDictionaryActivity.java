@@ -206,7 +206,7 @@ public class AiDictionaryActivity extends AppCompatActivity {
         tts = new TextToSpeech(this, status -> {
             ttsReady = status == TextToSpeech.SUCCESS;
             if (ttsReady && tts != null) {
-                tts.setLanguage(new Locale("vi", "VN"));
+                tts.setLanguage(Locale.forLanguageTag("vi-VN"));
             }
         });
     }

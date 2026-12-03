@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -45,7 +46,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.Executors;
+
+import com.example.group12.util.AppExecutors;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -168,7 +170,7 @@ public class LibraryActivity extends AppCompatActivity {
         binding.navHome.setOnClickListener(v -> {
             Intent intent = new Intent(LibraryActivity.this, DashboardActivity.class);
             startActivity(intent);
-            overridePendingTransition(0, 0);
+            disableTransitionAnimation();
             finish();
         });
 
@@ -177,20 +179,39 @@ public class LibraryActivity extends AppCompatActivity {
         binding.navProfile.setOnClickListener(v -> {
             Intent intent = new Intent(LibraryActivity.this, ProfileActivity.class);
             startActivity(intent);
-            overridePendingTransition(0, 0);
+            disableTransitionAnimation();
             finish();
         });
 
         fetchBooks();
     }
 
+    private void disableTransitionAnimation() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0);
+        } else {
+            disableLegacyTransition();
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void disableLegacyTransition() {
+        overridePendingTransition(0, 0);
+    }
+
     private void showAddBookDialog() {
-        String[] options = {"Thêm truyện từ thiết bị (EPUB)", "Đăng tải sách lên Server (Admin)"};
+        String[] options = {
+                "Thêm truyện từ thiết bị (EPUB)",
+                "Tải sách miễn phí từ thư viện OPDS",
+                "Đăng tải sách lên Server (Admin)"
+        };
         new AlertDialog.Builder(this)
                 .setTitle("Thêm sách mới")
                 .setItems(options, (dialog, which) -> {
                     if (which == 0) {
                         openLocalEpubPicker();
+                    } else if (which == 1) {
+                        startActivity(new Intent(LibraryActivity.this, OpdsBrowserActivity.class));
                     } else {
                         startActivity(new Intent(LibraryActivity.this, UploadBookActivity.class));
                     }
@@ -237,14 +258,31 @@ public class LibraryActivity extends AppCompatActivity {
         applyLayoutManager();
         binding.recyclerBooks.setAdapter(bookAdapter);
 
-        bookAdapter.setOnBookClickListener(book -> {
-            Intent intent = new Intent(LibraryActivity.this, BookDetailActivity.class);
-            intent.putExtra("book_id", book.getBookID());
-            intent.putExtra("book_title", book.getTitle());
-            intent.putExtra("book_author", book.getAuthor());
-            intent.putExtra("book_category", book.getCategoryName());
-            intent.putExtra("book_description", book.getDescription());
-            startActivity(intent);
+        bookAdapter.setOnBookClickListener(this::openBookDetail);
+        bookAdapter.setOnDownloadClickListener(book -> {
+            if (book == null || book.getBookID() <= 0) {
+                Toast.makeText(LibraryActivity.this, "Sách này đã có sẵn trên thiết bị.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            Toast.makeText(LibraryActivity.this, "Đang tải sách: " + book.getTitle(), Toast.LENGTH_SHORT).show();
+            BookRepository.getInstance(LibraryActivity.this).downloadEpub(
+                    book.getBookID(),
+                    book.getEpubStoragePath(),
+                    new BookRepository.DownloadCallback() {
+                        @Override
+                        public void onSuccess(java.io.File file) {
+                            runOnUiThread(() -> {
+                                Toast.makeText(LibraryActivity.this, "Đã tải xong: " + book.getTitle(), Toast.LENGTH_SHORT).show();
+                                bookAdapter.notifyDataSetChanged();
+                            });
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            runOnUiThread(() -> Toast.makeText(LibraryActivity.this, message, Toast.LENGTH_LONG).show());
+                        }
+                    }
+            );
         });
     }
 
@@ -358,6 +396,9 @@ public class LibraryActivity extends AppCompatActivity {
         intent.putExtra("book_author", book.getAuthor());
         intent.putExtra("book_category", book.getCategoryName());
         intent.putExtra("book_description", book.getDescription());
+        if (book.getEpubStoragePath() != null && !book.getEpubStoragePath().isEmpty()) {
+            intent.putExtra("book_epub_path", book.getEpubStoragePath());
+        }
         startActivity(intent);
     }
 
@@ -400,7 +441,7 @@ public class LibraryActivity extends AppCompatActivity {
     }
 
     private void loadLocalBooksAndRender(List<Book> serverBooks) {
-        Executors.newSingleThreadExecutor().execute(() -> {
+        AppExecutors.getInstance().io().execute(() -> {
             AppDatabase db = AppDatabase.getInstance(getApplicationContext());
             List<BookEntity> localEntities = db.bookDao().getAllBooksSync();
             List<com.example.group12.db.entity.ReadingProgress> progressList = db.readingProgressDao().getAllProgressSync();

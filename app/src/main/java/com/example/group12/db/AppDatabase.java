@@ -8,15 +8,31 @@ import androidx.room.RoomDatabase;
 import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
+import com.example.group12.db.dao.AnnotationDao;
+import com.example.group12.db.dao.BookDao;
+import com.example.group12.db.dao.CustomFontDao;
 import com.example.group12.db.dao.ReadingProgressDao;
 import com.example.group12.db.dao.ReadingSessionDao;
-import com.example.group12.db.dao.BookDao;
 import com.example.group12.db.entity.BookEntity;
+import com.example.group12.db.entity.BookmarkEntity;
+import com.example.group12.db.entity.CustomFontEntity;
+import com.example.group12.db.entity.HighlightEntity;
 import com.example.group12.db.entity.ReadingProgress;
 import com.example.group12.db.entity.ReadingSession;
 
-// Room database chinh cua ung dung - luu tien do doc va du lieu offline
-@Database(entities = {ReadingProgress.class, ReadingSession.class, BookEntity.class}, version = 4, exportSchema = false)
+// Room database chinh cua ung dung - luu tien do doc, bookmark, highlight, custom font va sach offline
+@Database(
+        entities = {
+                ReadingProgress.class,
+                ReadingSession.class,
+                BookEntity.class,
+                BookmarkEntity.class,
+                HighlightEntity.class,
+                CustomFontEntity.class
+        },
+        version = 5,
+        exportSchema = false
+)
 public abstract class AppDatabase extends RoomDatabase {
 
     private static volatile AppDatabase INSTANCE;
@@ -24,6 +40,8 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract ReadingProgressDao readingProgressDao();
     public abstract ReadingSessionDao readingSessionDao();
     public abstract BookDao bookDao();
+    public abstract AnnotationDao annotationDao();
+    public abstract CustomFontDao customFontDao();
 
     // Migration tu version 1 -> 2 (them bang reading_sessions)
     static final Migration MIGRATION_1_2 = new Migration(1, 2) {
@@ -81,6 +99,43 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    // Migration tu version 4 -> 5 (them bang bookmarks, highlights, custom_fonts)
+    static final Migration MIGRATION_4_5 = new Migration(4, 5) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            database.execSQL("CREATE TABLE IF NOT EXISTS `bookmarks` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`bookId` INTEGER NOT NULL, " +
+                    "`chapterIndex` INTEGER NOT NULL, " +
+                    "`paragraphIndex` INTEGER NOT NULL, " +
+                    "`chapterTitle` TEXT, " +
+                    "`snippet` TEXT, " +
+                    "`createdAt` INTEGER NOT NULL)");
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_bookmarks_bookId` ON `bookmarks` (`bookId`)");
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_bookmarks_bookId_chapterIndex_paragraphIndex` ON `bookmarks` (`bookId`, `chapterIndex`, `paragraphIndex`)");
+
+            database.execSQL("CREATE TABLE IF NOT EXISTS `highlights` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`bookId` INTEGER NOT NULL, " +
+                    "`chapterIndex` INTEGER NOT NULL, " +
+                    "`paragraphIndex` INTEGER NOT NULL, " +
+                    "`charStart` INTEGER NOT NULL, " +
+                    "`charEnd` INTEGER NOT NULL, " +
+                    "`selectedText` TEXT, " +
+                    "`colorHex` TEXT, " +
+                    "`note` TEXT, " +
+                    "`createdAt` INTEGER NOT NULL)");
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_highlights_bookId` ON `highlights` (`bookId`)");
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_highlights_bookId_chapterIndex` ON `highlights` (`bookId`, `chapterIndex`)");
+
+            database.execSQL("CREATE TABLE IF NOT EXISTS `custom_fonts` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`displayName` TEXT, " +
+                    "`filePath` TEXT, " +
+                    "`addedAt` INTEGER NOT NULL)");
+        }
+    };
+
     // Singleton pattern - dam bao chi co 1 instance duy nhat
     public static AppDatabase getInstance(Context context) {
         if (INSTANCE == null) {
@@ -90,7 +145,7 @@ public abstract class AppDatabase extends RoomDatabase {
                             context.getApplicationContext(),
                             AppDatabase.class,
                             "group12_reader_db")
-                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                             .fallbackToDestructiveMigration()
                             .build();
                 }

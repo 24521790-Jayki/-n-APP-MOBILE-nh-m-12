@@ -18,6 +18,7 @@ import com.example.group12.databinding.ActivityAdvancedSearchResultsBinding;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -102,7 +103,7 @@ public class AdvancedSearchResultsActivity extends AppCompatActivity {
                                 // Fix NPE: safe initial extraction
                                 String initial = "BK";
                                 if (!title.trim().isEmpty()) {
-                                    initial = title.trim().substring(0, Math.min(2, title.trim().length())).toUpperCase();
+                                    initial = title.trim().substring(0, Math.min(2, title.trim().length())).toUpperCase(Locale.getDefault());
                                 }
 
                                 // TODO: Lay status, rating, language tu API neu co
@@ -136,12 +137,12 @@ public class AdvancedSearchResultsActivity extends AppCompatActivity {
 
     private void filterAdvancedResults(String q, String cat, String st) {
         List<AdvancedSearchItem> matched = new ArrayList<>();
-        String lowerQuery = q.toLowerCase();
+        String lowerQuery = q.toLowerCase(Locale.getDefault());
 
         for (AdvancedSearchItem item : allItems) {
             boolean matchesQuery = lowerQuery.isEmpty()
-                    || item.getTitle().toLowerCase().contains(lowerQuery)
-                    || item.getAuthor().toLowerCase().contains(lowerQuery);
+                    || item.getTitle().toLowerCase(Locale.getDefault()).contains(lowerQuery)
+                    || item.getAuthor().toLowerCase(Locale.getDefault()).contains(lowerQuery);
 
             boolean matchesCategory = cat.equals("Tất cả thể loại") || cat.isEmpty()
                     || item.getCategory().equalsIgnoreCase(cat);

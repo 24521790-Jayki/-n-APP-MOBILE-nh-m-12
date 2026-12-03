@@ -56,7 +56,7 @@ public class TtsEngineHelper {
     // Kiem tra thiet bi co ho tro tieng Viet khong
     public static boolean isVietnameseSupported(TextToSpeech tts) {
         if (tts == null) return false;
-        Locale vietnamese = new Locale("vi", "VN");
+        Locale vietnamese = Locale.forLanguageTag("vi-VN");
         int result = tts.isLanguageAvailable(vietnamese);
         return result >= TextToSpeech.LANG_AVAILABLE;
     }
@@ -65,12 +65,12 @@ public class TtsEngineHelper {
     public static boolean setVietnameseLanguage(TextToSpeech tts) {
         if (tts == null) return false;
 
-        Locale vietnamese = new Locale("vi", "VN");
+        Locale vietnamese = Locale.forLanguageTag("vi-VN");
         int result = tts.setLanguage(vietnamese);
 
         if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
             Log.w(TAG, "Thiet bi khong ho tro vi-VN, thu voi Locale('vi')");
-            result = tts.setLanguage(new Locale("vi"));
+            result = tts.setLanguage(Locale.forLanguageTag("vi"));
 
             if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
                 Log.w(TAG, "Thiet bi khong ho tro tieng Viet, chuyen sang ngon ngu mac dinh thiet bi");

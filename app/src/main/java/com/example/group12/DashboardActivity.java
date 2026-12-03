@@ -3,6 +3,7 @@ package com.example.group12;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
@@ -61,7 +62,7 @@ public class DashboardActivity extends AppCompatActivity {
         binding.imgAvatar.setOnClickListener(v -> {
             Intent intent = new Intent(DashboardActivity.this, ProfileActivity.class);
             startActivity(intent);
-            overridePendingTransition(0, 0);
+            disableTransitionAnimation();
             finish();
         });
 
@@ -133,16 +134,29 @@ public class DashboardActivity extends AppCompatActivity {
         binding.navLibrary.setOnClickListener(v -> {
             Intent intent = new Intent(DashboardActivity.this, LibraryActivity.class);
             startActivity(intent);
-            overridePendingTransition(0, 0);
+            disableTransitionAnimation();
             finish();
         });
 
         binding.navProfile.setOnClickListener(v -> {
             Intent intent = new Intent(DashboardActivity.this, ProfileActivity.class);
             startActivity(intent);
-            overridePendingTransition(0, 0);
+            disableTransitionAnimation();
             finish();
         });
+    }
+
+    private void disableTransitionAnimation() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0);
+        } else {
+            disableLegacyTransition();
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void disableLegacyTransition() {
+        overridePendingTransition(0, 0);
     }
 
     private void loadTodayReadingTime() {

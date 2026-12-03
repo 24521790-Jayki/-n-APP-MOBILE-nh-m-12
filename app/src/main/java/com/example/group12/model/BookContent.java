@@ -10,6 +10,7 @@ public class BookContent implements Serializable {
     private int bookId;
     private String title;
     private String author;
+    private String coverImagePath;
     private List<Chapter> chapters;
 
     public BookContent() {
@@ -31,6 +32,9 @@ public class BookContent implements Serializable {
 
     public String getAuthor() { return author; }
     public void setAuthor(String author) { this.author = author; }
+
+    public String getCoverImagePath() { return coverImagePath; }
+    public void setCoverImagePath(String coverImagePath) { this.coverImagePath = coverImagePath; }
 
     public List<Chapter> getChapters() { return chapters; }
     public void setChapters(List<Chapter> chapters) { this.chapters = chapters; }

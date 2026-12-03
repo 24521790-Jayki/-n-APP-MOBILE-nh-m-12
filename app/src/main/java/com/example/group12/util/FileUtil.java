@@ -32,12 +32,16 @@ public class FileUtil {
                     }
                 }
 
-                if (displayName == null) {
+                if (displayName == null || displayName.trim().isEmpty()) {
                     displayName = "imported_book.epub";
+                }
+                String safeName = new File(displayName).getName().replaceAll("[^a-zA-Z0-9._-]", "_");
+                if (safeName.isEmpty() || ".".equals(safeName) || "..".equals(safeName)) {
+                    safeName = "imported_book.epub";
                 }
 
                 // Copy sang cache dir
-                File cacheFile = new File(context.getCacheDir(), displayName);
+                File cacheFile = new File(context.getCacheDir(), safeName);
                 try (InputStream is = context.getContentResolver().openInputStream(uri);
                      FileOutputStream fos = new FileOutputStream(cacheFile)) {
 

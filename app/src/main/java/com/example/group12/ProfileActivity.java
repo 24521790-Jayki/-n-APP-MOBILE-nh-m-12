@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -102,7 +103,7 @@ public class ProfileActivity extends AppCompatActivity {
         binding.cardSettings.setOnClickListener(v -> {
             BottomSheetDialog sheetDialog = new BottomSheetDialog(ProfileActivity.this);
             View view = LayoutInflater.from(ProfileActivity.this)
-                    .inflate(R.layout.dialog_reading_settings, null);
+                    .inflate(R.layout.dialog_reading_settings, findViewById(android.R.id.content), false);
             sheetDialog.setContentView(view);
             sheetDialog.show();
 
@@ -230,20 +231,33 @@ public class ProfileActivity extends AppCompatActivity {
         binding.navHome.setOnClickListener(v -> {
             Intent intent = new Intent(ProfileActivity.this, DashboardActivity.class);
             startActivity(intent);
-            overridePendingTransition(0, 0);
+            disableTransitionAnimation();
             finish();
         });
 
         binding.navLibrary.setOnClickListener(v -> {
             Intent intent = new Intent(ProfileActivity.this, LibraryActivity.class);
             startActivity(intent);
-            overridePendingTransition(0, 0);
+            disableTransitionAnimation();
             finish();
         });
 
         binding.navProfile.setOnClickListener(v -> {
             // Đang ở Cá nhân
         });
+    }
+
+    private void disableTransitionAnimation() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0);
+        } else {
+            disableLegacyTransition();
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void disableLegacyTransition() {
+        overridePendingTransition(0, 0);
     }
 
     private void displaySessionInfo() {

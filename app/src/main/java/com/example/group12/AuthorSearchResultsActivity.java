@@ -18,6 +18,7 @@ import com.example.group12.databinding.ActivityAuthorSearchResultsBinding;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import retrofit2.Call;
@@ -65,7 +66,7 @@ public class AuthorSearchResultsActivity extends AppCompatActivity {
                             for (Book b : books) {
                                 String author = b.getAuthor() != null && !b.getAuthor().trim().isEmpty() ? b.getAuthor() : "Khuyết danh";
                                 if (seenAuthors.add(author)) {
-                                    String initial = author.trim().isEmpty() ? "TG" : author.trim().substring(0, Math.min(2, author.trim().length())).toUpperCase();
+                                    String initial = author.trim().isEmpty() ? "TG" : author.trim().substring(0, Math.min(2, author.trim().length())).toUpperCase(Locale.getDefault());
                                     authorsBooks.add(new SearchResultItem(b.getBookID(), author + " (Tác giả)", author, "Tác giả", "4.9", "(Đã cập nhật)", initial));
                                 }
                             }

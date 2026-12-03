@@ -15,10 +15,10 @@
       </SelectionState>
       <SelectionState runConfigName="androidTest">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-11-24T09:29:20.765107Z">
+        <DropdownSelection timestamp="2026-12-03T06:55:25.713304800Z">
           <Target type="DEFAULT_BOOT">
             <handle>
-              <DeviceId pluginId="Default" identifier="serial=127.0.0.1:16384;connection=3116124a" />
+              <DeviceId pluginId="Default" identifier="serial=emulator-5554;connection=8cec19a0" />
             </handle>
           </Target>
         </DropdownSelection>

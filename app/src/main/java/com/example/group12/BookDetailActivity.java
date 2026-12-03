@@ -32,6 +32,7 @@ public class BookDetailActivity extends AppCompatActivity {
     private int bookId = -1;
     private String bookTitle = "";
     private String bookAuthor = "";
+    private String bookEpubPath = "";
     private SharedPreferences favPrefs;
 
     @Override
@@ -46,6 +47,7 @@ public class BookDetailActivity extends AppCompatActivity {
         bookId = getIntent().getIntExtra("book_id", getIntent().getIntExtra("bookId", -1));
         bookTitle = getIntent().getStringExtra("book_title");
         bookAuthor = getIntent().getStringExtra("book_author");
+        bookEpubPath = getIntent().getStringExtra("book_epub_path");
         String category = getIntent().getStringExtra("book_category");
         String description = getIntent().getStringExtra("book_description");
 
@@ -64,13 +66,13 @@ public class BookDetailActivity extends AppCompatActivity {
         }
 
         // Tải trạng thái yêu thích đã lưu
-        if (bookId != 0) {
+        if (bookId != -1) {
             isFavorite = favPrefs.getBoolean("fav_" + bookId, false);
             updateFavoriteIcon();
         }
 
-        // Tải danh sách chương
-        if (bookId != 0) {
+        // Tải danh sách chương chi cho sach server (bookId > 0)
+        if (bookId > 0) {
             loadBookChapters(bookId);
             preloadEpubCache(bookId);
         }
@@ -87,7 +89,7 @@ public class BookDetailActivity extends AppCompatActivity {
         // Nút Yêu thích (Tim)
         binding.btnFavorite.setOnClickListener(v -> {
             isFavorite = !isFavorite;
-            if (bookId != 0) {
+            if (bookId != -1) {
                 favPrefs.edit().putBoolean("fav_" + bookId, isFavorite).apply();
             }
             updateFavoriteIcon();
@@ -101,8 +103,11 @@ public class BookDetailActivity extends AppCompatActivity {
         // Nút Đọc sách ngay -> Chuyển sang ReaderActivity
         binding.btnReadNow.setOnClickListener(v -> {
             Intent intent = new Intent(BookDetailActivity.this, ReaderActivity.class);
-            if (bookId != 0) intent.putExtra("bookId", bookId);
+            if (bookId != -1) intent.putExtra("bookId", bookId);
             intent.putExtra("book_title", bookTitle);
+            if (bookEpubPath != null && !bookEpubPath.isEmpty()) {
+                intent.putExtra("book_epub_path", bookEpubPath);
+            }
             startActivity(intent);
         });
 
@@ -114,7 +119,7 @@ public class BookDetailActivity extends AppCompatActivity {
         // Nút Nghe Audio -> Chuyển sang AudioPlayerActivity
         binding.btnListenAudio.setOnClickListener(v -> {
             Intent intent = new Intent(BookDetailActivity.this, AudioPlayerActivity.class);
-            if (bookId != 0) intent.putExtra("bookId", bookId);
+            if (bookId != -1) intent.putExtra("bookId", bookId);
             intent.putExtra("book_title", bookTitle);
             intent.putExtra("book_author", bookAuthor);
             startActivity(intent);
@@ -151,19 +156,23 @@ public class BookDetailActivity extends AppCompatActivity {
 
     private void openReaderAtChapter(int chapterNumber, String chapterTitle) {
         Intent intent = new Intent(BookDetailActivity.this, ReaderActivity.class);
-        if (bookId != 0) intent.putExtra("bookId", bookId);
+        if (bookId != -1) intent.putExtra("bookId", bookId);
         intent.putExtra("book_title", bookTitle);
+        if (bookEpubPath != null && !bookEpubPath.isEmpty()) {
+            intent.putExtra("book_epub_path", bookEpubPath);
+        }
         intent.putExtra("chapter_number", chapterNumber);
         intent.putExtra("chapter_title", chapterTitle);
         startActivity(intent);
     }
 
     private void preloadEpubCache(int bookId) {
+        if (bookId <= 0) return;
         new Thread(() -> {
             try {
                 BookRepository repo = BookRepository.getInstance(this);
                 if (!repo.isEpubDownloaded(bookId)) {
-                    repo.downloadEpub(bookId, new BookRepository.DownloadCallback() {
+                    repo.downloadEpub(bookId, bookEpubPath, new BookRepository.DownloadCallback() {
                         @Override
                         public void onSuccess(File file) {}
 

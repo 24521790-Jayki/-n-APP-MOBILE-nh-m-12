@@ -17,6 +17,7 @@ import com.example.group12.databinding.ActivityEbookSearchResultsBinding;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -40,6 +41,7 @@ public class EbookSearchResultsActivity extends AppCompatActivity {
 
         adapter.setOnItemClickListener(item -> {
             Intent intent = new Intent(EbookSearchResultsActivity.this, BookDetailActivity.class);
+            intent.putExtra("book_id", item.getBookId());
             intent.putExtra("book_title", item.getTitle());
             intent.putExtra("book_author", item.getAuthor());
             startActivity(intent);
@@ -62,7 +64,7 @@ public class EbookSearchResultsActivity extends AppCompatActivity {
                             for (Book b : books) {
                                 String title = b.getTitle() != null ? b.getTitle() : "Không tiêu đề";
                                 String author = b.getAuthor() != null && !b.getAuthor().trim().isEmpty() ? b.getAuthor() : "Khuyết danh";
-                                String initial = title.trim().isEmpty() ? "EB" : title.trim().substring(0, Math.min(2, title.trim().length())).toUpperCase();
+                                String initial = title.trim().isEmpty() ? "EB" : title.trim().substring(0, Math.min(2, title.trim().length())).toUpperCase(Locale.getDefault());
                                 ebooks.add(new SearchResultItem(b.getBookID(), title, author, "E-Book", "4.8", "(Đã cập nhật)", initial));
                             }
                         }

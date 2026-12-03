@@ -9,6 +9,8 @@ import android.provider.OpenableColumns;
 import android.widget.ArrayAdapter;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AlertDialog;
 
@@ -47,6 +49,7 @@ public class UploadBookActivity extends AppCompatActivity {
     private int bookId = -1;
     private int selectedCategoryId = -1;
     private File selectedEpubFile = null;
+    private ActivityResultLauncher<Intent> epubPickerLauncher;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -54,6 +57,22 @@ public class UploadBookActivity extends AppCompatActivity {
 
         binding = ActivityUploadBookBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+
+        epubPickerLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                result -> {
+                    if (result.getResultCode() == RESULT_OK && result.getData() != null && result.getData().getData() != null) {
+                        Uri uri = result.getData().getData();
+                        String name = getFileName(uri);
+                        selectedEpubFile = uri.getPath() != null ? new File(uri.getPath()) : null;
+                        if (name != null && binding.etBookTitle.getText().toString().trim().isEmpty()) {
+                            int dot = name.lastIndexOf('.');
+                            binding.etBookTitle.setText(dot > 0 ? name.substring(0, dot) : name);
+                        }
+                        extractAndFillSeriesInfo();
+                    }
+                }
+        );
 
         sessionManager = new SessionManager(this);
         bookRepository = BookRepository.getInstance(this);
@@ -136,29 +155,12 @@ public class UploadBookActivity extends AppCompatActivity {
         // Ten series detect duoc se dung khi luu metadata sach
     }
 
-    private static final int REQUEST_SELECT_EPUB = 1001;
-
     // Mo trinh chon file EPUB tu may
     private void selectEpubFile() {
         Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
         intent.setType("*/*");
         intent.addCategory(Intent.CATEGORY_OPENABLE);
-        startActivityForResult(Intent.createChooser(intent, "Chọn file EPUB"), REQUEST_SELECT_EPUB);
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQUEST_SELECT_EPUB && resultCode == RESULT_OK && data != null && data.getData() != null) {
-            Uri uri = data.getData();
-            String name = getFileName(uri);
-            selectedEpubFile = new File(uri.getPath());
-            if (name != null && binding.etBookTitle.getText().toString().trim().isEmpty()) {
-                int dot = name.lastIndexOf('.');
-                binding.etBookTitle.setText(dot > 0 ? name.substring(0, dot) : name);
-            }
-            extractAndFillSeriesInfo();
-        }
+        epubPickerLauncher.launch(Intent.createChooser(intent, "Chọn file EPUB"));
     }
 
     private String getFileName(Uri uri) {

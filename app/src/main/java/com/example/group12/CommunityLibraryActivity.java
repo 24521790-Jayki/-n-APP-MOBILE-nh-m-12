@@ -17,6 +17,7 @@ import com.example.group12.databinding.ActivityCommunityLibraryBinding;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -47,6 +48,9 @@ public class CommunityLibraryActivity extends AppCompatActivity {
 
         adapter.setOnItemClickListener(item -> {
             Intent intent = new Intent(CommunityLibraryActivity.this, BookDetailActivity.class);
+            if (item.getBookId() > 0) {
+                intent.putExtra("book_id", item.getBookId());
+            }
             intent.putExtra("book_title", item.getTitle());
             intent.putExtra("book_author", item.getAuthor());
             startActivity(intent);
@@ -69,8 +73,8 @@ public class CommunityLibraryActivity extends AppCompatActivity {
                             for (Book b : books) {
                                 String title = b.getTitle() != null ? b.getTitle() : "Không tiêu đề";
                                 String author = b.getAuthor() != null && !b.getAuthor().trim().isEmpty() ? b.getAuthor() : "Khuyết danh";
-                                String initial = title.trim().isEmpty() ? "CC" : title.trim().substring(0, Math.min(2, title.trim().length())).toUpperCase();
-                                communityBooks.add(new CommunityBookItem(title, author, "Cộng đồng", initial));
+                                String initial = title.trim().isEmpty() ? "CC" : title.trim().substring(0, Math.min(2, title.trim().length())).toUpperCase(Locale.getDefault());
+                                communityBooks.add(new CommunityBookItem(b.getBookID(), title, author, "Cộng đồng", initial));
                             }
                         }
                     }

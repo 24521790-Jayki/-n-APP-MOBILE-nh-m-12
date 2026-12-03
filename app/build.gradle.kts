@@ -31,6 +31,14 @@ android {
     }
 }
 
+tasks.withType<JavaCompile>().configureEach {
+    options.compilerArgs.addAll(listOf("-Xlint:deprecation", "-Xlint:unchecked"))
+}
+
+tasks.withType<Test>().configureEach {
+    systemProperty("epub.test.dir", System.getProperty("epub.test.dir") ?: "")
+}
+
 dependencies {
     // Hilt
     implementation(libs.hilt.android)
@@ -49,6 +57,14 @@ dependencies {
     implementation(libs.jsoup)
     // Compression utilities for unzip
     implementation(libs.commons.compress)
+    // Charset detection for non-UTF-8 EPUB XHTML/NCX resources
+    implementation(libs.juniversalchardet)
+    // Async disk/network image loading & downsampling
+    implementation(libs.glide)
+    // Pure-Java Markdown parser for AI chat & notes
+    implementation(libs.commonmark)
+    // Horizontal pagination view
+    implementation(libs.viewpager2)
     // On-device AI (Gemini Nano) via ML Kit GenAI Prompt API
     implementation(libs.mlkit.genai)
     implementation(libs.activity.ktx)

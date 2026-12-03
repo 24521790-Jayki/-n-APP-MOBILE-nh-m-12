@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import retrofit2.Call;
@@ -154,7 +155,7 @@ public class SearchResultsActivity extends AppCompatActivity {
 
                                 String initial = "BK";
                                 if (!title.trim().isEmpty()) {
-                                    initial = title.trim().substring(0, Math.min(2, title.trim().length())).toUpperCase();
+                                    initial = title.trim().substring(0, Math.min(2, title.trim().length())).toUpperCase(Locale.getDefault());
                                 }
 
                                 allBooks.add(new SearchResultItem(
@@ -174,7 +175,7 @@ public class SearchResultsActivity extends AppCompatActivity {
                                 String authorName = entry.getKey();
                                 String initial = "TG";
                                 if (authorName != null && !authorName.trim().isEmpty()) {
-                                    initial = authorName.trim().substring(0, Math.min(2, authorName.trim().length())).toUpperCase();
+                                    initial = authorName.trim().substring(0, Math.min(2, authorName.trim().length())).toUpperCase(Locale.getDefault());
                                 }
                                 allAuthors.add(new AuthorSearchItem(
                                         authorName,
@@ -245,13 +246,13 @@ public class SearchResultsActivity extends AppCompatActivity {
 
     private void applyFilterAndSearch(String query, String filterType) {
         updateChipStyles(filterType);
-        String lowerQuery = query != null ? query.toLowerCase() : "";
+        String lowerQuery = query != null ? query.toLowerCase(Locale.getDefault()) : "";
 
         if (filterType.equals("author")) {
             binding.rvSearchResults.setAdapter(authorAdapter);
             List<AuthorSearchItem> filteredAuthors = new ArrayList<>();
             for (AuthorSearchItem author : allAuthors) {
-                if (lowerQuery.isEmpty() || author.getAuthorName().toLowerCase().contains(lowerQuery)) {
+                if (lowerQuery.isEmpty() || author.getAuthorName().toLowerCase(Locale.getDefault()).contains(lowerQuery)) {
                     filteredAuthors.add(author);
                 }
             }
@@ -273,15 +274,15 @@ public class SearchResultsActivity extends AppCompatActivity {
             List<SearchResultItem> filteredBooks = new ArrayList<>();
             for (SearchResultItem book : allBooks) {
                 boolean matchesQuery = lowerQuery.isEmpty()
-                        || book.getTitle().toLowerCase().contains(lowerQuery)
-                        || book.getAuthor().toLowerCase().contains(lowerQuery)
-                        || book.getTag().toLowerCase().contains(lowerQuery);
+                        || book.getTitle().toLowerCase(Locale.getDefault()).contains(lowerQuery)
+                        || book.getAuthor().toLowerCase(Locale.getDefault()).contains(lowerQuery)
+                        || book.getTag().toLowerCase(Locale.getDefault()).contains(lowerQuery);
 
                 boolean matchesType = true;
                 if (filterType.equals("audio")) {
-                    matchesType = book.getTag().toLowerCase().contains("audio") || book.getTag().toLowerCase().contains("sách nói");
+                    matchesType = book.getTag().toLowerCase(Locale.getDefault()).contains("audio") || book.getTag().toLowerCase(Locale.getDefault()).contains("sách nói");
                 } else if (filterType.equals("ebook")) {
-                    matchesType = !book.getTag().toLowerCase().contains("audio") && !book.getTag().toLowerCase().contains("sách nói");
+                    matchesType = !book.getTag().toLowerCase(Locale.getDefault()).contains("audio") && !book.getTag().toLowerCase(Locale.getDefault()).contains("sách nói");
                 }
 
                 if (matchesQuery && matchesType) {

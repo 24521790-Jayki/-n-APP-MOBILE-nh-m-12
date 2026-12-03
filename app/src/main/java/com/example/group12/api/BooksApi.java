@@ -48,7 +48,7 @@ public interface BooksApi {
     // Lay tien do doc tu server
     @GET("users/me/progress/{bookId}")
     Call<ProgressResponse> getReadingProgress(
-            @Path("id") int bookId
+            @Path("bookId") int bookId
     );
 
     // Cap nhat tien do doc len server (Last-Write-Wins)

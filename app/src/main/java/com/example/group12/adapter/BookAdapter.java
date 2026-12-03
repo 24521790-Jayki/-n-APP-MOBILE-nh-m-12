@@ -200,7 +200,7 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
             }
         }
 
-        Collator collator = Collator.getInstance(new Locale("vi", "VN"));
+        Collator collator = Collator.getInstance(Locale.forLanguageTag("vi-VN"));
         collator.setStrength(Collator.PRIMARY);
 
         switch (currentSortType) {
@@ -332,9 +332,7 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
                         : book.getCategoryName()
         );
 
-        if (holder.txtBookCoverTitle != null) {
-            holder.txtBookCoverTitle.setText(book.getTitle());
-        }
+        bindBookCover(holder, book);
 
         if (holder.txtBookStatus != null) {
             holder.txtBookStatus.setText("Có sẵn");
@@ -378,9 +376,7 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
         holder.txtBookCategory.setText(
                 book != null && book.getCategoryName() != null && !book.getCategoryName().trim().isEmpty()
                         ? book.getCategoryName() : "Chưa phân loại");
-        if (holder.txtBookCoverTitle != null) {
-            holder.txtBookCoverTitle.setText(book != null ? book.getTitle() : "");
-        }
+        bindBookCover(holder, book);
         if (holder.txtBookStatus != null) {
             holder.txtBookStatus.setText(g.isSeries ? (g.volumes.size() + " tập") : "Có sẵn");
             holder.txtBookStatus.setVisibility(View.VISIBLE);
@@ -415,6 +411,44 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
                 listener.onBookClick(book);
             }
         });
+    }
+
+    private void bindBookCover(BookViewHolder holder, Book book) {
+        String title = book != null && book.getTitle() != null ? book.getTitle() : "";
+        String coverPath = book != null ? book.getCoverImagePath() : null;
+        boolean hasCover = false;
+
+        if (holder.imgBookCover != null && coverPath != null && !coverPath.trim().isEmpty()) {
+            if (coverPath.startsWith("http://") || coverPath.startsWith("https://")) {
+                hasCover = true;
+                holder.imgBookCover.setVisibility(View.VISIBLE);
+                com.bumptech.glide.Glide.with(holder.imgBookCover)
+                        .load(coverPath)
+                        .centerCrop()
+                        .into(holder.imgBookCover);
+            } else {
+                java.io.File coverFile = new java.io.File(coverPath);
+                if (coverFile.exists() && coverFile.length() > 0) {
+                    hasCover = true;
+                    holder.imgBookCover.setVisibility(View.VISIBLE);
+                    com.bumptech.glide.Glide.with(holder.imgBookCover)
+                            .load(coverFile)
+                            .centerCrop()
+                            .into(holder.imgBookCover);
+                }
+            }
+        }
+
+        if (!hasCover && holder.imgBookCover != null) {
+            com.bumptech.glide.Glide.with(holder.imgBookCover).clear(holder.imgBookCover);
+            holder.imgBookCover.setImageDrawable(null);
+            holder.imgBookCover.setVisibility(View.GONE);
+        }
+
+        if (holder.txtBookCoverTitle != null) {
+            holder.txtBookCoverTitle.setText(title);
+            holder.txtBookCoverTitle.setVisibility(hasCover ? View.GONE : View.VISIBLE);
+        }
     }
 
     private void bindReadingProgress(BookViewHolder holder, int bookId) {
@@ -458,6 +492,7 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
 
     static class BookViewHolder extends RecyclerView.ViewHolder {
 
+        android.widget.ImageView imgBookCover;
         TextView txtBookTitle;
         TextView txtBookAuthor;
         TextView txtBookCategory;
@@ -471,6 +506,7 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
         public BookViewHolder(@NonNull View itemView) {
             super(itemView);
 
+            imgBookCover = itemView.findViewById(R.id.imgBookCover);
             txtBookTitle = itemView.findViewById(R.id.txtBookTitle);
             txtBookAuthor = itemView.findViewById(R.id.txtBookAuthor);
             txtBookCategory = itemView.findViewById(R.id.txtBookCategory);

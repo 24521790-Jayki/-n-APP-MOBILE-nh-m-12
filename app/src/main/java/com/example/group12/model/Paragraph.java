@@ -9,13 +9,15 @@ public class Paragraph implements Serializable {
     private String paragraphId; // VD: "chap_1_para_3"
     private int paragraphIndex;
     private String fullText;
-    private String paragraphType = "body"; // "heading", "center", "body", "blockquote", "image"
+    private String paragraphType = "body"; // "heading", "center", "body", "blockquote", "image", "divider"
     private List<Sentence> sentences;
-    private String imageUrl; // For image paragraphs (base64 or file path)
+    private List<InlineSpan> inlineSpans;
+    private String imageUrl; // For image paragraphs (disk file path, HTTP URL, or legacy base64)
     private String imageAltText; // Alt text for accessibility
 
     public Paragraph() {
         this.sentences = new ArrayList<>();
+        this.inlineSpans = new ArrayList<>();
     }
 
     public Paragraph(String paragraphId, int paragraphIndex, String fullText, List<Sentence> sentences) {
@@ -23,6 +25,7 @@ public class Paragraph implements Serializable {
         this.paragraphIndex = paragraphIndex;
         this.fullText = fullText;
         this.sentences = sentences != null ? sentences : new ArrayList<>();
+        this.inlineSpans = new ArrayList<>();
     }
 
     public Paragraph(String paragraphId, int paragraphIndex, String fullText, String paragraphType, List<Sentence> sentences) {
@@ -31,6 +34,17 @@ public class Paragraph implements Serializable {
         this.fullText = fullText;
         this.paragraphType = paragraphType != null ? paragraphType : "body";
         this.sentences = sentences != null ? sentences : new ArrayList<>();
+        this.inlineSpans = new ArrayList<>();
+    }
+
+    public Paragraph(String paragraphId, int paragraphIndex, String fullText, String paragraphType,
+                     List<Sentence> sentences, List<InlineSpan> inlineSpans) {
+        this.paragraphId = paragraphId;
+        this.paragraphIndex = paragraphIndex;
+        this.fullText = fullText;
+        this.paragraphType = paragraphType != null ? paragraphType : "body";
+        this.sentences = sentences != null ? sentences : new ArrayList<>();
+        this.inlineSpans = inlineSpans != null ? inlineSpans : new ArrayList<>();
     }
 
     // Constructor for image paragraphs
@@ -40,6 +54,7 @@ public class Paragraph implements Serializable {
         this.fullText = "";
         this.paragraphType = "image";
         this.sentences = new ArrayList<>();
+        this.inlineSpans = new ArrayList<>();
         this.imageUrl = imageUrl;
         this.imageAltText = imageAltText;
     }
@@ -58,6 +73,13 @@ public class Paragraph implements Serializable {
 
     public List<Sentence> getSentences() { return sentences; }
     public void setSentences(List<Sentence> sentences) { this.sentences = sentences; }
+
+    public List<InlineSpan> getInlineSpans() {
+        return inlineSpans != null ? inlineSpans : new ArrayList<>();
+    }
+    public void setInlineSpans(List<InlineSpan> inlineSpans) {
+        this.inlineSpans = inlineSpans != null ? inlineSpans : new ArrayList<>();
+    }
 
     public String getImageUrl() { return imageUrl; }
     public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }

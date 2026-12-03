@@ -37,6 +37,7 @@ import org.jsoup.select.Elements;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -299,7 +300,7 @@ public class AudioPlayerActivity extends AppCompatActivity
             sb.append(((org.jsoup.nodes.TextNode) node).getWholeText());
         } else if (node instanceof Element) {
             Element element = (Element) node;
-            String tagName = element.tagName().toLowerCase();
+            String tagName = element.tagName().toLowerCase(Locale.ROOT);
 
             if (tagName.equals("br")) {
                 sb.append("\n");
@@ -583,7 +584,8 @@ public class AudioPlayerActivity extends AppCompatActivity
 
     private void showChapterDialog() {
         BottomSheetDialog sheetDialog = new BottomSheetDialog(AudioPlayerActivity.this);
-        View view = LayoutInflater.from(AudioPlayerActivity.this).inflate(R.layout.dialog_chapters, null);
+        View view = LayoutInflater.from(AudioPlayerActivity.this).inflate(
+                R.layout.dialog_chapters, findViewById(android.R.id.content), false);
         sheetDialog.setContentView(view);
         sheetDialog.show();
 

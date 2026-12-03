@@ -1,6 +1,8 @@
 package com.example.group12.service;
 
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
@@ -18,6 +20,7 @@ import com.example.group12.model.Chapter;
 import com.example.group12.model.Paragraph;
 import com.example.group12.model.Sentence;
 import com.example.group12.util.TtsEngineHelper;
+import com.example.group12.util.TtsPronunciationStore;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,7 +29,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 
 // Media3 Service boc Android TextToSpeech
-// Quan ly phat giong noi chay nen voi Da luong (Multi-threading), dieu khien tu man hinh khoa/thong bao
+// Quan ly phat giong noi chay nen, MediaSession lock-screen/headset controls, Sleep Timer va Pronunciation rules
 public class TtsMediaSessionService extends MediaSessionService
         implements TextToSpeech.OnInitListener {
 
@@ -35,13 +38,13 @@ public class TtsMediaSessionService extends MediaSessionService
     private static TtsMediaSessionService instance;
 
     private MediaSession mediaSession;
+    private TtsMediaPlayer ttsMediaPlayer;
     private TextToSpeech tts;
     private volatile boolean ttsReady = false;
 
-    // Running background operations for TTS in a single-thread executor
     private final ExecutorService ttsExecutor = Executors.newSingleThreadExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
-    // Du lieu sach dang doc
     private BookContent currentBook;
     private int currentChapterIdx = 0;
     private int currentParaIdx = 0;
@@ -49,11 +52,13 @@ public class TtsMediaSessionService extends MediaSessionService
     private float currentSpeed = 1.0f;
     private volatile boolean isPlaying = false;
 
-    // LiveData de thong bao UI vi tri hien tai dang doc
+    // Sleep timer state
+    private Runnable sleepTimerRunnable;
+    private static final MutableLiveData<Long> sleepTimerEndMs = new MutableLiveData<>(0L);
+
     private static final MutableLiveData<TtsPosition> currentPosition = new MutableLiveData<>();
     private static final MutableLiveData<Boolean> playingState = new MutableLiveData<>(false);
 
-    // Lop luu tru vi tri hien tai cua TTS
     public static class TtsPosition {
         public final int chapterIndex;
         public final int paragraphIndex;
@@ -73,7 +78,6 @@ public class TtsMediaSessionService extends MediaSessionService
         return instance;
     }
 
-    // Cac phuong thuc static de UI lay du lieu
     public static LiveData<TtsPosition> getCurrentPositionLive() {
         return currentPosition;
     }
@@ -82,17 +86,49 @@ public class TtsMediaSessionService extends MediaSessionService
         return playingState;
     }
 
+    public static LiveData<Long> getSleepTimerEndMsLive() {
+        return sleepTimerEndMs;
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();
         instance = this;
-        mediaSession = new MediaSession.Builder(this, new TtsMediaPlayer())
+        ttsMediaPlayer = new TtsMediaPlayer(new TtsMediaPlayer.ControlCallback() {
+            @Override
+            public void onPlayRequested() {
+                startReading();
+            }
+
+            @Override
+            public void onPauseRequested() {
+                pauseReading();
+            }
+
+            @Override
+            public void onSkipNextRequested() {
+                skipParagraph(1);
+            }
+
+            @Override
+            public void onSkipPreviousRequested() {
+                skipParagraph(-1);
+            }
+        });
+        mediaSession = new MediaSession.Builder(this, ttsMediaPlayer)
                 .setId("TtsMediaSession")
                 .build();
         initTtsEngine();
     }
 
-    // Chay task tren ttsExecutor an toan: tranh crash RejectedExecutionException khi service dang bi huy
+    private void syncMediaPlayerState(boolean playing) {
+        mainHandler.post(() -> {
+            if (ttsMediaPlayer != null) {
+                ttsMediaPlayer.updatePlayingState(playing);
+            }
+        });
+    }
+
     private void runOnTtsExecutor(Runnable r) {
         try {
             if (!ttsExecutor.isShutdown()) {
@@ -120,46 +156,51 @@ public class TtsMediaSessionService extends MediaSessionService
     private void setupTtsInternal() {
         if (tts == null) return;
 
-        // Dat ngon ngu tieng Viet voi fallback an toan
         TtsEngineHelper.setVietnameseLanguage(tts);
         tts.setSpeechRate(currentSpeed);
 
-        // Lang nghe tien trinh doc
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
             @Override
             public void onStart(String utteranceId) {
-                Log.d(TAG, "Bat dau doc: " + utteranceId);
                 isPlaying = true;
                 playingState.postValue(true);
+                syncMediaPlayerState(true);
                 parseAndUpdatePosition(utteranceId);
             }
 
             @Override
             public void onDone(String utteranceId) {
-                Log.d(TAG, "Doc xong: " + utteranceId);
                 if (isPlaying) {
                     runOnTtsExecutor(() -> moveToNextSentenceInternal());
                 }
             }
 
+            @Deprecated
             @Override
             public void onError(String utteranceId) {
+                handleTtsError(utteranceId);
+            }
+
+            @Override
+            public void onError(String utteranceId, int errorCode) {
+                handleTtsError(utteranceId);
+            }
+
+            private void handleTtsError(String utteranceId) {
                 Log.e(TAG, "Loi khi doc: " + utteranceId);
                 isPlaying = false;
                 playingState.postValue(false);
+                syncMediaPlayerState(false);
             }
         });
 
         ttsReady = true;
-        Log.d(TAG, "TTS Engine da san sang va thiet lap hoan tat");
 
-        // Neu da co lenh phat va book content -> Bat dau doc ngay tu vi tri hien tai
         if (isPlaying && currentBook != null) {
             speakCurrentSentenceInternal();
         }
     }
 
-    // Dat sach can doc (Chi reset chi so neu la sach MOI)
     public void setBookContent(BookContent book) {
         if (book == null) return;
         if (this.currentBook == null || this.currentBook.getBookId() != book.getBookId()) {
@@ -172,31 +213,25 @@ public class TtsMediaSessionService extends MediaSessionService
         }
     }
 
-    // Bat dau doc tu vi tri hien tai
     public void startReading() {
         isPlaying = true;
         playingState.postValue(true);
+        syncMediaPlayerState(true);
 
         runOnTtsExecutor(() -> {
             if (tts == null || !ttsReady) {
-                Log.w(TAG, "TTSEngine chua san sang, dang khoi tao lai...");
                 initTtsEngine();
                 return;
             }
-
-            if (currentBook == null) {
-                Log.w(TAG, "Chua co du lieu bookContent de doc");
-                return;
-            }
-
+            if (currentBook == null) return;
             speakCurrentSentenceInternal();
         });
     }
 
-    // Tam dung
     public void pauseReading() {
         isPlaying = false;
         playingState.postValue(false);
+        syncMediaPlayerState(false);
         runOnTtsExecutor(() -> {
             if (tts != null) {
                 tts.stop();
@@ -204,12 +239,20 @@ public class TtsMediaSessionService extends MediaSessionService
         });
     }
 
-    // Tiep tuc doc
     public void resumeReading() {
         startReading();
     }
 
-    // Nhay den vi tri cu the
+    public void skipParagraph(int delta) {
+        if (currentBook == null || currentBook.getChapters() == null || currentChapterIdx >= currentBook.getChapters().size()) {
+            return;
+        }
+        List<Paragraph> paras = currentBook.getChapters().get(currentChapterIdx).getParagraphs();
+        if (paras == null || paras.isEmpty()) return;
+        int nextPara = Math.max(0, Math.min(paras.size() - 1, currentParaIdx + delta));
+        seekTo(currentChapterIdx, nextPara, 0);
+    }
+
     public void seekTo(int chapterIdx, int paraIdx, int sentIdx) {
         this.currentChapterIdx = chapterIdx;
         this.currentParaIdx = paraIdx;
@@ -225,7 +268,6 @@ public class TtsMediaSessionService extends MediaSessionService
         });
     }
 
-    // Dat toc do doc (Multi-thread safe)
     public void setSpeed(float speed) {
         this.currentSpeed = speed;
         runOnTtsExecutor(() -> {
@@ -239,13 +281,11 @@ public class TtsMediaSessionService extends MediaSessionService
         });
     }
 
-    // Dat giong doc (Fix loi reset tien trinh doc)
     public void setVoice(Voice voice) {
         if (voice == null) return;
         runOnTtsExecutor(() -> {
             if (tts != null && ttsReady) {
-                int res = tts.setVoice(voice);
-                Log.d(TAG, "Cap nhat giong doc TTS: " + voice.getName() + " (code " + res + ")");
+                tts.setVoice(voice);
                 if (isPlaying) {
                     tts.stop();
                     speakCurrentSentenceInternal();
@@ -254,7 +294,6 @@ public class TtsMediaSessionService extends MediaSessionService
         });
     }
 
-    // Thay doi Engine TTS
     public void setEngine(String enginePackage) {
         if (enginePackage == null || enginePackage.isEmpty()) return;
 
@@ -290,12 +329,38 @@ public class TtsMediaSessionService extends MediaSessionService
         });
     }
 
-    // Lay instance TextToSpeech
+    // === Sleep Timer ===
+
+    public void setSleepTimerMinutes(int minutes) {
+        cancelSleepTimer();
+        if (minutes <= 0) return;
+        long delayMs = minutes * 60_000L;
+        long endTime = System.currentTimeMillis() + delayMs;
+        sleepTimerEndMs.postValue(endTime);
+        sleepTimerRunnable = () -> {
+            pauseReading();
+            sleepTimerEndMs.postValue(0L);
+        };
+        mainHandler.postDelayed(sleepTimerRunnable, delayMs);
+    }
+
+    public void cancelSleepTimer() {
+        if (sleepTimerRunnable != null) {
+            mainHandler.removeCallbacks(sleepTimerRunnable);
+            sleepTimerRunnable = null;
+        }
+        sleepTimerEndMs.postValue(0L);
+    }
+
     public TextToSpeech getTtsInstance() {
         return tts;
     }
 
-    // Doc cau hien tai (Chay tren ttsExecutor thread)
+    private String prepareTextForSpeech(String rawText) {
+        List<TtsPronunciationStore.Rule> rules = TtsPronunciationStore.loadRules(this);
+        return TtsPronunciationStore.applyRules(rawText, rules);
+    }
+
     private void speakCurrentSentenceInternal() {
         if (currentBook == null || tts == null || !ttsReady) return;
 
@@ -303,6 +368,7 @@ public class TtsMediaSessionService extends MediaSessionService
         if (chapters == null || chapters.isEmpty() || currentChapterIdx >= chapters.size()) {
             isPlaying = false;
             playingState.postValue(false);
+            syncMediaPlayerState(false);
             return;
         }
 
@@ -317,15 +383,21 @@ public class TtsMediaSessionService extends MediaSessionService
         }
 
         Paragraph para = paragraphs.get(currentParaIdx);
-        List<Sentence> sentences = para != null ? para.getSentences() : null;
+        // Skip non-text blocks (images, scene dividers) automatically
+        if (para == null || "image".equals(para.getParagraphType()) || "divider".equals(para.getParagraphType())
+                || para.getFullText() == null || para.getFullText().trim().isEmpty()) {
+            currentParaIdx++;
+            currentSentIdx = 0;
+            speakCurrentSentenceInternal();
+            return;
+        }
 
+        List<Sentence> sentences = para.getSentences();
         if (sentences == null || sentences.isEmpty()) {
             sentences = new ArrayList<>();
-            String fullText = (para != null && para.getFullText() != null) ? para.getFullText() : "";
+            String fullText = para.getFullText();
             sentences.add(new Sentence(0, fullText, 0, fullText.length()));
-            if (para != null) {
-                para.setSentences(sentences);
-            }
+            para.setSentences(sentences);
         }
 
         if (currentSentIdx >= sentences.size()) {
@@ -341,28 +413,24 @@ public class TtsMediaSessionService extends MediaSessionService
                 + "_sent_" + currentSentIdx;
 
         tts.setSpeechRate(currentSpeed);
-
         Bundle params = new Bundle();
         params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, utteranceId);
 
-        // Phat cau hien tai voi QUEUE_FLUSH
-        int result = tts.speak(sentence.getText(), TextToSpeech.QUEUE_FLUSH, params, utteranceId);
+        String spoken = prepareTextForSpeech(sentence.getText());
+        int result = tts.speak(spoken, TextToSpeech.QUEUE_FLUSH, params, utteranceId);
         if (result == TextToSpeech.ERROR) {
-            Log.e(TAG, "Loi tts.speak voi cau: " + sentence.getText());
+            Log.e(TAG, "Loi tts.speak voi cau: " + spoken);
         } else {
-            // Pre-queue cau ke tiếp neu co
             preQueueNextSentence(sentences);
         }
     }
 
-    // Hang doi truoc (Pre-queue) cau ke tiep de phat mượt va khong bi khuc khac
     private void preQueueNextSentence(List<Sentence> currentSentences) {
         if (tts == null || !ttsReady) return;
 
         int nextSent = currentSentIdx + 1;
         int nextPara = currentParaIdx;
         int nextChap = currentChapterIdx;
-
         List<Sentence> targetSentences = currentSentences;
 
         if (nextSent >= targetSentences.size()) {
@@ -376,7 +444,7 @@ public class TtsMediaSessionService extends MediaSessionService
                 } else {
                     nextChap++;
                     nextPara = 0;
-                    if (chapters != null && nextChap < chapters.size()) {
+                    if (nextChap < chapters.size()) {
                         List<Paragraph> nextChapParas = chapters.get(nextChap).getParagraphs();
                         if (nextChapParas != null && !nextChapParas.isEmpty()) {
                             targetSentences = nextChapParas.get(0).getSentences();
@@ -391,20 +459,17 @@ public class TtsMediaSessionService extends MediaSessionService
             String nextUtteranceId = "chap_" + nextChap + "_para_" + nextPara + "_sent_" + nextSent;
             Bundle params = new Bundle();
             params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, nextUtteranceId);
-
-            tts.speak(nextSentence.getText(), TextToSpeech.QUEUE_ADD, params, nextUtteranceId);
+            String spoken = prepareTextForSpeech(nextSentence.getText());
+            tts.speak(spoken, TextToSpeech.QUEUE_ADD, params, nextUtteranceId);
         }
     }
 
-    // Chuyen sang cau tiep theo khi cau hien tai doc xong
     private void moveToNextSentenceInternal() {
         if (!isPlaying || currentBook == null) return;
-
         currentSentIdx++;
         speakCurrentSentenceInternal();
     }
 
-    // Phan tich utteranceId de cap nhat vi tri
     private void parseAndUpdatePosition(String utteranceId) {
         try {
             String[] parts = utteranceId.split("_");
@@ -423,7 +488,6 @@ public class TtsMediaSessionService extends MediaSessionService
         }
     }
 
-    // Lay vi tri hien tai
     public int getCurrentChapterIdx() { return currentChapterIdx; }
     public int getCurrentParaIdx() { return currentParaIdx; }
     public int getCurrentSentIdx() { return currentSentIdx; }
@@ -438,6 +502,7 @@ public class TtsMediaSessionService extends MediaSessionService
 
     @Override
     public void onDestroy() {
+        cancelSleepTimer();
         runOnTtsExecutor(() -> {
             if (tts != null) {
                 tts.stop();

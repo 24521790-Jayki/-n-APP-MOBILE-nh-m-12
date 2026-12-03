@@ -17,6 +17,7 @@ import com.example.group12.databinding.ActivityAudioSearchResultsBinding;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -62,7 +63,7 @@ public class AudioSearchResultsActivity extends AppCompatActivity {
                             for (Book b : books) {
                                 String title = b.getTitle() != null ? b.getTitle() : "Không tiêu đề";
                                 String author = b.getAuthor() != null && !b.getAuthor().trim().isEmpty() ? b.getAuthor() : "Khuyết danh";
-                                String initial = title.trim().isEmpty() ? "AS" : title.trim().substring(0, Math.min(2, title.trim().length())).toUpperCase();
+                                String initial = title.trim().isEmpty() ? "AS" : title.trim().substring(0, Math.min(2, title.trim().length())).toUpperCase(Locale.getDefault());
                                 audioBooks.add(new SearchResultItem(b.getBookID(), title, author, "Sách nói", "4.9", "(Đã cập nhật)", initial));
                             }
                         }

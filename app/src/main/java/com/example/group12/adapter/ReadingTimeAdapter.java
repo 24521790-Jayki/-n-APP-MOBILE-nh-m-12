@@ -21,7 +21,7 @@ import java.util.concurrent.TimeUnit;
 public class ReadingTimeAdapter extends RecyclerView.Adapter<ReadingTimeAdapter.ReadingTimeViewHolder> {
 
     private final List<ReadingTimePerDay> items = new ArrayList<>();
-    private final SimpleDateFormat dayOfWeekFormat = new SimpleDateFormat("EEEE", new Locale("vi", "VN"));
+    private final SimpleDateFormat dayOfWeekFormat = new SimpleDateFormat("EEEE", Locale.forLanguageTag("vi-VN"));
     private final SimpleDateFormat dateFormat = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
 
     @NonNull
@@ -42,7 +42,7 @@ public class ReadingTimeAdapter extends RecyclerView.Adapter<ReadingTimeAdapter.
         // Day of week (Thứ 2, Thứ 3, ...)
         String dayOfWeek = dayOfWeekFormat.format(cal.getTime());
         // Capitalize first letter
-        dayOfWeek = dayOfWeek.substring(0, 1).toUpperCase() + dayOfWeek.substring(1);
+        dayOfWeek = dayOfWeek.substring(0, 1).toUpperCase(Locale.getDefault()) + dayOfWeek.substring(1);
         holder.tvDayOfWeek.setText(dayOfWeek);
         
         // Date (DD/MM/YYYY)

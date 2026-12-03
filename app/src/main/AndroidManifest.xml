@@ -57,6 +57,7 @@
         <activity android:name=".CommunityLibraryActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".OfflineLibraryActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".UploadBookActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".OpdsBrowserActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
 
         <!-- Search Activities -->
         <activity android:name=".SearchActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
@@ -86,7 +87,8 @@
         <service
             android:name=".service.TtsMediaSessionService"
             android:exported="true"
-            android:foregroundServiceType="mediaPlayback">
+            android:foregroundServiceType="mediaPlayback"
+            tools:ignore="ExportedService">
             <intent-filter>
                 <action android:name="androidx.media3.session.MediaSessionService" />
             </intent-filter>
