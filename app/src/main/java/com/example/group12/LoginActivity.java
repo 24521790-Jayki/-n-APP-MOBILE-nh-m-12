@@ -50,30 +50,6 @@ private ActivityLoginBinding binding;
 
         sessionManager = new SessionManager(this);
 
-        // Khởi tạo Cloudflare Turnstile Captcha
-        TurnstileHelper.setupTurnstile(
-                binding.wvTurnstile,
-                TurnstileHelper.DEMO_SITE_KEY,
-                new TurnstileHelper.TurnstileListener() {
-
-                    @Override
-                    public void onVerified(String token) {
-                        binding.cbHCaptcha.setChecked(true);
-                        binding.tvHCaptchaText.setText(
-                                "Xác minh Cloudflare Turnstile thành công!"
-                        );
-                    }
-
-                    @Override
-                    public void onExpired() {
-                        binding.cbHCaptcha.setChecked(false);
-                        binding.tvHCaptchaText.setText(
-                                "Xác minh Cloudflare Turnstile đã hết hạn. Vui lòng thử lại."
-                        );
-                    }
-                }
-        );
-
         // Xử lý nút hiện/ẩn mật khẩu
         binding.tilPassword.setEndIconOnClickListener(v -> {
 

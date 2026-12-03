@@ -98,7 +98,7 @@
                 android:layout_marginTop="6dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Thư viện nửa đêm"
+                android:text="Tên sách"
                 android:textColor="#0F172A"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -111,7 +111,7 @@
                 android:layout_marginTop="2dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Matt Haig"
+                android:text="Tác giả"
                 android:textColor="#64748B"
                 android:textSize="12sp" />
 

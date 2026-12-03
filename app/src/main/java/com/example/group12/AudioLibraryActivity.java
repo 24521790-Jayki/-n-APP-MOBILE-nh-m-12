@@ -8,10 +8,20 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.group12.adapter.SearchResultAdapter;
 import com.example.group12.adapter.SearchResultItem;
+import com.example.group12.api.ApiClient;
+import com.example.group12.api.Book;
+import com.example.group12.api.BooksApi;
+import com.example.group12.api.BooksResponse;
+import com.example.group12.api.SessionManager;
 import com.example.group12.databinding.ActivityAudioLibraryBinding;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class AudioLibraryActivity extends AppCompatActivity {
 
@@ -29,21 +39,45 @@ public class AudioLibraryActivity extends AppCompatActivity {
         SearchResultAdapter adapter = new SearchResultAdapter();
         binding.rvAudioBooks.setAdapter(adapter);
 
-        List<SearchResultItem> audioBooks = new ArrayList<>();
-        audioBooks.add(new SearchResultItem("Đắc nhân tâm (Sách nói)", "Dale Carnegie", "Sách nói", "4.9", "(350 đánh giá)", "ĐN"));
-        audioBooks.add(new SearchResultItem("Nhà giả kim (Sách nói)", "Paulo Coelho", "Sách nói", "4.9", "(500 đánh giá)", "NK"));
-        audioBooks.add(new SearchResultItem("Tuổi trẻ đáng giá bao nhiêu (Sách nói)", "Rosie Nguyễn", "Sách nói", "4.8", "(410 đánh giá)", "TT"));
-        audioBooks.add(new SearchResultItem("Sức mạnh của tiềm thức (Sách nói)", "Joseph Murphy", "Sách nói", "4.9", "(620 đánh giá)", "SM"));
-        audioBooks.add(new SearchResultItem("Quảng gánh lo đi và vui sống (Sách nói)", "Dale Carnegie", "Sách nói", "4.7", "(190 đánh giá)", "QG"));
-        audioBooks.add(new SearchResultItem("Đời thay đổi khi chúng ta thay đổi (Sách nói)", "Andrew Matthews", "Sách nói", "4.6", "(150 đánh giá)", "ĐT"));
-        audioBooks.add(new SearchResultItem("Tư duy nhanh và chậm (Sách nói)", "Daniel Kahneman", "Sách nói", "4.9", "(880 đánh giá)", "TD"));
-        audioBooks.add(new SearchResultItem("Sáng tạo tốc độ cao (Sách nói)", "Ed Catmull", "Sách nói", "4.8", "(230 đánh giá)", "ST"));
-
-        adapter.setItems(audioBooks);
+        fetchAudioBooks(adapter);
 
         adapter.setOnItemClickListener(item -> {
             Intent intent = new Intent(AudioLibraryActivity.this, AudioPlayerActivity.class);
             startActivity(intent);
         });
+    }
+
+    private void fetchAudioBooks(SearchResultAdapter adapter) {
+        SessionManager sessionManager = new SessionManager(this);
+        String token = sessionManager.getToken();
+        List<SearchResultItem> audioBooks = new ArrayList<>();
+
+        if (token != null && !token.isEmpty()) {
+            BooksApi api = ApiClient.getClient().create(BooksApi.class);
+            api.getBooks("Bearer " + token).enqueue(new Callback<BooksResponse>() {
+                @Override
+                public void onResponse(Call<BooksResponse> call, Response<BooksResponse> response) {
+                    if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
+                        List<Book> books = response.body().getData();
+                        if (books != null) {
+                            for (Book b : books) {
+                                String title = b.getTitle() != null ? b.getTitle() : "Không tiêu đề";
+                                String author = b.getAuthor() != null && !b.getAuthor().trim().isEmpty() ? b.getAuthor() : "Khuyết danh";
+                                String initial = title.trim().isEmpty() ? "AK" : title.trim().substring(0, Math.min(2, title.trim().length())).toUpperCase(Locale.getDefault());
+                                audioBooks.add(new SearchResultItem(b.getBookID(), title, author, "Sách nói", "4.9", "(Đã cập nhật)", initial));
+                            }
+                        }
+                    }
+                    adapter.setItems(audioBooks);
+                }
+
+                @Override
+                public void onFailure(Call<BooksResponse> call, Throwable t) {
+                    adapter.setItems(audioBooks);
+                }
+            });
+        } else {
+            adapter.setItems(audioBooks);
+        }
     }
 }

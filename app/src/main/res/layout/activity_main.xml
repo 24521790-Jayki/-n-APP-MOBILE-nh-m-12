@@ -344,7 +344,7 @@
                                             android:layout_height="match_parent"
                                             android:gravity="center"
                                             android:padding="8dp"
-                                            android:text="THƯ VIỆN\nNỬA ĐÊM"
+                                            android:text="SÁCH\nGỢI Ý"
                                             android:textColor="#FFFFFF"
                                             android:textSize="11sp"
                                             android:textStyle="bold" />
@@ -356,7 +356,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="8dp"
                                     android:maxLines="2"
-                                    android:text="Thư viện nửa đêm"
+                                    android:text="Đang tải sách..."
                                     android:textColor="#0F172A"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
@@ -366,7 +366,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
                                     android:maxLines="1"
-                                    android:text="Matt Haig"
+                                    android:text="Tác giả"
                                     android:textColor="#64748B"
                                     android:textSize="11sp" />
                             </LinearLayout>
@@ -395,7 +395,7 @@
                                             android:layout_height="match_parent"
                                             android:gravity="center"
                                             android:padding="8dp"
-                                            android:text="ĐI TÌM\nLẼ SỐNG"
+                                            android:text="SÁCH\nGỢI Ý"
                                             android:textColor="#FFFFFF"
                                             android:textSize="11sp"
                                             android:textStyle="bold" />
@@ -407,7 +407,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="8dp"
                                     android:maxLines="2"
-                                    android:text="Đi tìm lẽ sống"
+                                    android:text="Đang tải sách..."
                                     android:textColor="#0F172A"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
@@ -417,7 +417,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
                                     android:maxLines="1"
-                                    android:text="Viktor E. Frankl"
+                                    android:text="Tác giả"
                                     android:textColor="#64748B"
                                     android:textSize="11sp" />
                             </LinearLayout>
@@ -445,7 +445,7 @@
                                             android:layout_height="match_parent"
                                             android:gravity="center"
                                             android:padding="8dp"
-                                            android:text="NHÀ\nGIẢ KIM"
+                                            android:text="SÁCH\nGỢI Ý"
                                             android:textColor="#FFFFFF"
                                             android:textSize="11sp"
                                             android:textStyle="bold" />
@@ -457,7 +457,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="8dp"
                                     android:maxLines="2"
-                                    android:text="Nhà giả kim"
+                                    android:text="Đang tải sách..."
                                     android:textColor="#0F172A"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
@@ -467,7 +467,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
                                     android:maxLines="1"
-                                    android:text="Paulo Coelho"
+                                    android:text="Tác giả"
                                     android:textColor="#64748B"
                                     android:textSize="11sp" />
                             </LinearLayout>

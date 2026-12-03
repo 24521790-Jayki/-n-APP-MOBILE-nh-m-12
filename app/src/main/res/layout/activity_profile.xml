@@ -118,11 +118,15 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- 3. Khối Thống kê Chuỗi 7 ngày đọc liên tục (Streak Card) -->
+                <!-- 3. Khối Thời gian đọc hôm nay (Reading Time Card) -->
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardReadingTime"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
             app:cardBackgroundColor="#FFFFFF"
             app:cardCornerRadius="16dp"
             app:cardElevation="0dp"
@@ -145,15 +149,15 @@
                     <ImageView
                         android:layout_width="20dp"
                         android:layout_height="20dp"
-                        android:contentDescription="Streak Fire"
-                        android:src="@drawable/ic_flame" />
+                        android:contentDescription="Clock"
+                        android:src="@drawable/ic_clock" />
 
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
-                        android:text="Chuỗi 7 ngày đọc liên tục"
+                        android:text="Thời gian đọc hôm nay"
                         android:textColor="#111827"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -171,192 +175,21 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Mỗi ngày, thêm một trang mới."
+                        android:text="Mỗi phút đọc đều được ghi lại."
                         android:textColor="#6B7280"
                         android:textSize="12sp" />
 
                     <TextView
+                        android:id="@+id/tvTodayReadingTime"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="7 ngày qua"
-                        android:textColor="#9CA3AF"
-                        android:textSize="11sp" />
+                        android:text="0 phút"
+                        android:textColor="#2563EB"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- Biểu đồ cột 7 ngày -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="76dp"
-                    android:layout_marginTop="12dp"
-                    android:baselineAligned="false"
-                    android:gravity="bottom"
-                    android:orientation="horizontal"
-                    android:weightSum="7">
-
-                    <!-- T2 -->
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:gravity="bottom|center_horizontal"
-                        android:orientation="vertical">
-
-                        <View
-                            android:layout_width="14dp"
-                            android:layout_height="36dp"
-                            android:background="@drawable/bg_home_indicator"
-                            android:backgroundTint="#2563EB" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="T2"
-                            android:textColor="#9CA3AF"
-                            android:textSize="10sp" />
-                    </LinearLayout>
-
-                    <!-- T3 -->
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:gravity="bottom|center_horizontal"
-                        android:orientation="vertical">
-
-                        <View
-                            android:layout_width="14dp"
-                            android:layout_height="48dp"
-                            android:background="@drawable/bg_home_indicator"
-                            android:backgroundTint="#2563EB" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="T3"
-                            android:textColor="#9CA3AF"
-                            android:textSize="10sp" />
-                    </LinearLayout>
-
-                    <!-- T4 -->
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:gravity="bottom|center_horizontal"
-                        android:orientation="vertical">
-
-                        <View
-                            android:layout_width="14dp"
-                            android:layout_height="28dp"
-                            android:background="@drawable/bg_home_indicator"
-                            android:backgroundTint="#2563EB" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="T4"
-                            android:textColor="#9CA3AF"
-                            android:textSize="10sp" />
-                    </LinearLayout>
-
-                    <!-- T5 -->
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:gravity="bottom|center_horizontal"
-                        android:orientation="vertical">
-
-                        <View
-                            android:layout_width="14dp"
-                            android:layout_height="52dp"
-                            android:background="@drawable/bg_home_indicator"
-                            android:backgroundTint="#2563EB" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="T5"
-                            android:textColor="#9CA3AF"
-                            android:textSize="10sp" />
-                    </LinearLayout>
-
-                    <!-- T6 -->
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:gravity="bottom|center_horizontal"
-                        android:orientation="vertical">
-
-                        <View
-                            android:layout_width="14dp"
-                            android:layout_height="44dp"
-                            android:background="@drawable/bg_home_indicator"
-                            android:backgroundTint="#2563EB" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="T6"
-                            android:textColor="#9CA3AF"
-                            android:textSize="10sp" />
-                    </LinearLayout>
-
-                    <!-- T7 -->
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:gravity="bottom|center_horizontal"
-                        android:orientation="vertical">
-
-                        <View
-                            android:layout_width="14dp"
-                            android:layout_height="60dp"
-                            android:background="@drawable/bg_home_indicator"
-                            android:backgroundTint="#2563EB" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="T7"
-                            android:textColor="#9CA3AF"
-                            android:textSize="10sp" />
-                    </LinearLayout>
-
-                    <!-- CN (Active) -->
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:gravity="bottom|center_horizontal"
-                        android:orientation="vertical">
-
-                        <View
-                            android:layout_width="16dp"
-                            android:layout_height="68dp"
-                            android:background="@drawable/bg_home_indicator"
-                            android:backgroundTint="#2563EB" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="CN"
-                            android:textColor="#2563EB"
-                            android:textSize="10sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <!-- Thống kê thời gian hôm nay -->
+                <!-- Thời gian đọc hôm nay -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -374,11 +207,12 @@
                         android:src="@drawable/ic_clock" />
 
                     <TextView
+                        android:id="@+id/tvTodayReadingTimeBottom"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
-                        android:text="2.5 giờ đọc hôm nay"
+                        android:text="0 phút"
                         android:textColor="#111827"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -386,13 +220,14 @@
                     <ImageView
                         android:layout_width="18dp"
                         android:layout_height="18dp"
-                        android:contentDescription="Check"
-                        android:src="@drawable/ic_check_circle" />
+                        android:contentDescription="Arrow"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="#9CA3AF" />
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- 4. Danh sách tính năng (Menu Action List Card) -->
+        <!-- 4. Danh sách tính năng (Menu Action List Card) --><!-- 4. Danh sách tính năng (Menu Action List Card) -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -653,6 +488,62 @@
                     android:layout_marginStart="58dp"
                     android:background="#F1F5F9" />
 
+                <!-- Item: Agents (cấu hình AI) -->
+                <LinearLayout
+                    android:id="@+id/cardAgents"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingTop="14dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="14dp">
+
+                    <ImageView
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:contentDescription="Agents"
+                        android:src="@drawable/ic_sparkles"
+                        app:tint="#2563EB" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Agents"
+                            android:textColor="#111827"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Tải Gemini Nano &amp; cấu hình AI"
+                            android:textColor="#6B7280"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:contentDescription="Chevron"
+                        android:src="@drawable/ic_chevron_right" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="58dp"
+                    android:background="#F1F5F9" />
                 <!-- Item 5: Hỗ trợ & Đóng góp -->
                 <LinearLayout
                     android:id="@+id/cardSupport"

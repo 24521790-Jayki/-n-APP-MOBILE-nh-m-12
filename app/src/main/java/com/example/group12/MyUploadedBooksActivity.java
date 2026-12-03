@@ -22,7 +22,7 @@ public class MyUploadedBooksActivity extends AppCompatActivity {
 
     private ActivityMyUploadedBooksBinding binding;
     private MyUploadedBookAdapter adapter;
-    private List<MyUploadedBookItem> allBooks;
+    private List<MyUploadedBookItem> allBooks = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,7 +41,8 @@ public class MyUploadedBooksActivity extends AppCompatActivity {
         binding.rvMyUploadedBooks.setLayoutManager(new LinearLayoutManager(this));
         binding.rvMyUploadedBooks.setAdapter(adapter);
 
-        initSampleData();
+        // Khong can du lieu mau - chi tai tu API
+        // initSampleData();
         filterBooks("all");
 
         binding.chipAll.setOnClickListener(v -> {
@@ -67,21 +68,7 @@ public class MyUploadedBooksActivity extends AppCompatActivity {
         });
     }
 
-    private void initSampleData() {
-        allBooks = new ArrayList<>();
-        // Đã duyệt (8)
-        allBooks.add(new MyUploadedBookItem("Lịch sử kinh tế Việt Nam thế kỷ 20", "Trần Văn A", "10/11/2024", "Đã duyệt", "LS"));
-        allBooks.add(new MyUploadedBookItem("Cẩm nang lập trình Kotlin nâng cao", "Nguyễn Văn B", "05/11/2024", "Đã duyệt", "KT"));
-        allBooks.add(new MyUploadedBookItem("Tuyển tập thơ tình xuân thu", "Lê Thị C", "01/11/2024", "Đã duyệt", "TH"));
-        allBooks.add(new MyUploadedBookItem("Phương pháp học tập thông minh", "Phạm Văn D", "28/10/2024", "Đã duyệt", "PP"));
-        allBooks.add(new MyUploadedBookItem("Nhập môn Trí tuệ nhân tạo", "Hoàng Văn E", "20/10/2024", "Đã duyệt", "AI"));
-        allBooks.add(new MyUploadedBookItem("Kỹ năng thuyết trình trước đám đông", "Vũ Thị F", "15/10/2024", "Đã duyệt", "KN"));
-        allBooks.add(new MyUploadedBookItem("Nghệ thuật quản lý thời gian", "Đỗ Văn G", "10/10/2024", "Đã duyệt", "QT"));
-        allBooks.add(new MyUploadedBookItem("Hành trình khám phá vũ trụ", "Bùi Thị H", "05/10/2024", "Đã duyệt", "VT"));
-        // Đang chờ duyệt (2)
-        allBooks.add(new MyUploadedBookItem("Tư duy phản biện trong thời đại số", "Nguyễn Văn A", "12/11/2024", "Đang chờ duyệt", "TD"));
-        allBooks.add(new MyUploadedBookItem("Kinh nghiệm thực chiến DevOps cho Startup", "Trần Văn B", "11/11/2024", "Đang chờ duyệt", "DV"));
-    }
+    // Da xoa du lieu mau - chi su dung du lieu tu API
 
     private void updateChipStyles(String type) {
         int inactiveBg = Color.parseColor("#F1F5F9");

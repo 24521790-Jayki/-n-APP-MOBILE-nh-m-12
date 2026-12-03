@@ -166,7 +166,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:maxLines="1"
-                                android:text="Thư viện nửa đêm"
+                                android:text="Tên sách"
                                 android:textColor="#111827"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -176,7 +176,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:maxLines="1"
-                                android:text="Matt Haig"
+                                android:text="Tác giả"
                                 android:textColor="#6B7280"
                                 android:textSize="12sp" />
                         </LinearLayout>

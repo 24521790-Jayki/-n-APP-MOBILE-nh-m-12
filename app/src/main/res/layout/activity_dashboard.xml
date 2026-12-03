@@ -191,6 +191,8 @@
                             android:layout_alignParentEnd="true"
                             android:layout_centerVertical="true"
                             android:background="?attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:focusable="true"
                             android:padding="4dp"
                             android:text="Xem tất cả →"
                             android:textColor="#2563EB"
@@ -200,6 +202,7 @@
 
                     <!-- Danh sách sách cuộn ngang -->
                     <HorizontalScrollView
+                        android:id="@+id/hsvRecommendations"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
@@ -231,11 +234,12 @@
                                         android:background="@drawable/bg_book_cover_midnight">
 
                                         <TextView
+                                            android:id="@+id/tvRec1Cover"
                                             android:layout_width="match_parent"
                                             android:layout_height="match_parent"
                                             android:gravity="center"
                                             android:padding="8dp"
-                                            android:text="THƯ VIỆN\nNỬA ĐÊM"
+                                            android:text="SÁCH\nGỢI Ý"
                                             android:textColor="#FFFFFF"
                                             android:textSize="11sp"
                                             android:textStyle="bold" />
@@ -243,20 +247,22 @@
                                 </com.google.android.material.card.MaterialCardView>
 
                                 <TextView
+                                    android:id="@+id/tvRec1Title"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="6dp"
                                     android:maxLines="2"
-                                    android:text="Thư viện nửa đêm"
+                                    android:text="Đang tải sách..."
                                     android:textColor="#0F172A"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
 
                                 <TextView
+                                    android:id="@+id/tvRec1Author"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:text="Matt Haig"
+                                    android:text="Tác giả"
                                     android:textColor="#64748B"
                                     android:textSize="10sp" />
                             </LinearLayout>
@@ -282,11 +288,12 @@
                                         android:background="@drawable/bg_book_cover_sunset">
 
                                         <TextView
+                                            android:id="@+id/tvRec2Cover"
                                             android:layout_width="match_parent"
                                             android:layout_height="match_parent"
                                             android:gravity="center"
                                             android:padding="8dp"
-                                            android:text="ĐI TÌM\nLẼ SỐNG"
+                                            android:text="SÁCH\nGỢI Ý"
                                             android:textColor="#FFFFFF"
                                             android:textSize="11sp"
                                             android:textStyle="bold" />
@@ -294,20 +301,22 @@
                                 </com.google.android.material.card.MaterialCardView>
 
                                 <TextView
+                                    android:id="@+id/tvRec2Title"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="6dp"
                                     android:maxLines="2"
-                                    android:text="Đi tìm lẽ sống"
+                                    android:text="Đang tải sách..."
                                     android:textColor="#0F172A"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
 
                                 <TextView
+                                    android:id="@+id/tvRec2Author"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:text="Viktor E. Frankl"
+                                    android:text="Tác giả"
                                     android:textColor="#64748B"
                                     android:textSize="10sp" />
                             </LinearLayout>
@@ -332,11 +341,12 @@
                                         android:background="@drawable/bg_book_cover_gold">
 
                                         <TextView
+                                            android:id="@+id/tvRec3Cover"
                                             android:layout_width="match_parent"
                                             android:layout_height="match_parent"
                                             android:gravity="center"
                                             android:padding="8dp"
-                                            android:text="NHÀ GIẢ KIM"
+                                            android:text="SÁCH\nGỢI Ý"
                                             android:textColor="#FFFFFF"
                                             android:textSize="11sp"
                                             android:textStyle="bold" />
@@ -344,20 +354,22 @@
                                 </com.google.android.material.card.MaterialCardView>
 
                                 <TextView
+                                    android:id="@+id/tvRec3Title"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="6dp"
                                     android:maxLines="2"
-                                    android:text="Nhà giả kim"
+                                    android:text="Đang tải sách..."
                                     android:textColor="#0F172A"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
 
                                 <TextView
+                                    android:id="@+id/tvRec3Author"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:text="Paulo Coelho"
+                                    android:text="Tác giả"
                                     android:textColor="#64748B"
                                     android:textSize="10sp" />
                             </LinearLayout>
@@ -366,6 +378,7 @@
 
                     <!-- Chỉ báo trang (Pagination Indicators) -->
                     <LinearLayout
+                        android:id="@+id/dotsContainer"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center_horizontal"
@@ -374,12 +387,14 @@
                         android:orientation="horizontal">
 
                         <View
+                            android:id="@+id/dotRec1"
                             android:layout_width="16dp"
                             android:layout_height="4dp"
                             android:background="@drawable/bg_home_indicator"
                             android:backgroundTint="#2563EB" />
 
                         <View
+                            android:id="@+id/dotRec2"
                             android:layout_width="4dp"
                             android:layout_height="4dp"
                             android:layout_marginStart="5dp"
@@ -387,6 +402,7 @@
                             android:backgroundTint="#CBD5E1" />
 
                         <View
+                            android:id="@+id/dotRec3"
                             android:layout_width="4dp"
                             android:layout_height="4dp"
                             android:layout_marginStart="5dp"
@@ -396,113 +412,17 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-
-            <!-- Sách mới cập nhật -->
-            <LinearLayout
-                android:id="@+id/layoutRecentBooks"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:text="Sách mới cập nhật"
-                    android:textColor="#0F172A"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginTop="3dp"
-                    android:text="Khám phá những cuốn sách mới nhất"
-                    android:textColor="#64748B"
-                    android:textSize="11sp" />
-
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/rvRecentBooks"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:clipToPadding="false"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
-                    android:nestedScrollingEnabled="false" />
-
-                <TextView
-                    android:id="@+id/tvRecentEmpty"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:padding="16dp"
-                    android:text="Chưa có sách mới cập nhật"
-                    android:textColor="#64748B"
-                    android:textSize="12sp"
-                    android:visibility="gone" />
-
-            </LinearLayout>
-
-
-            <!-- Sách được đọc nhiều nhất -->
-            <LinearLayout
-                android:id="@+id/layoutMostReadBooks"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:text="Sách được đọc nhiều nhất"
-                    android:textColor="#0F172A"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginTop="3dp"
-                    android:text="Những cuốn sách được cộng đồng yêu thích"
-                    android:textColor="#64748B"
-                    android:textSize="11sp" />
-
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/rvMostReadBooks"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:clipToPadding="false"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
-                    android:nestedScrollingEnabled="false" />
-
-                <TextView
-                    android:id="@+id/tvMostReadEmpty"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:padding="16dp"
-                    android:text="Chưa có dữ liệu sách được đọc nhiều"
-                    android:textColor="#64748B"
-                    android:textSize="12sp"
-                    android:visibility="gone" />
-
-            </LinearLayout>
-
-            <!-- 2.5 Banner Thống kê nhanh / Đọc hôm nay -->
+            <!-- 2.5 Banner Thời gian đọc hôm nay -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardReadingTime"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="16dp"
                 android:layout_marginTop="16dp"
                 android:layout_marginEnd="16dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
                 app:cardBackgroundColor="#FFFBEB"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
@@ -519,8 +439,8 @@
                     <ImageView
                         android:layout_width="32dp"
                         android:layout_height="32dp"
-                        android:contentDescription="Streak Flame"
-                        android:src="@drawable/ic_flame" />
+                        android:contentDescription="Clock"
+                        android:src="@drawable/ic_clock" />
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -532,19 +452,28 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Mục tiêu đọc ngày hôm nay"
+                            android:text="Thời gian đọc hôm nay"
                             android:textColor="#B45309"
                             android:textSize="12sp"
                             android:textStyle="bold" />
 
                         <TextView
+                            android:id="@+id/tvTodayReadingTime"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Đã đọc 25/30 phút · Chuỗi 7 ngày 🔥"
+                            android:text="0 phút"
                             android:textColor="#78350F"
-                            android:textSize="11sp" />
+                            android:textSize="13sp" />
                     </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="Arrow"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="#9CA3AF" />
+
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -729,9 +658,9 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- Card 4: Streak & Thống kê -->
+                <!-- Card 4: Thời gian đọc -->
                 <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardStreak"
+                    android:id="@+id/cardReadingTimeStats"
                     android:layout_width="0dp"
                     android:layout_height="92dp"
                     android:layout_marginStart="6dp"
@@ -750,14 +679,14 @@
                         <ImageView
                             android:layout_width="24dp"
                             android:layout_height="24dp"
-                            android:contentDescription="Streak Icon"
-                            android:src="@drawable/ic_flame" />
+                            android:contentDescription="Clock"
+                            android:src="@drawable/ic_clock" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="Streak &amp; Thống kê"
+                            android:text="Thời gian đọc"
                             android:textColor="#1F2937"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -766,54 +695,11 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Chuỗi 7 ngày"
+                            android:text="Xem lịch sử đọc"
                             android:textColor="#D97706"
                             android:textSize="11sp"
                             android:textStyle="bold" />
                     </LinearLayout>
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/cardReadingHistory"
-                        android:layout_width="0dp"
-                        android:layout_height="92dp"
-                        android:layout_marginStart="6dp"
-                        android:layout_weight="1"
-                        app:cardBackgroundColor="#DBEAFE"
-                        app:cardCornerRadius="18dp"
-                        app:cardElevation="0dp"
-                        app:strokeWidth="0dp">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:orientation="vertical"
-                            android:padding="12dp">
-
-                            <ImageView
-                                android:layout_width="24dp"
-                                android:layout_height="24dp"
-                                android:contentDescription="Reading History Icon"
-                                android:src="@drawable/ic_library"
-                                app:tint="#2563EB" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
-                                android:text="Lịch sử đọc"
-                                android:textColor="#1F2937"
-                                android:textSize="13sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="Tiếp tục đọc sách"
-                                android:textColor="#2563EB"
-                                android:textSize="11sp" />
-
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
 

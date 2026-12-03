@@ -2,8 +2,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
 
     <application
+        android:name=".TramDocApplication"
         android:usesCleartextTraffic="true"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -35,16 +45,19 @@
         <activity android:name=".DashboardActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".LibraryActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ProfileActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".AgentsActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".MyUploadedBooksActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
 
         <!-- Book Reading & Audio Activities -->
         <activity android:name=".BookDetailActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ReaderActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ReadingTimeActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".AudioPlayerActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".AudioLibraryActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".CommunityLibraryActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".OfflineLibraryActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".UploadBookActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".OpdsBrowserActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
 
         <!-- Search Activities -->
         <activity android:name=".SearchActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
@@ -69,6 +82,17 @@
         <!-- Modal Dialog Activities -->
         <activity android:name=".LibrarySettingsActivity" android:exported="false" android:theme="@style/Theme.GROUP12.Dialog" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".LibrarySortActivity" android:exported="false" android:theme="@style/Theme.GROUP12.Dialog" android:windowSoftInputMode="adjustResize" />
+
+        <!-- TTS Media Session Service -->
+        <service
+            android:name=".service.TtsMediaSessionService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback"
+            tools:ignore="ExportedService">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
 
     </application>
 

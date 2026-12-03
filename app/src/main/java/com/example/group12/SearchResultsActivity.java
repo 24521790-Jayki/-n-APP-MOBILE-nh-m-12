@@ -17,21 +17,35 @@ import com.example.group12.adapter.AuthorSearchAdapter;
 import com.example.group12.adapter.AuthorSearchItem;
 import com.example.group12.adapter.SearchResultAdapter;
 import com.example.group12.adapter.SearchResultItem;
+import com.example.group12.api.ApiClient;
+import com.example.group12.api.Book;
+import com.example.group12.api.BooksApi;
+import com.example.group12.api.BooksResponse;
+import com.example.group12.api.SessionManager;
 import com.example.group12.databinding.ActivitySearchResultsBinding;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class SearchResultsActivity extends AppCompatActivity {
 
     private ActivitySearchResultsBinding binding;
     private SearchResultAdapter bookAdapter;
     private AuthorSearchAdapter authorAdapter;
-    
-    private List<SearchResultItem> allBooks;
-    private List<AuthorSearchItem> allAuthors;
-    
+
+    private final List<SearchResultItem> allBooks = new ArrayList<>();
+    private final List<AuthorSearchItem> allAuthors = new ArrayList<>();
+
     private String currentFilter = "all";
+    private boolean isSortedAsc = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -39,18 +53,17 @@ public class SearchResultsActivity extends AppCompatActivity {
         binding = ActivitySearchResultsBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        // Setup RecyclerView & Adapters
         bookAdapter = new SearchResultAdapter();
         authorAdapter = new AuthorSearchAdapter();
-        
+
         binding.rvSearchResults.setLayoutManager(new LinearLayoutManager(this));
 
-        // Khởi tạo dữ liệu mẫu
-        initSampleData();
+        // Khong can du lieu mau - chi tai tu API
+        // initSampleData();
 
         // Lấy filter_type từ Intent nếu có
         String incomingFilter = getIntent().getStringExtra("filter_type");
-        if (incomingFilter != null) {
+        if (incomingFilter != null && !incomingFilter.isEmpty()) {
             currentFilter = incomingFilter;
         }
 
@@ -61,9 +74,10 @@ public class SearchResultsActivity extends AppCompatActivity {
             query = "";
         }
 
-        // Thiết lập sự kiện và trạng thái cho các Chip Filter
         setupChipFilters();
-        applyFilterAndSearch(query, currentFilter);
+
+        // Tải dữ liệu thực tế từ backend
+        fetchBackendBooksAndSearch(query);
 
         // Nút Back
         binding.btnBack.setOnClickListener(v -> finish());
@@ -75,11 +89,10 @@ public class SearchResultsActivity extends AppCompatActivity {
         });
 
         // Xử lý tìm kiếm khi nhấn Enter trên bàn phím
-        final String activeFilter = currentFilter;
         binding.edtSearchQuery.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE) {
                 String newQuery = binding.edtSearchQuery.getText().toString().trim();
-                applyFilterAndSearch(newQuery, activeFilter);
+                applyFilterAndSearch(newQuery, currentFilter);
                 return true;
             }
             return false;
@@ -88,24 +101,101 @@ public class SearchResultsActivity extends AppCompatActivity {
         // Click item sách -> Mở BookDetailActivity
         bookAdapter.setOnItemClickListener(item -> {
             Intent intent = new Intent(SearchResultsActivity.this, BookDetailActivity.class);
+            intent.putExtra("book_id", item.getBookId());
             intent.putExtra("book_title", item.getTitle());
             intent.putExtra("book_author", item.getAuthor());
+            intent.putExtra("book_category", item.getTag());
             startActivity(intent);
         });
 
-        // Click tác giả -> Thông báo hoặc xem sách của tác giả
+        // Click tác giả -> Lọc sách của tác giả
         authorAdapter.setOnAuthorClickListener(author -> {
-            Toast.makeText(this, "Xem tác phẩm của: " + author.getAuthorName(), Toast.LENGTH_SHORT).show();
-            Intent intent = new Intent(SearchResultsActivity.this, SearchResultsActivity.class);
-            intent.putExtra("filter_type", "all");
-            intent.putExtra("search_query", author.getAuthorName());
-            startActivity(intent);
+            binding.edtSearchQuery.setText(author.getAuthorName());
+            switchFilter("all");
+            Toast.makeText(this, "Sách của tác giả: " + author.getAuthorName(), Toast.LENGTH_SHORT).show();
         });
 
         // Nút Sắp xếp
-        binding.btnSort.setOnClickListener(v ->
-            Toast.makeText(this, "Đã sắp xếp theo: Mới nhất", Toast.LENGTH_SHORT).show()
-        );
+        binding.btnSort.setOnClickListener(v -> {
+            isSortedAsc = !isSortedAsc;
+            Collections.sort(allBooks, (b1, b2) -> {
+                int cmp = b1.getTitle().compareToIgnoreCase(b2.getTitle());
+                return isSortedAsc ? cmp : -cmp;
+            });
+            String sortMsg = isSortedAsc ? "Sắp xếp: Tên A-Z" : "Sắp xếp: Tên Z-A";
+            Toast.makeText(this, sortMsg, Toast.LENGTH_SHORT).show();
+            applyFilterAndSearch(binding.edtSearchQuery.getText().toString().trim(), currentFilter);
+        });
+    }
+
+    private void fetchBackendBooksAndSearch(String initialQuery) {
+        SessionManager sessionManager = new SessionManager(this);
+        String token = sessionManager.getToken();
+
+        if (token != null && !token.isEmpty()) {
+            BooksApi api = ApiClient.getClient().create(BooksApi.class);
+            api.getBooks("Bearer " + token).enqueue(new Callback<BooksResponse>() {
+                @Override
+                public void onResponse(Call<BooksResponse> call, Response<BooksResponse> response) {
+                    if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
+                        List<Book> books = response.body().getData();
+                        if (books != null && !books.isEmpty()) {
+                            allBooks.clear();
+                            allAuthors.clear();
+
+                            Map<String, Integer> authorBookCount = new HashMap<>();
+
+                            for (Book b : books) {
+                                String tag = b.getCategoryName() != null ? b.getCategoryName() : "Sách điện tử";
+                                String author = b.getAuthor() != null && !b.getAuthor().trim().isEmpty() ? b.getAuthor() : "Khuyết danh";
+
+                                // Fix NPE: safe title handling
+                                String title = b.getTitle();
+                                if (title == null) title = "Không tiêu đề";
+
+                                String initial = "BK";
+                                if (!title.trim().isEmpty()) {
+                                    initial = title.trim().substring(0, Math.min(2, title.trim().length())).toUpperCase(Locale.getDefault());
+                                }
+
+                                allBooks.add(new SearchResultItem(
+                                        b.getBookID(),
+                                        title,
+                                        author,
+                                        tag,
+                                        "4.9",
+                                        "(250 đánh giá)",
+                                        initial
+                                ));
+
+                                authorBookCount.put(author, authorBookCount.getOrDefault(author, 0) + 1);
+                            }
+
+                            for (Map.Entry<String, Integer> entry : authorBookCount.entrySet()) {
+                                String authorName = entry.getKey();
+                                String initial = "TG";
+                                if (authorName != null && !authorName.trim().isEmpty()) {
+                                    initial = authorName.trim().substring(0, Math.min(2, authorName.trim().length())).toUpperCase(Locale.getDefault());
+                                }
+                                allAuthors.add(new AuthorSearchItem(
+                                        authorName,
+                                        entry.getValue() + " tác phẩm trên Trạm đọc",
+                                        initial
+                                ));
+                            }
+                        }
+                    }
+                    applyFilterAndSearch(initialQuery, currentFilter);
+                }
+
+                @Override
+                public void onFailure(Call<BooksResponse> call, Throwable t) {
+                    applyFilterAndSearch(initialQuery, currentFilter);
+                }
+            });
+        } else {
+            applyFilterAndSearch(initialQuery, currentFilter);
+        }
     }
 
     private void setupChipFilters() {
@@ -116,25 +206,19 @@ public class SearchResultsActivity extends AppCompatActivity {
     }
 
     private void switchFilter(String filterType) {
-        Intent intent = new Intent(SearchResultsActivity.this, SearchResultsActivity.class);
-        intent.putExtra("filter_type", filterType);
-        intent.putExtra("search_query", binding.edtSearchQuery.getText().toString());
-        startActivity(intent);
-        overridePendingTransition(0, 0);
-        finish();
+        this.currentFilter = filterType;
+        applyFilterAndSearch(binding.edtSearchQuery.getText().toString().trim(), filterType);
     }
 
     private void updateChipStyles(String activeType) {
         int inactiveBg = Color.parseColor("#F1F5F9");
         int inactiveText = Color.parseColor("#4B5563");
 
-        // Reset all chips to Inactive
         setChipInactive(binding.chipAll, inactiveBg, inactiveText);
         setChipInactive(binding.chipAudio, inactiveBg, inactiveText);
         setChipInactive(binding.chipEbook, inactiveBg, inactiveText);
         setChipInactive(binding.chipAuthor, inactiveBg, inactiveText);
 
-        // Highlight Active chip
         TextView activeChip = binding.chipAll;
         switch (activeType) {
             case "audio":
@@ -159,36 +243,16 @@ public class SearchResultsActivity extends AppCompatActivity {
         chip.setTypeface(null, Typeface.NORMAL);
     }
 
-    private void initSampleData() {
-        allBooks = new ArrayList<>();
-        allBooks.add(new SearchResultItem("Thư viện nửa đêm", "Matt Haig", "E-Book", "4.8", "(120 đánh giá)", "TV"));
-        allBooks.add(new SearchResultItem("Thư viện kỳ diệu của Mr. Lemoncello", "Chris Grabenstein", "Sách nói", "4.9", "(95 đánh giá)", "ML"));
-        allBooks.add(new SearchResultItem("Thư viện ánh sáng", "Nguyễn Nhật Ánh", "E-Book", "4.7", "(210 đánh giá)", "TA"));
-        allBooks.add(new SearchResultItem("Bí mật ở thư viện thành phố", "Agatha Christie", "Sách nói", "4.6", "(84 đánh giá)", "BM"));
-        allBooks.add(new SearchResultItem("Thư viện thời gian", "Marc Levy", "E-Book", "4.5", "(67 đánh giá)", "TT"));
-        allBooks.add(new SearchResultItem("Hành trình trong thư viện cổ", "Carlos Ruiz Zafón", "E-Book", "4.9", "(310 đánh giá)", "HT"));
-        allBooks.add(new SearchResultItem("Nhà giả kim", "Paulo Coelho", "E-Book", "4.9", "(500 đánh giá)", "NK"));
-        allBooks.add(new SearchResultItem("Đắc nhân tâm", "Dale Carnegie", "Sách nói", "4.9", "(890 đánh giá)", "ĐN"));
-
-        allAuthors = new ArrayList<>();
-        allAuthors.add(new AuthorSearchItem("Nguyễn Nhật Ánh", "28 tác phẩm trên Trạm đọc", "NA"));
-        allAuthors.add(new AuthorSearchItem("Matt Haig", "12 tác phẩm trên Trạm đọc", "MH"));
-        allAuthors.add(new AuthorSearchItem("Dale Carnegie", "8 tác phẩm trên Trạm đọc", "DC"));
-        allAuthors.add(new AuthorSearchItem("Agatha Christie", "45 tác phẩm trên Trạm đọc", "AC"));
-        allAuthors.add(new AuthorSearchItem("Marc Levy", "19 tác phẩm trên Trạm đọc", "ML"));
-        allAuthors.add(new AuthorSearchItem("Paulo Coelho", "15 tác phẩm trên Trạm đọc", "PC"));
-    }
 
     private void applyFilterAndSearch(String query, String filterType) {
         updateChipStyles(filterType);
-        String lowerQuery = query != null ? query.toLowerCase() : "";
+        String lowerQuery = query != null ? query.toLowerCase(Locale.getDefault()) : "";
 
         if (filterType.equals("author")) {
-            // Hiển thị danh sách Tác giả
             binding.rvSearchResults.setAdapter(authorAdapter);
             List<AuthorSearchItem> filteredAuthors = new ArrayList<>();
             for (AuthorSearchItem author : allAuthors) {
-                if (lowerQuery.isEmpty() || author.getAuthorName().toLowerCase().contains(lowerQuery)) {
+                if (lowerQuery.isEmpty() || author.getAuthorName().toLowerCase(Locale.getDefault()).contains(lowerQuery)) {
                     filteredAuthors.add(author);
                 }
             }
@@ -206,17 +270,19 @@ public class SearchResultsActivity extends AppCompatActivity {
             }
 
         } else {
-            // Hiển thị danh sách Sách (Tất cả, Sách nói, Ebook)
             binding.rvSearchResults.setAdapter(bookAdapter);
             List<SearchResultItem> filteredBooks = new ArrayList<>();
             for (SearchResultItem book : allBooks) {
-                boolean matchesQuery = lowerQuery.isEmpty() || book.getTitle().toLowerCase().contains(lowerQuery) || book.getAuthor().toLowerCase().contains(lowerQuery);
-                boolean matchesType = true;
+                boolean matchesQuery = lowerQuery.isEmpty()
+                        || book.getTitle().toLowerCase(Locale.getDefault()).contains(lowerQuery)
+                        || book.getAuthor().toLowerCase(Locale.getDefault()).contains(lowerQuery)
+                        || book.getTag().toLowerCase(Locale.getDefault()).contains(lowerQuery);
 
+                boolean matchesType = true;
                 if (filterType.equals("audio")) {
-                    matchesType = book.getTag().equalsIgnoreCase("Sách nói");
+                    matchesType = book.getTag().toLowerCase(Locale.getDefault()).contains("audio") || book.getTag().toLowerCase(Locale.getDefault()).contains("sách nói");
                 } else if (filterType.equals("ebook")) {
-                    matchesType = book.getTag().equalsIgnoreCase("E-Book");
+                    matchesType = !book.getTag().toLowerCase(Locale.getDefault()).contains("audio") && !book.getTag().toLowerCase(Locale.getDefault()).contains("sách nói");
                 }
 
                 if (matchesQuery && matchesType) {

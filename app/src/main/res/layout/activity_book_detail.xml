@@ -150,11 +150,12 @@
                         android:scaleType="centerCrop" />
 
                     <TextView
+                        android:id="@+id/tvBookCoverTitle"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:gravity="center"
                         android:padding="16dp"
-                        android:text="THƯ VIỆN\nNỬA ĐÊM"
+                        android:text="BÌA SÁCH"
                         android:textColor="#FFFFFF"
                         android:textSize="16sp"
                         android:textStyle="bold" />
@@ -168,7 +169,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:gravity="center"
-                android:text="Thư viện nửa đêm"
+                android:text="Tên sách"
                 android:textColor="#111827"
                 android:textSize="22sp"
                 android:textStyle="bold" />
@@ -179,7 +180,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:gravity="center"
-                android:text="Matt Haig"
+                android:text="Tác giả"
                 android:textColor="#6B7280"
                 android:textSize="14sp" />
 
@@ -224,6 +225,7 @@
                     android:textSize="14sp" />
 
                 <TextView
+                    android:id="@+id/tvBookCategory"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
@@ -266,12 +268,13 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/tvBookDescription"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:lineSpacingExtra="4dp"
                         android:maxLines="5"
-                        android:text="Giữa sự sống và cái chết có một thư viện, và trong thư viện ấy, các kệ sách cứ kéo dài vô tận. Mỗi cuốn sách cho bạn cơ hội thử một cuộc đời khác mà bạn đã sống. Giữa những lựa chọn và nuối tiếc, Nora Seed bước vào nơi ranh giới giữa thực tại và tiềm thức để tìm ra ý nghĩa thực sự của cuộc sống."
+                        android:text="Mô tả nội dung cuốn sách..."
                         android:textColor="#4B5563"
                         android:textSize="13sp" />
                 </LinearLayout>
@@ -314,10 +317,11 @@
                         android:paddingVertical="8dp">
 
                         <TextView
+                            android:id="@+id/tvChapter1Title"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Chương 1: 11 giờ 22 phút đêm"
+                            android:text="Chương 1"
                             android:textColor="#374151"
                             android:textSize="13sp" />
 
@@ -340,10 +344,11 @@
                         android:paddingVertical="8dp">
 
                         <TextView
+                            android:id="@+id/tvChapter2Title"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Chương 2: Sách sự sống"
+                            android:text="Chương 2"
                             android:textColor="#374151"
                             android:textSize="13sp" />
 
@@ -366,10 +371,11 @@
                         android:paddingVertical="8dp">
 
                         <TextView
+                            android:id="@+id/tvChapter3Title"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Chương 3: Bãi đỗ xe của thư viện"
+                            android:text="Chương 3"
                             android:textColor="#374151"
                             android:textSize="13sp" />
 

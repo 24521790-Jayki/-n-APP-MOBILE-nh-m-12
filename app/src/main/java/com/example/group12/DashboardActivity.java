@@ -1,7 +1,12 @@
 package com.example.group12;
 
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -9,35 +14,27 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import android.util.Log;
-import android.view.View;
-import android.widget.Toast;
-
-import androidx.recyclerview.widget.LinearLayoutManager;
-
-import com.example.group12.adapter.RecentBookAdapter;
 import com.example.group12.api.ApiClient;
 import com.example.group12.api.Book;
 import com.example.group12.api.BooksApi;
 import com.example.group12.api.BooksResponse;
 import com.example.group12.api.SessionManager;
+import com.example.group12.databinding.ActivityDashboardBinding;
+import com.example.group12.repository.BookRepository;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-import com.example.group12.databinding.ActivityDashboardBinding;
-
 public class DashboardActivity extends AppCompatActivity {
 
-    private RecentBookAdapter recentBookAdapter;
-    private BooksApi booksApi;
-
     private ActivityDashboardBinding binding;
-
-    private RecentBookAdapter mostReadBookAdapter;
+    private SessionManager sessionManager;
+    private final List<Book> recommendedBooks = new ArrayList<>();
+    private BookRepository repository;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -46,53 +43,8 @@ public class DashboardActivity extends AppCompatActivity {
         binding = ActivityDashboardBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        // Khởi tạo API và Adapter sách mới
-        SessionManager sessionManager = new SessionManager(this);
-        String token = sessionManager.getToken();
-
-        booksApi = ApiClient.getClient().create(BooksApi.class);
-
-        recentBookAdapter = new RecentBookAdapter(book -> {
-            Intent intent = new Intent(
-                    DashboardActivity.this,
-                    ReaderActivity.class
-            );
-
-            intent.putExtra("bookId", book.getBookID());
-            startActivity(intent);
-        });
-
-        binding.rvRecentBooks.setLayoutManager(
-                new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
-        );
-
-        binding.rvRecentBooks.setAdapter(recentBookAdapter);
-
-        // Khởi tạo Adapter sách được đọc nhiều nhất
-        mostReadBookAdapter = new RecentBookAdapter(book -> {
-            Intent intent = new Intent(
-                    DashboardActivity.this,
-                    ReaderActivity.class
-            );
-
-            intent.putExtra("bookId", book.getBookID());
-            startActivity(intent);
-        });
-
-        binding.rvMostReadBooks.setLayoutManager(
-                new LinearLayoutManager(
-                        this,
-                        LinearLayoutManager.HORIZONTAL,
-                        false
-                )
-        );
-
-        binding.rvMostReadBooks.setAdapter(mostReadBookAdapter);
-
-        // Tải sách mới từ Backend
-        fetchRecentBooks(token);
-        // Tải sách được đọc nhiều nhất từ Backend
-        fetchMostReadBooks(token);
+        sessionManager = new SessionManager(this);
+        repository = BookRepository.getInstance(this);
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -100,11 +52,17 @@ public class DashboardActivity extends AppCompatActivity {
             return insets;
         });
 
+        // Hiển thị tên người dùng
+        String fullName = sessionManager.getFullName();
+        if (fullName != null && !fullName.trim().isEmpty()) {
+            binding.tvGreeting.setText("Xin chào, " + fullName + "!");
+        }
+
         // Avatar -> Trang cá nhân
         binding.imgAvatar.setOnClickListener(v -> {
             Intent intent = new Intent(DashboardActivity.this, ProfileActivity.class);
             startActivity(intent);
-            overridePendingTransition(0, 0);
+            disableTransitionAnimation();
             finish();
         });
 
@@ -134,38 +92,41 @@ public class DashboardActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
-        // Thẻ Streak & Thống kê -> Mở StreakActivity
-        binding.cardStreak.setOnClickListener(v -> {
-            Intent intent = new Intent(DashboardActivity.this, StreakActivity.class);
+        // Thẻ Thời gian đọc hôm nay -> Mở ReadingTimeActivity
+        binding.cardReadingTime.setOnClickListener(v -> {
+            Intent intent = new Intent(DashboardActivity.this, ReadingTimeActivity.class);
+            startActivity(intent);
+        });
+        
+        // Thẻ Thời gian đọc (grid) -> Mở ReadingTimeActivity
+        binding.cardReadingTimeStats.setOnClickListener(v -> {
+            Intent intent = new Intent(DashboardActivity.this, ReadingTimeActivity.class);
             startActivity(intent);
         });
 
-        // Thẻ Lịch sử đọc -> Mở ReadingHistoryActivity
-        binding.cardReadingHistory.setOnClickListener(v -> {
-            Intent intent = new Intent(
-                    DashboardActivity.this,
-                    ReadingHistoryActivity.class
-            );
-            startActivity(intent);
-        });
+        // Tải danh sách sách gợi ý từ Backend
+        fetchRecommendedBooks();
+        
+        // Load today's reading time
+        loadTodayReadingTime();
 
         // Gợi ý sách AI -> Mở BookDetailActivity
-        binding.cardRec1.setOnClickListener(v -> {
-            Intent intent = new Intent(DashboardActivity.this, BookDetailActivity.class);
-            startActivity(intent);
-        });
+        binding.cardRec1.setOnClickListener(v -> openBookDetail(0));
+        binding.cardRec2.setOnClickListener(v -> openBookDetail(1));
+        binding.cardRec3.setOnClickListener(v -> openBookDetail(2));
 
-        binding.cardRec2.setOnClickListener(v -> {
-            Intent intent = new Intent(DashboardActivity.this, BookDetailActivity.class);
-            startActivity(intent);
-        });
-
-        binding.cardRec3.setOnClickListener(v -> {
-            Intent intent = new Intent(DashboardActivity.this, BookDetailActivity.class);
-            startActivity(intent);
-        });
+        // Chỉ báo chấm: cập nhật theo cuộn, tự ẩn khi không cuộn được
+        binding.hsvRecommendations.setOnScrollChangeListener(
+                (View v, int scrollX, int scrollY, int oldScrollX, int oldScrollY) -> updateDotsIndicator());
+        binding.hsvRecommendations.post(this::updateDotsIndicator);
 
         // Thanh điều hướng dưới cùng (Bottom Navigation)
+        // Xem tất cả gợi ý -> mở Tủ sách
+        binding.tvSeeAllAi.setOnClickListener(v -> {
+            Intent intent = new Intent(DashboardActivity.this, LibraryActivity.class);
+            startActivity(intent);
+        });
+
         binding.navHome.setOnClickListener(v -> {
             // Đang ở Trang chủ
         });
@@ -173,123 +134,148 @@ public class DashboardActivity extends AppCompatActivity {
         binding.navLibrary.setOnClickListener(v -> {
             Intent intent = new Intent(DashboardActivity.this, LibraryActivity.class);
             startActivity(intent);
-            overridePendingTransition(0, 0);
+            disableTransitionAnimation();
             finish();
         });
 
         binding.navProfile.setOnClickListener(v -> {
             Intent intent = new Intent(DashboardActivity.this, ProfileActivity.class);
             startActivity(intent);
-            overridePendingTransition(0, 0);
+            disableTransitionAnimation();
             finish();
         });
     }
 
-    private void fetchRecentBooks(String token) {
-
-        if (token == null || token.isEmpty()) {
-            return;
+    private void disableTransitionAnimation() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0);
+        } else {
+            disableLegacyTransition();
         }
-
-        booksApi.getRecentBooks("Bearer " + token)
-                .enqueue(new Callback<BooksResponse>() {
-
-                    @Override
-                    public void onResponse(
-                            Call<BooksResponse> call,
-                            Response<BooksResponse> response
-                    ) {
-                        if (response.isSuccessful()
-                                && response.body() != null
-                                && response.body().isSuccess()) {
-
-                            List<Book> books = response.body().getData();
-
-                            if (books != null && !books.isEmpty()) {
-
-                                // Chỉ hiển thị tối đa 5 sách
-                                if (books.size() > 5) {
-                                    books = books.subList(0, 5);
-                                }
-
-                                recentBookAdapter.setBooks(books);
-                                binding.tvRecentEmpty.setVisibility(View.GONE);
-
-                            } else {
-                                binding.tvRecentEmpty.setVisibility(View.VISIBLE);
-                            }
-
-                        } else {
-                            Log.e("RecentBooks", "API Error: " + response.code());
-                            binding.tvRecentEmpty.setVisibility(View.VISIBLE);
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(
-                            Call<BooksResponse> call,
-                            Throwable t
-                    ) {
-                        Log.e("RecentBooks", "Connection error", t);
-                        binding.tvRecentEmpty.setVisibility(View.VISIBLE);
-                    }
-                });
     }
 
-    private void fetchMostReadBooks(String token) {
+    @SuppressWarnings("deprecation")
+    private void disableLegacyTransition() {
+        overridePendingTransition(0, 0);
+    }
 
-        if (token == null || token.isEmpty()) {
+    private void loadTodayReadingTime() {
+        repository.getTodayReadingTimeLive().observe(this, durationMs -> {
+            long duration = (durationMs != null) ? durationMs : 0L;
+            binding.tvTodayReadingTime.setText(formatDuration(duration));
+        });
+    }
+
+    private String formatDuration(long durationMs) {
+        if (durationMs <= 0) return "0 phút";
+        
+        long hours = durationMs / (1000 * 60 * 60);
+        long minutes = (durationMs / (1000 * 60)) % 60;
+        
+        if (hours > 0) {
+            return hours + " giờ " + minutes + " phút";
+        } else {
+            return minutes + " phút";
+        }
+    }
+
+    private void openBookDetail(int index) {
+        Intent intent = new Intent(DashboardActivity.this, BookDetailActivity.class);
+        if (index < recommendedBooks.size()) {
+            Book book = recommendedBooks.get(index);
+            intent.putExtra("book_id", book.getBookID());
+            intent.putExtra("book_title", book.getTitle());
+            intent.putExtra("book_author", book.getAuthor());
+            intent.putExtra("book_category", book.getCategoryName());
+            intent.putExtra("book_description", book.getDescription());
+        }
+        startActivity(intent);
+    }
+
+    private void fetchRecommendedBooks() {
+        String token = sessionManager.getToken();
+        if (token == null || token.isEmpty()) return;
+
+        BooksApi booksApi = ApiClient.getClient().create(BooksApi.class);
+        booksApi.getBooks("Bearer " + token).enqueue(new Callback<BooksResponse>() {
+            @Override
+            public void onResponse(Call<BooksResponse> call, Response<BooksResponse> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
+                    List<Book> books = response.body().getData();
+                    if (books != null && !books.isEmpty()) {
+                        recommendedBooks.clear();
+                        recommendedBooks.addAll(books);
+
+                        if (books.size() >= 1) {
+                            Book b1 = books.get(0);
+                            binding.tvRec1Title.setText(b1.getTitle());
+                            binding.tvRec1Cover.setText(b1.getTitle());
+                            binding.tvRec1Author.setText(b1.getAuthor() != null ? b1.getAuthor() : "Khuyết danh");
+                        }
+                        if (books.size() >= 2) {
+                            Book b2 = books.get(1);
+                            binding.tvRec2Title.setText(b2.getTitle());
+                            binding.tvRec2Cover.setText(b2.getTitle());
+                            binding.tvRec2Author.setText(b2.getAuthor() != null ? b2.getAuthor() : "Khuyết danh");
+                        }
+                        if (books.size() >= 3) {
+                            Book b3 = books.get(2);
+                            binding.tvRec3Title.setText(b3.getTitle());
+                            binding.tvRec3Cover.setText(b3.getTitle());
+                            binding.tvRec3Author.setText(b3.getAuthor() != null ? b3.getAuthor() : "Khuyết danh");
+                        }
+                    }
+                }
+            }
+
+            @Override
+            public void onFailure(Call<BooksResponse> call, Throwable t) {
+                // Keep default recommendation UI
+            }
+        });
+    }
+
+    // Cap nhat chinh sach chấm: an khi khong cuon duoc, dong boi khi cuon
+    private void updateDotsIndicator() {
+        if (binding == null || binding.hsvRecommendations == null) return;
+        View content = binding.hsvRecommendations.getChildAt(0);
+        if (content == null) return;
+
+        int viewport = binding.hsvRecommendations.getWidth();
+        int contentWidth = content.getWidth();
+        int maxScroll = Math.max(0, contentWidth - viewport);
+
+        if (maxScroll <= 0) {
+            // Khong vuot qua man hinh -> an han chi bao cho khoi gay hieu nham
+            binding.dotsContainer.setVisibility(View.GONE);
             return;
         }
 
-        booksApi.getMostReadBooks("Bearer " + token)
-                .enqueue(new Callback<BooksResponse>() {
+        binding.dotsContainer.setVisibility(View.VISIBLE);
 
-                    @Override
-                    public void onResponse(
-                            Call<BooksResponse> call,
-                            Response<BooksResponse> response
-                    ) {
-                        if (response.isSuccessful()
-                                && response.body() != null
-                                && response.body().isSuccess()) {
+        View[] dots = {binding.dotRec1, binding.dotRec2, binding.dotRec3};
+        int dotCount = dots.length;
+        int activeIndex = Math.round(
+                ((float) binding.hsvRecommendations.getScrollX() / maxScroll) * (dotCount - 1));
+        activeIndex = Math.max(0, Math.min(dotCount - 1, activeIndex));
 
-                            List<Book> books = response.body().getData();
+        int activeColor = Color.parseColor("#2563EB");
+        int inactiveColor = Color.parseColor("#CBD5E1");
+        int activeWidth = dp(16);
+        int inactiveWidth = dp(4);
 
-                            if (books != null && !books.isEmpty()) {
+        for (int i = 0; i < dotCount; i++) {
+            View dot = dots[i];
+            dot.setBackgroundTintList(ColorStateList.valueOf(i == activeIndex ? activeColor : inactiveColor));
+            ViewGroup.LayoutParams lp = dot.getLayoutParams();
+            if (lp != null) {
+                lp.width = (i == activeIndex) ? activeWidth : inactiveWidth;
+                dot.setLayoutParams(lp);
+            }
+        }
+    }
 
-                                // Chi hien thi toi da 5 sach
-                                if (books.size() > 5) {
-                                    books = books.subList(0, 5);
-                                }
-
-                                mostReadBookAdapter.setBooks(books);
-
-                                binding.tvMostReadEmpty.setVisibility(View.GONE);
-
-                            } else {
-                                binding.tvMostReadEmpty.setVisibility(View.VISIBLE);
-                            }
-
-                        } else {
-                            Log.e(
-                                    "MostReadBooks",
-                                    "API Error: " + response.code()
-                            );
-
-                            binding.tvMostReadEmpty.setVisibility(View.VISIBLE);
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(
-                            Call<BooksResponse> call,
-                            Throwable t
-                    ) {
-                        Log.e("MostReadBooks", "Connection error", t);
-
-                        binding.tvMostReadEmpty.setVisibility(View.VISIBLE);
-                    }
-                });
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density);
     }
 }

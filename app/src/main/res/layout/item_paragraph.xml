@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/paragraphContainer"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="20dp"
+    android:paddingEnd="20dp"
+    android:paddingTop="2dp"
+    android:paddingBottom="8dp">
+
+    <!-- Optional blockquote accent wrapper -->
+    <LinearLayout
+        android:id="@+id/textWrapper"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <View
+            android:id="@+id/quoteAccentBar"
+            android:layout_width="3dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="12dp"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="4dp"
+            android:background="#60A5FA"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/txtParagraph"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textSize="18sp"
+            android:fontFamily="serif"
+            android:lineSpacingMultiplier="1.6"
+            android:textIsSelectable="true"
+            android:textColor="#1F2937" />
+    </LinearLayout>
+
+    <!-- Scene break divider (<hr>) -->
+    <View
+        android:id="@+id/dividerParagraph"
+        android:layout_width="96dp"
+        android:layout_height="1.5dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="16dp"
+        android:layout_marginBottom="16dp"
+        android:background="#9CA3AF"
+        android:alpha="0.45"
+        android:visibility="gone" />
+
+    <!-- Image paragraph (loaded asynchronously via Glide) -->
+    <ImageView
+        android:id="@+id/imgParagraph"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:adjustViewBounds="true"
+        android:scaleType="fitCenter"
+        android:contentDescription="Hình ảnh sách"
+        android:visibility="gone"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="8dp" />
+
+</LinearLayout>

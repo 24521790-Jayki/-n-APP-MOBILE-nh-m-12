@@ -79,7 +79,7 @@
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
-            <!-- Chip 2: Thư viện nửa đêm -->
+            <!-- Chip 2: Sách đã lưu 1 -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -88,11 +88,11 @@
                 android:backgroundTint="#F1F5F9"
                 android:paddingHorizontal="16dp"
                 android:paddingVertical="6dp"
-                android:text="Thư viện nửa đêm"
+                android:text="Sách đã lưu 1"
                 android:textColor="#4B5563"
                 android:textSize="13sp" />
 
-            <!-- Chip 3: Nhà giả kim -->
+            <!-- Chip 3: Sách đã lưu 2 -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -101,7 +101,7 @@
                 android:backgroundTint="#F1F5F9"
                 android:paddingHorizontal="16dp"
                 android:paddingVertical="6dp"
-                android:text="Nhà giả kim"
+                android:text="Sách đã lưu 2"
                 android:textColor="#4B5563"
                 android:textSize="13sp" />
         </LinearLayout>
@@ -238,7 +238,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="6dp"
-                                android:text="Thư viện nửa đêm"
+                                android:text="Sách đã lưu"
                                 android:textColor="#4B5563"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
@@ -363,7 +363,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="6dp"
-                                android:text="Thư viện nửa đêm"
+                                android:text="Sách đã lưu"
                                 android:textColor="#4B5563"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />

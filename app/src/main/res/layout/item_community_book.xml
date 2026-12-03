@@ -74,7 +74,7 @@
                 android:layout_marginTop="4dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Kinh tế học vĩ mô thực chiến"
+                android:text="Tên sách"
                 android:textColor="#0F172A"
                 android:textSize="14sp"
                 android:textStyle="bold" />

@@ -268,7 +268,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:maxLines="1"
-                            android:text="Thư viện nửa đêm"
+                            android:text="Sách ngoại tuyến 1"
                             android:textColor="#111827"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -278,7 +278,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:maxLines="1"
-                            android:text="Matt Haig"
+                            android:text="Tác giả"
                             android:textColor="#6B7280"
                             android:textSize="12sp" />
 
@@ -417,7 +417,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:maxLines="1"
-                            android:text="Đi tìm lẽ sống"
+                            android:text="Sách ngoại tuyến 2"
                             android:textColor="#111827"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -427,7 +427,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:maxLines="1"
-                            android:text="Viktor E. Frankl"
+                            android:text="Tác giả"
                             android:textColor="#6B7280"
                             android:textSize="12sp" />
 
@@ -566,7 +566,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:maxLines="1"
-                            android:text="Nhà giả kim"
+                            android:text="Sách ngoại tuyến 3"
                             android:textColor="#111827"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -576,7 +576,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:maxLines="1"
-                            android:text="Paulo Coelho"
+                            android:text="Tác giả"
                             android:textColor="#6B7280"
                             android:textSize="12sp" />
 

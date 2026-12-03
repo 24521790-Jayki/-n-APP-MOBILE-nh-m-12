@@ -18,14 +18,8 @@ public class QuoteGeneratorActivity extends AppCompatActivity {
         // Nút Quay lại
         binding.btnBack.setOnClickListener(v -> finish());
 
-        // Nút Lưu ảnh
-        binding.btnSaveImage.setOnClickListener(v -> 
-            Toast.makeText(this, "Đã lưu ảnh Quote vào thư viện ảnh!", Toast.LENGTH_SHORT).show()
-        );
-
-        // Nút Chia sẻ ảnh
-        binding.btnShareImage.setOnClickListener(v -> 
-            Toast.makeText(this, "Mở ứng dụng chia sẻ ảnh...", Toast.LENGTH_SHORT).show()
-        );
+        // Tạm thời vô hiệu hóa - chỉ hiển thị thông báo VIP
+        Toast.makeText(this, "Vui lòng nạp VIP để tiếp tục", Toast.LENGTH_LONG).show();
+        finish();
     }
 }

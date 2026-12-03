@@ -1,13 +1,20 @@
 package com.example.group12;
 
+import android.content.ContentResolver;
+import android.content.Intent;
+import android.database.Cursor;
+import android.net.Uri;
 import android.os.Bundle;
+import android.provider.OpenableColumns;
 import android.widget.ArrayAdapter;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AlertDialog;
 
 import android.view.View;
-import androidx.appcompat.app.AlertDialog;
 
 import com.example.group12.api.ApiClient;
 import com.example.group12.api.BooksApi;
@@ -17,8 +24,12 @@ import com.example.group12.api.Category;
 import com.example.group12.api.CreateBookRequest;
 import com.example.group12.api.CreateBookResponse;
 import com.example.group12.api.SessionManager;
+import com.example.group12.db.entity.BookEntity;
+import com.example.group12.repository.BookRepository;
 import com.example.group12.databinding.ActivityUploadBookBinding;
+import com.example.group12.util.FileUtil;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -30,12 +41,15 @@ public class UploadBookActivity extends AppCompatActivity {
 
     private ActivityUploadBookBinding binding;
     private SessionManager sessionManager;
+    private BookRepository bookRepository;
 
     private final List<Category> categoryList = new ArrayList<>();
 
     private boolean isEditMode = false;
     private int bookId = -1;
     private int selectedCategoryId = -1;
+    private File selectedEpubFile = null;
+    private ActivityResultLauncher<Intent> epubPickerLauncher;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -44,7 +58,24 @@ public class UploadBookActivity extends AppCompatActivity {
         binding = ActivityUploadBookBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
+        epubPickerLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                result -> {
+                    if (result.getResultCode() == RESULT_OK && result.getData() != null && result.getData().getData() != null) {
+                        Uri uri = result.getData().getData();
+                        String name = getFileName(uri);
+                        selectedEpubFile = uri.getPath() != null ? new File(uri.getPath()) : null;
+                        if (name != null && binding.etBookTitle.getText().toString().trim().isEmpty()) {
+                            int dot = name.lastIndexOf('.');
+                            binding.etBookTitle.setText(dot > 0 ? name.substring(0, dot) : name);
+                        }
+                        extractAndFillSeriesInfo();
+                    }
+                }
+        );
+
         sessionManager = new SessionManager(this);
+        bookRepository = BookRepository.getInstance(this);
 
         // Chi Admin moi duoc them sach
         if (!sessionManager.isLoggedIn()
@@ -100,6 +131,53 @@ public class UploadBookActivity extends AppCompatActivity {
         binding.btnSubmitReview.setText("Thêm sách");
         binding.btnSubmitReview.setOnClickListener(v -> saveBook());
         binding.btnDeleteBook.setOnClickListener(v -> confirmDeleteBook());
+
+        // Nut chon file EPUB
+        binding.btnChooseFile.setOnClickListener(v -> selectEpubFile());
+
+        // Neu co file EPUB da chon, trich xuat series info
+        if (selectedEpubFile != null) {
+            extractAndFillSeriesInfo();
+        }
+    }
+
+    // Trich xuat thong tin series tu ten file EPUB da chon (vd: Hyouka - Tap 1)
+    private void extractAndFillSeriesInfo() {
+        if (selectedEpubFile == null) return;
+        String name = selectedEpubFile.getName();
+        int dot = name.lastIndexOf('.');
+        if (dot > 0) name = name.substring(0, dot);
+        // Ten series la phan truoc dau gach ngang hoac "Tap"
+        String series = name;
+        int sep = name.indexOf(" - ");
+        if (sep > 0) series = name.substring(0, sep).trim();
+        if (series.isEmpty()) series = name.trim();
+        // Ten series detect duoc se dung khi luu metadata sach
+    }
+
+    // Mo trinh chon file EPUB tu may
+    private void selectEpubFile() {
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+        intent.setType("*/*");
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        epubPickerLauncher.launch(Intent.createChooser(intent, "Chọn file EPUB"));
+    }
+
+    private String getFileName(Uri uri) {
+        String result = null;
+        if ("content".equals(uri.getScheme())) {
+            Cursor cursor = getContentResolver().query(uri, null, null, null, null);
+            try {
+                if (cursor != null && cursor.moveToFirst()) {
+                    int idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                    if (idx >= 0) result = cursor.getString(idx);
+                }
+            } finally {
+                if (cursor != null) cursor.close();
+            }
+        }
+        if (result == null) result = uri.getLastPathSegment();
+        return result;
     }
 
     // Lay danh sach the loai tu Backend

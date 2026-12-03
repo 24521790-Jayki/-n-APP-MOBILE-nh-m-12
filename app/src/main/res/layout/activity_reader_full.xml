@@ -432,7 +432,7 @@
                 android:layout_marginTop="4dp"
                 android:layout_marginBottom="20dp"
                 android:fontFamily="serif"
-                android:text="Thư viện nửa đêm"
+                android:text="Nội dung sách"
                 android:textColor="#111827"
                 android:textSize="24sp"
                 android:textStyle="bold" />
