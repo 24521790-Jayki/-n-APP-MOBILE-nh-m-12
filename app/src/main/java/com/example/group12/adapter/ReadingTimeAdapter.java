@@ -80,14 +80,16 @@ public class ReadingTimeAdapter extends RecyclerView.Adapter<ReadingTimeAdapter.
 
     private String formatDuration(long durationMs) {
         if (durationMs <= 0) return "0 phút";
-        
+
         long hours = TimeUnit.MILLISECONDS.toHours(durationMs);
         long minutes = TimeUnit.MILLISECONDS.toMinutes(durationMs) % 60;
-        
+
         if (hours > 0) {
             return String.format(Locale.getDefault(), "%d giờ %d phút", hours, minutes);
-        } else {
+        } else if (minutes > 0) {
             return String.format(Locale.getDefault(), "%d phút", minutes);
+        } else {
+            return "< 1 phút";
         }
     }
 }

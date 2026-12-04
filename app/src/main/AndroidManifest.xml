@@ -52,6 +52,7 @@
         <activity android:name=".BookDetailActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ReaderActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ReadingTimeActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ReadingHistoryActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".AudioPlayerActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".AudioLibraryActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".CommunityLibraryActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />

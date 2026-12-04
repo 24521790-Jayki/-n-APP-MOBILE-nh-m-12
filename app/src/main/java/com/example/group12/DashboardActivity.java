@@ -8,11 +8,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
 
-import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 
 import com.example.group12.api.ApiClient;
 import com.example.group12.api.Book;
@@ -39,18 +35,20 @@ public class DashboardActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
         binding = ActivityDashboardBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
         sessionManager = new SessionManager(this);
         repository = BookRepository.getInstance(this);
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
-            return insets;
-        });
+        com.example.group12.util.WindowInsetsHelper.applyStandardInsets(
+                this,
+                binding.getRoot(),
+                binding.topHeader,
+                null,
+                binding.bottomNavContainer,
+                false
+        );
 
         // Hiển thị tên người dùng
         String fullName = sessionManager.getFullName();
@@ -98,9 +96,9 @@ public class DashboardActivity extends AppCompatActivity {
             startActivity(intent);
         });
         
-        // Thẻ Thời gian đọc (grid) -> Mở ReadingTimeActivity
+        // Thẻ Lịch sử đọc (grid) -> Mở ReadingHistoryActivity
         binding.cardReadingTimeStats.setOnClickListener(v -> {
-            Intent intent = new Intent(DashboardActivity.this, ReadingTimeActivity.class);
+            Intent intent = new Intent(DashboardActivity.this, ReadingHistoryActivity.class);
             startActivity(intent);
         });
 
@@ -168,14 +166,16 @@ public class DashboardActivity extends AppCompatActivity {
 
     private String formatDuration(long durationMs) {
         if (durationMs <= 0) return "0 phút";
-        
+
         long hours = durationMs / (1000 * 60 * 60);
         long minutes = (durationMs / (1000 * 60)) % 60;
-        
+
         if (hours > 0) {
             return hours + " giờ " + minutes + " phút";
-        } else {
+        } else if (minutes > 0) {
             return minutes + " phút";
+        } else {
+            return "< 1 phút";
         }
     }
 

@@ -95,7 +95,6 @@ public class ReaderActivity extends AppCompatActivity
     private final String selectedText = "Có những bình yên chỉ tìm thấy khi ta thôi vội vã.";
 
     private int currentBookId = -1;
-    private long readerOpenTime = 0L;
     private int currentChapterIndex = 0;
     private int currentParagraphIndex = 0;
     private int totalChapters = 0;
@@ -115,8 +114,11 @@ public class ReaderActivity extends AppCompatActivity
     private boolean isUserScrollingSeekBar = false;
     private boolean suppressAutoHide = false;
     private long suppressAutoScrollProgressUntil = 0L;
+    private int rawLeftInsetPx = 0;
+    private int rawRightInsetPx = 0;
     private int rawTopInsetPx = 0;
     private int rawBottomInsetPx = 0;
+    private int rawImeBottomPx = 0;
     private int topInsetPx = 0;
     private int bottomInsetPx = 0;
     private long lastProgressSaveMs = 0L;
@@ -186,12 +188,16 @@ public class ReaderActivity extends AppCompatActivity
     private boolean aiSummaryRequested = false;
     private View aiLoadingView;
 
-    // Theo doi thoi gian doc thuc te
+    // Theo doi thoi gian doc thuc te (nguong toi thieu 30 giay)
+    private static final long MIN_READING_SESSION_MS = 30_000L;
+    private static final long READING_TICK_INTERVAL_MS = 60_000L;
     private BookRepository bookRepository;
     private Handler readingTimeHandler;
     private Runnable readingTimeRunnable;
     private long chapterStartTime = 0L;
     private long accumulatedReadingTime = 0L;
+    private long totalVisitReadingMs = 0L;
+    private boolean hasSavedSessionInVisit = false;
     private boolean isReadingActive = false;
 
     // Trinh chon file font ngoai (.ttf / .otf)
@@ -216,7 +222,6 @@ public class ReaderActivity extends AppCompatActivity
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
-        readerOpenTime = System.currentTimeMillis();
         binding = ActivityReaderBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         aiChatBinding = LayoutReaderAiChatBinding.bind(findViewById(R.id.cardAiChat));
@@ -283,13 +288,24 @@ public class ReaderActivity extends AppCompatActivity
 
     private void setupWindowInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            rawTopInsetPx = systemBars.top;
-            rawBottomInsetPx = systemBars.bottom;
+            Insets bars = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+            );
+            Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
+            rawLeftInsetPx = bars.left;
+            rawRightInsetPx = bars.right;
+            rawTopInsetPx = bars.top;
+            rawBottomInsetPx = bars.bottom;
+            rawImeBottomPx = ime.bottom;
 
-            binding.topBar.setPadding(0, rawTopInsetPx, 0, 0);
-            binding.bottomBar.setPadding(0, 0, 0, rawBottomInsetPx);
-            binding.layoutPageInfoBar.setPadding(dp(20), dp(6), dp(20), dp(8) + rawBottomInsetPx);
+            binding.topBar.setPadding(rawLeftInsetPx, rawTopInsetPx, rawRightInsetPx, 0);
+            binding.bottomBar.setPadding(rawLeftInsetPx, 0, rawRightInsetPx, rawBottomInsetPx);
+            binding.layoutPageInfoBar.setPadding(
+                    dp(20) + rawLeftInsetPx,
+                    dp(6),
+                    dp(20) + rawRightInsetPx,
+                    dp(8) + rawBottomInsetPx
+            );
             updateBottomStackInset();
 
             applyReaderContentPadding();
@@ -305,9 +321,9 @@ public class ReaderActivity extends AppCompatActivity
         topInsetPx = dp(56) + rawTopInsetPx;
         bottomInsetPx = dp(104) + rawBottomInsetPx;
         binding.recyclerViewParagraphs.setPadding(
-                binding.recyclerViewParagraphs.getPaddingLeft(),
+                rawLeftInsetPx,
                 topInsetPx + vertMarginPx,
-                binding.recyclerViewParagraphs.getPaddingRight(),
+                rawRightInsetPx,
                 bottomInsetPx + vertMarginPx
         );
         if (pageAdapter != null) {
@@ -318,9 +334,10 @@ public class ReaderActivity extends AppCompatActivity
     private void updateBottomStackInset() {
         boolean bottomBarShown = binding.bottomBar.getVisibility() == View.VISIBLE;
         boolean pageInfoShown = binding.layoutPageInfoBar.getVisibility() == View.VISIBLE;
-        binding.bottomStackContainer.setPadding(
-                0, 0, 0, (!bottomBarShown && !pageInfoShown) ? rawBottomInsetPx : 0
-        );
+        int targetBottom = rawImeBottomPx > rawBottomInsetPx
+                ? rawImeBottomPx
+                : ((!bottomBarShown && !pageInfoShown) ? rawBottomInsetPx : 0);
+        binding.bottomStackContainer.setPadding(0, 0, 0, targetBottom);
     }
 
     private void applyWindowBehavior() {
@@ -1472,6 +1489,7 @@ public class ReaderActivity extends AppCompatActivity
     }
 
     private void saveProgressThrottled(int paraIdx, int sentIdx) {
+        if (!hasReachedMinReadingThreshold()) return;
         long now = System.currentTimeMillis();
         if (now - lastProgressSaveMs < 1500L) return;
         lastProgressSaveMs = now;
@@ -1726,48 +1744,60 @@ public class ReaderActivity extends AppCompatActivity
             public void run() {
                 if (isReadingActive && currentBookId != -1) {
                     long now = System.currentTimeMillis();
-                    accumulatedReadingTime += (now - chapterStartTime);
+                    long elapsed = Math.max(0L, now - chapterStartTime);
+                    accumulatedReadingTime += elapsed;
+                    totalVisitReadingMs += elapsed;
                     chapterStartTime = now;
-                    saveAccumulatedReadingTime();
-                    readingTimeHandler.postDelayed(this, 60000);
+                    saveAccumulatedReadingTimeIfEligible();
+                    readingTimeHandler.postDelayed(this, READING_TICK_INTERVAL_MS);
                 }
             }
         };
-        startReadingTimeTracking();
     }
 
-    private void startReadingTimeTracking() {
-        if (currentBookId != -1) {
-            isReadingActive = true;
-            chapterStartTime = System.currentTimeMillis();
-            accumulatedReadingTime = 0L;
-            readingTimeHandler.post(readingTimeRunnable);
+    private boolean hasReachedMinReadingThreshold() {
+        if (hasSavedSessionInVisit || totalVisitReadingMs >= MIN_READING_SESSION_MS) {
+            return true;
         }
+        if (isReadingActive && chapterStartTime > 0L) {
+            long liveElapsed = Math.max(0L, System.currentTimeMillis() - chapterStartTime);
+            return (totalVisitReadingMs + liveElapsed) >= MIN_READING_SESSION_MS;
+        }
+        return false;
     }
 
     private void pauseReadingTimeTracking() {
+        boolean wasActive = isReadingActive;
         isReadingActive = false;
         if (readingTimeHandler != null && readingTimeRunnable != null) {
             readingTimeHandler.removeCallbacks(readingTimeRunnable);
         }
-        if (currentBookId != -1 && accumulatedReadingTime > 0) {
+        if (wasActive && currentBookId != -1 && chapterStartTime > 0L) {
             long now = System.currentTimeMillis();
-            accumulatedReadingTime += (now - chapterStartTime);
-            saveAccumulatedReadingTime();
+            long elapsed = Math.max(0L, now - chapterStartTime);
+            accumulatedReadingTime += elapsed;
+            totalVisitReadingMs += elapsed;
+            chapterStartTime = now;
+            saveAccumulatedReadingTimeIfEligible();
         }
     }
 
     private void resumeReadingTimeTracking() {
-        if (currentBookId != -1) {
+        if (currentBookId != -1 && !isReadingActive && readingTimeHandler != null && readingTimeRunnable != null) {
             isReadingActive = true;
             chapterStartTime = System.currentTimeMillis();
-            readingTimeHandler.post(readingTimeRunnable);
+            readingTimeHandler.removeCallbacks(readingTimeRunnable);
+            readingTimeHandler.postDelayed(readingTimeRunnable, READING_TICK_INTERVAL_MS);
         }
     }
 
-    private void saveAccumulatedReadingTime() {
-        if (currentBookId != -1 && accumulatedReadingTime > 0) {
+    private void saveAccumulatedReadingTimeIfEligible() {
+        if (currentBookId == -1 || accumulatedReadingTime <= 0L) {
+            return;
+        }
+        if (accumulatedReadingTime >= MIN_READING_SESSION_MS || hasSavedSessionInVisit) {
             bookRepository.saveReadingSession(currentBookId, 0, 0, accumulatedReadingTime);
+            hasSavedSessionInVisit = true;
             accumulatedReadingTime = 0L;
             chapterStartTime = System.currentTimeMillis();
         }
@@ -1778,14 +1808,7 @@ public class ReaderActivity extends AppCompatActivity
         stopAutoScroll(false);
         clockHandler.removeCallbacks(clockTickRunnable);
         try {
-            if (accumulatedReadingTime > 0 && currentBookId != -1) {
-                accumulatedReadingTime += (System.currentTimeMillis() - chapterStartTime);
-                saveAccumulatedReadingTime();
-            }
-            long dur = readerOpenTime > 0L ? System.currentTimeMillis() - readerOpenTime : 0L;
-            if (dur > 1000L && currentBookId != -1 && viewModel != null) {
-                viewModel.saveReadingSession(currentBookId, 0, 0, dur);
-            }
+            pauseReadingTimeTracking();
         } catch (Exception ignored) {
         }
         super.onDestroy();
@@ -1796,8 +1819,10 @@ public class ReaderActivity extends AppCompatActivity
         super.onPause();
         pauseAutoScroll();
         clockHandler.removeCallbacks(clockTickRunnable);
-        saveProgressNow(currentChapterIndex, currentParagraphIndex, 0);
         pauseReadingTimeTracking();
+        if (hasReachedMinReadingThreshold()) {
+            saveProgressNow(currentChapterIndex, currentParagraphIndex, 0);
+        }
     }
 
     @Override

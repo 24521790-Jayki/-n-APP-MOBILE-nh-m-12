@@ -113,6 +113,9 @@ public class BookRepository {
     // === Reading Session & Stats ===
 
     public void saveReadingSession(int bookId, int chaptersRead, int paragraphsRead, long durationMs) {
+        if (bookId <= 0 || durationMs <= 0L) {
+            return;
+        }
         executor.execute(() -> {
             ReadingSession session = new ReadingSession();
             session.setBookId(bookId);
