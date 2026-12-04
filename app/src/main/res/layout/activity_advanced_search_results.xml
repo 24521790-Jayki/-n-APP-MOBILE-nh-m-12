@@ -16,7 +16,7 @@
         android:background="#FFFFFF"
         android:elevation="2dp"
         android:paddingStart="16dp"
-        android:paddingTop="36dp"
+        android:paddingTop="12dp"
         android:paddingEnd="16dp"
         android:paddingBottom="12dp">
 
@@ -113,40 +113,49 @@
         tools:listitem="@layout/item_advanced_search_result" />
 
     <!-- TRẠNG THÁI RỖNG -->
-    <LinearLayout
-        android:id="@+id/layoutEmptyState"
+    <ScrollView
+        android:id="@+id/scrollEmptyState"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_below="@id/cardFilterSummary"
-        android:gravity="center"
-        android:orientation="vertical"
+        android:clipToPadding="false"
+        android:fillViewport="true"
         android:visibility="gone">
 
-        <ImageView
-            android:layout_width="120dp"
-            android:layout_height="120dp"
-            android:src="@drawable/ic_search"
-            app:tint="#CBD5E1" />
-
-        <TextView
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:id="@+id/layoutEmptyState"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="Không tìm thấy sách phù hợp"
-            android:textColor="#1E293B"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
             android:gravity="center"
-            android:paddingStart="32dp"
-            android:paddingEnd="32dp"
-            android:text="Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm nâng cao"
-            android:textColor="#64748B"
-            android:textSize="12sp" />
-    </LinearLayout>
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <ImageView
+                android:layout_width="120dp"
+                android:layout_height="120dp"
+                android:src="@drawable/ic_search"
+                app:tint="#CBD5E1" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Không tìm thấy sách phù hợp"
+                android:textColor="#1E293B"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:paddingStart="32dp"
+                android:paddingEnd="32dp"
+                android:text="Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm nâng cao"
+                android:textColor="#64748B"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </ScrollView>
 
 </RelativeLayout>

@@ -14,6 +14,7 @@ import com.example.group12.api.BooksApi;
 import com.example.group12.api.BooksResponse;
 import com.example.group12.api.SessionManager;
 import com.example.group12.databinding.ActivityAuthorSearchResultsBinding;
+import com.example.group12.util.WindowInsetsHelper;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -32,6 +33,15 @@ public class AuthorSearchResultsActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         ActivityAuthorSearchResultsBinding binding = ActivityAuthorSearchResultsBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+
+        WindowInsetsHelper.applyStandardInsets(
+                this,
+                binding.getRoot(),
+                binding.topBar,
+                binding.rvAuthorResults,
+                null,
+                false
+        );
 
         binding.btnBack.setOnClickListener(v -> finish());
 

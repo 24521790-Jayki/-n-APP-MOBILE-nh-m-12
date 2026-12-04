@@ -17,7 +17,7 @@
         android:background="#FAF8F5"
         android:elevation="0dp"
         android:paddingStart="16dp"
-        android:paddingTop="32dp"
+        android:paddingTop="12dp"
         android:paddingEnd="16dp"
         android:paddingBottom="12dp">
 
@@ -34,11 +34,15 @@
             app:tint="#4C1D95" />
 
         <TextView
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_centerVertical="true"
             android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:layout_toStartOf="@id/btnFavorite"
             android:layout_toEndOf="@id/btnBack"
+            android:ellipsize="end"
+            android:maxLines="1"
             android:text="Đang phát Sách nói"
             android:textColor="#111827"
             android:textSize="17sp"
@@ -57,30 +61,11 @@
             app:tint="#7C3AED" />
     </RelativeLayout>
 
-    <!-- 2. BOTTOM BAR CỐ ĐỊNH Ở ĐÁY -->
-    <LinearLayout
-        android:id="@+id/bottomBarContainer"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_alignParentBottom="true"
-        android:background="#FAF8F5"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:paddingTop="2dp"
-        android:paddingBottom="24dp">
-
-        <View
-            android:layout_width="134dp"
-            android:layout_height="4dp"
-            android:layout_gravity="center_horizontal"
-            android:background="#111827" />
-    </LinearLayout>
-
     <!-- 3. VÙNG NỘI DUNG CHÍNH (NESTEDSCROLLVIEW) -->
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/nestedScrollView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_above="@id/bottomBarContainer"
         android:layout_below="@id/topBar"
         android:clipToPadding="false"
         android:fillViewport="true">

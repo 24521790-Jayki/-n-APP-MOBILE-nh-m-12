@@ -10,18 +10,25 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.group12.databinding.ActivityAiDictionaryBinding;
 import com.example.group12.translate.AiAnalysis;
 import com.example.group12.translate.DictionaryEntry;
 import com.example.group12.translate.TranslatorRepository;
+import com.example.group12.util.WindowInsetsHelper;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.List;
 import java.util.Locale;
 
 public class AiDictionaryActivity extends AppCompatActivity {
+
+    private static final String STATE_FROM_LANG = "state_from_lang";
+    private static final String STATE_TO_LANG = "state_to_lang";
+    private static final String STATE_SELECTED_TEXT = "state_selected_text";
+    private static final String STATE_TRANSLATED_TEXT = "state_translated_text";
 
     private static final String[] LANG_CODES = {"en", "vi", "ja", "ko", "zh", "fr", "de", "es", "th", "id"};
     private static final String[] LANG_NAMES = {"Anh", "Việt", "Nhật", "Hàn", "Trung", "Pháp", "Đức", "Tây Ban Nha", "Thái", "Indonesia"};
@@ -41,17 +48,30 @@ public class AiDictionaryActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityAiDictionaryBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        WindowInsetsHelper.applyStandardInsets(
+                this,
+                binding.getRoot(),
+                binding.topBar,
+                binding.nestedScrollView,
+                binding.bottomBarContainer,
+                true
+        );
 
         translator = new TranslatorRepository(this);
 
-        if (getIntent() != null && getIntent().hasExtra("selected_text")) {
+        if (savedInstanceState != null) {
+            fromLang = savedInstanceState.getString(STATE_FROM_LANG, "en");
+            toLang = savedInstanceState.getString(STATE_TO_LANG, "vi");
+            selectedText = savedInstanceState.getString(STATE_SELECTED_TEXT, "");
+            translatedText = savedInstanceState.getString(STATE_TRANSLATED_TEXT, "");
+        } else if (getIntent() != null && getIntent().hasExtra("selected_text")) {
             String t = getIntent().getStringExtra("selected_text");
             if (t != null && !t.trim().isEmpty()) selectedText = t;
         }
+        updateLanguageCard();
         if (!selectedText.isEmpty()) {
             binding.tvSelectedText.setText(selectedText);
             binding.tvNote.setVisibility(View.GONE);
-            updateLanguageCard();
             analyzeText(selectedText);
         }
 
@@ -73,6 +93,15 @@ public class AiDictionaryActivity extends AppCompatActivity {
         });
 
         initTts();
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(STATE_FROM_LANG, fromLang);
+        outState.putString(STATE_TO_LANG, toLang);
+        outState.putString(STATE_SELECTED_TEXT, selectedText);
+        outState.putString(STATE_TRANSLATED_TEXT, translatedText);
     }
 
     private void analyzeText(String text) {

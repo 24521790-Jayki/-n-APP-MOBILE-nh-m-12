@@ -10,6 +10,7 @@ import android.view.inputmethod.EditorInfo;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
@@ -23,6 +24,7 @@ import com.example.group12.api.BooksApi;
 import com.example.group12.api.BooksResponse;
 import com.example.group12.api.SessionManager;
 import com.example.group12.databinding.ActivitySearchResultsBinding;
+import com.example.group12.util.WindowInsetsHelper;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -37,6 +39,10 @@ import retrofit2.Response;
 
 public class SearchResultsActivity extends AppCompatActivity {
 
+    private static final String STATE_FILTER = "state_filter";
+    private static final String STATE_SORT_ASC = "state_sort_asc";
+    private static final String STATE_HAS_CUSTOM_SORT = "state_has_custom_sort";
+
     private ActivitySearchResultsBinding binding;
     private SearchResultAdapter bookAdapter;
     private AuthorSearchAdapter authorAdapter;
@@ -46,32 +52,47 @@ public class SearchResultsActivity extends AppCompatActivity {
 
     private String currentFilter = "all";
     private boolean isSortedAsc = false;
+    private boolean hasCustomSort = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         binding = ActivitySearchResultsBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        WindowInsetsHelper.applyStandardInsets(
+                this,
+                binding.getRoot(),
+                binding.topContainer,
+                binding.rvSearchResults,
+                binding.scrollEmptyState,
+                null,
+                true
+        );
 
         bookAdapter = new SearchResultAdapter();
         authorAdapter = new AuthorSearchAdapter();
 
         binding.rvSearchResults.setLayoutManager(new LinearLayoutManager(this));
 
-        // Khong can du lieu mau - chi tai tu API
-        // initSampleData();
-
-        // Lấy filter_type từ Intent nếu có
-        String incomingFilter = getIntent().getStringExtra("filter_type");
-        if (incomingFilter != null && !incomingFilter.isEmpty()) {
-            currentFilter = incomingFilter;
-        }
-
-        String query = getIntent().getStringExtra("search_query");
-        if (query != null && !query.isEmpty()) {
-            binding.edtSearchQuery.setText(query);
+        String query;
+        if (savedInstanceState != null) {
+            currentFilter = savedInstanceState.getString(STATE_FILTER, "all");
+            isSortedAsc = savedInstanceState.getBoolean(STATE_SORT_ASC, false);
+            hasCustomSort = savedInstanceState.getBoolean(STATE_HAS_CUSTOM_SORT, false);
+            query = binding.edtSearchQuery.getText() != null
+                    ? binding.edtSearchQuery.getText().toString().trim()
+                    : "";
         } else {
-            query = "";
+            String incomingFilter = getIntent().getStringExtra("filter_type");
+            if (incomingFilter != null && !incomingFilter.isEmpty()) {
+                currentFilter = incomingFilter;
+            }
+            query = getIntent().getStringExtra("search_query");
+            if (query != null && !query.isEmpty()) {
+                binding.edtSearchQuery.setText(query);
+            } else {
+                query = "";
+            }
         }
 
         setupChipFilters();
@@ -117,14 +138,30 @@ public class SearchResultsActivity extends AppCompatActivity {
 
         // Nút Sắp xếp
         binding.btnSort.setOnClickListener(v -> {
+            hasCustomSort = true;
             isSortedAsc = !isSortedAsc;
-            Collections.sort(allBooks, (b1, b2) -> {
-                int cmp = b1.getTitle().compareToIgnoreCase(b2.getTitle());
-                return isSortedAsc ? cmp : -cmp;
-            });
+            applyCurrentSort();
             String sortMsg = isSortedAsc ? "Sắp xếp: Tên A-Z" : "Sắp xếp: Tên Z-A";
             Toast.makeText(this, sortMsg, Toast.LENGTH_SHORT).show();
             applyFilterAndSearch(binding.edtSearchQuery.getText().toString().trim(), currentFilter);
+        });
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(STATE_FILTER, currentFilter);
+        outState.putBoolean(STATE_SORT_ASC, isSortedAsc);
+        outState.putBoolean(STATE_HAS_CUSTOM_SORT, hasCustomSort);
+    }
+
+    private void applyCurrentSort() {
+        if (!hasCustomSort) {
+            return;
+        }
+        Collections.sort(allBooks, (b1, b2) -> {
+            int cmp = b1.getTitle().compareToIgnoreCase(b2.getTitle());
+            return isSortedAsc ? cmp : -cmp;
         });
     }
 
@@ -185,12 +222,23 @@ public class SearchResultsActivity extends AppCompatActivity {
                             }
                         }
                     }
-                    applyFilterAndSearch(initialQuery, currentFilter);
+                    applyCurrentSort();
+                    applyFilterAndSearch(
+                            binding.edtSearchQuery.getText() != null
+                                    ? binding.edtSearchQuery.getText().toString().trim()
+                                    : initialQuery,
+                            currentFilter
+                    );
                 }
 
                 @Override
                 public void onFailure(Call<BooksResponse> call, Throwable t) {
-                    applyFilterAndSearch(initialQuery, currentFilter);
+                    applyFilterAndSearch(
+                            binding.edtSearchQuery.getText() != null
+                                    ? binding.edtSearchQuery.getText().toString().trim()
+                                    : initialQuery,
+                            currentFilter
+                    );
                 }
             });
         } else {
@@ -262,11 +310,11 @@ public class SearchResultsActivity extends AppCompatActivity {
             if (count > 0) {
                 binding.tvResultCount.setText("Tìm thấy " + count + " tác giả phù hợp");
                 binding.rvSearchResults.setVisibility(View.VISIBLE);
-                binding.layoutEmptyState.setVisibility(View.GONE);
+                binding.scrollEmptyState.setVisibility(View.GONE);
             } else {
                 binding.tvResultCount.setText("Không tìm thấy tác giả phù hợp");
                 binding.rvSearchResults.setVisibility(View.GONE);
-                binding.layoutEmptyState.setVisibility(View.VISIBLE);
+                binding.scrollEmptyState.setVisibility(View.VISIBLE);
             }
 
         } else {
@@ -299,11 +347,11 @@ public class SearchResultsActivity extends AppCompatActivity {
             if (count > 0) {
                 binding.tvResultCount.setText("Tìm thấy " + count + " kết quả cho \"" + typeName + "\"" + (query.isEmpty() ? "" : " (" + query + ")"));
                 binding.rvSearchResults.setVisibility(View.VISIBLE);
-                binding.layoutEmptyState.setVisibility(View.GONE);
+                binding.scrollEmptyState.setVisibility(View.GONE);
             } else {
                 binding.tvResultCount.setText("Không tìm thấy kết quả phù hợp");
                 binding.rvSearchResults.setVisibility(View.GONE);
-                binding.layoutEmptyState.setVisibility(View.VISIBLE);
+                binding.scrollEmptyState.setVisibility(View.VISIBLE);
             }
         }
     }

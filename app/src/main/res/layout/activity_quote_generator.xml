@@ -17,7 +17,7 @@
         android:background="#F5F3FF"
         android:elevation="2dp"
         android:paddingStart="16dp"
-        android:paddingTop="32dp"
+        android:paddingTop="12dp"
         android:paddingEnd="16dp"
         android:paddingBottom="12dp">
 
@@ -35,18 +35,23 @@
 
         <TextView
             android:id="@+id/tvTitle"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_centerVertical="true"
             android:layout_marginStart="12dp"
+            android:layout_marginEnd="8dp"
+            android:layout_toStartOf="@id/layoutHeaderActions"
             android:layout_toEndOf="@id/btnBack"
+            android:ellipsize="end"
+            android:maxLines="1"
             android:text="Tạo ảnh Quote"
             android:textColor="#111827"
             android:textSize="18sp"
             android:textStyle="bold" />
 
-        <!-- Cụm nút phải (Lưu & Chia sẻ) -->
+        <!-- Cum nut phai (Luu & Chia se) -->
         <LinearLayout
+            android:id="@+id/layoutHeaderActions"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_alignParentEnd="true"
@@ -490,30 +495,23 @@
                 android:textColor="#9CA3AF"
                 android:textSize="10sp" />
 
-            <!-- Home Indicator -->
-            <View
-                android:layout_width="134dp"
-                android:layout_height="4dp"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="8dp"
-                android:background="#111827" />
-
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- 3. KHU VỰC PREVIEW ẢNH QUOTE (NẰM GIỮA) -->
-    <RelativeLayout
+    <!-- 3. KHU VUC PREVIEW ANH QUOTE (NAM GIUA, CO SCROLL KHI MAN HINH THAP) -->
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_above="@id/bottomPanel"
         android:layout_below="@id/topBar"
-        android:gravity="center">
+        android:fillViewport="true">
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:paddingVertical="12dp">
 
             <!-- Thẻ Quote Preview -->
             <com.google.android.material.card.MaterialCardView
@@ -600,6 +598,6 @@
                 android:textSize="10sp" />
         </LinearLayout>
 
-    </RelativeLayout>
+    </ScrollView>
 
 </RelativeLayout>

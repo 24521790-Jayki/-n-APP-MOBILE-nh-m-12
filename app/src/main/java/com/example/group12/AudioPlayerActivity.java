@@ -15,6 +15,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.group12.api.ApiClient;
@@ -28,6 +29,7 @@ import com.example.group12.model.Sentence;
 import com.example.group12.repository.BookRepository;
 import com.example.group12.service.TtsMediaSessionService;
 import com.example.group12.ui.tts.TtsSettingsBottomSheet;
+import com.example.group12.util.WindowInsetsHelper;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 
 import org.jsoup.Jsoup;
@@ -72,16 +74,35 @@ public class AudioPlayerActivity extends AppCompatActivity
         binding = ActivityAudioPlayerBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
+        WindowInsetsHelper.applyStandardInsets(
+                this,
+                binding.getRoot(),
+                binding.topBar,
+                binding.nestedScrollView,
+                null,
+                false
+        );
+
         repository = BookRepository.getInstance(this);
 
         // Khoi tao dich vu TtsMediaSessionService chay nen
         Intent serviceIntent = new Intent(this, TtsMediaSessionService.class);
         startService(serviceIntent);
 
-        // Nhan du lieu tu Intent
-        currentBookId = getIntent().getIntExtra("bookId", getIntent().getIntExtra("book_id", 1));
-        int targetChapter = getIntent().getIntExtra("chapter_number", 1);
-        currentChapterIndex = Math.max(0, targetChapter - 1);
+        // Nhan du lieu tu Intent hoac savedInstanceState
+        if (savedInstanceState != null) {
+            currentBookId = savedInstanceState.getInt("state_book_id", 1);
+            currentChapterIndex = savedInstanceState.getInt("state_chapter_index", 0);
+            isFavorite = savedInstanceState.getBoolean("state_is_favorite", false);
+            if (isFavorite) {
+                binding.btnFavorite.setImageResource(R.drawable.ic_favorite);
+                binding.btnFavorite.setImageTintList(ColorStateList.valueOf(Color.parseColor("#EF4444")));
+            }
+        } else {
+            currentBookId = getIntent().getIntExtra("bookId", getIntent().getIntExtra("book_id", 1));
+            int targetChapter = getIntent().getIntExtra("chapter_number", 1);
+            currentChapterIndex = Math.max(0, targetChapter - 1);
+        }
 
         String incomingTitle = getIntent().getStringExtra("book_title");
         String incomingAuthor = getIntent().getStringExtra("book_author");
@@ -667,6 +688,14 @@ public class AudioPlayerActivity extends AppCompatActivity
 
     private int dpToPx(int dp) {
         return (int) (dp * getResources().getDisplayMetrics().density);
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt("state_book_id", currentBookId);
+        outState.putInt("state_chapter_index", currentChapterIndex);
+        outState.putBoolean("state_is_favorite", isFavorite);
     }
 
     @Override

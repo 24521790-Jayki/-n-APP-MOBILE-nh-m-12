@@ -14,6 +14,7 @@ import com.example.group12.adapter.ReadingTimeAdapter;
 import com.example.group12.databinding.ActivityReadingTimeBinding;
 import com.example.group12.db.entity.ReadingTimePerDay;
 import com.example.group12.repository.BookRepository;
+import com.example.group12.util.WindowInsetsHelper;
 
 import java.util.List;
 
@@ -28,6 +29,16 @@ public class ReadingTimeActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityReadingTimeBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+
+        WindowInsetsHelper.applyStandardInsets(
+                this,
+                binding.getRoot(),
+                binding.toolbar,
+                binding.rvReadingTime,
+                binding.scrollEmptyState,
+                null,
+                false
+        );
 
         repository = BookRepository.getInstance(this);
 
@@ -49,10 +60,10 @@ public class ReadingTimeActivity extends AppCompatActivity {
             @Override
             public void onChanged(List<ReadingTimePerDay> items) {
                 if (items == null || items.isEmpty()) {
-                    binding.llEmptyState.setVisibility(View.VISIBLE);
+                    binding.scrollEmptyState.setVisibility(View.VISIBLE);
                     binding.rvReadingTime.setVisibility(View.GONE);
                 } else {
-                    binding.llEmptyState.setVisibility(View.GONE);
+                    binding.scrollEmptyState.setVisibility(View.GONE);
                     binding.rvReadingTime.setVisibility(View.VISIBLE);
                     adapter.setItems(items);
                 }

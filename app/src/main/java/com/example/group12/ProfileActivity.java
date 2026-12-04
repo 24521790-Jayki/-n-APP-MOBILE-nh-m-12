@@ -13,11 +13,7 @@ import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.Toast;
 
-import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 
 import com.example.group12.api.ApiClient;
 import com.example.group12.db.entity.ReadingSession;
@@ -47,7 +43,6 @@ public class ProfileActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
 
         binding = ActivityProfileBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
@@ -55,16 +50,14 @@ public class ProfileActivity extends AppCompatActivity {
         sessionManager = new SessionManager(this);
         repository = BookRepository.getInstance(this);
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(
-                    systemBars.left,
-                    systemBars.top,
-                    systemBars.right,
-                    systemBars.bottom
-            );
-            return insets;
-        });
+        com.example.group12.util.WindowInsetsHelper.applyStandardInsets(
+                this,
+                binding.getRoot(),
+                null,
+                binding.nestedScrollView,
+                binding.bottomNavContainer,
+                false
+        );
 
         // Hiển thị thông tin đã lưu trong phiên đăng nhập
         displaySessionInfo();

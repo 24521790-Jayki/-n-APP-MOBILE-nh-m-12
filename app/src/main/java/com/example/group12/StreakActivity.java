@@ -15,6 +15,7 @@ import com.example.group12.db.dao.ReadingSessionDao;
 import com.example.group12.db.entity.ReadingSession;
 import com.example.group12.databinding.ActivityStreakBinding;
 import com.example.group12.repository.BookRepository;
+import com.example.group12.util.WindowInsetsHelper;
 
 import java.util.Calendar;
 import java.util.Date;
@@ -33,6 +34,14 @@ public class StreakActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityStreakBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        WindowInsetsHelper.applyStandardInsets(
+                this,
+                binding.getRoot(),
+                binding.topBar,
+                binding.nestedScrollView,
+                binding.bottomBarContainer,
+                false
+        );
 
         repository = BookRepository.getInstance(this);
         executor = Executors.newSingleThreadExecutor();

@@ -16,7 +16,7 @@
         android:layout_alignParentTop="true"
         android:background="#E8F6F6"
         android:paddingStart="16dp"
-        android:paddingTop="32dp"
+        android:paddingTop="12dp"
         android:paddingEnd="16dp"
         android:paddingBottom="16dp">
 
@@ -37,7 +37,11 @@
             android:layout_height="wrap_content"
             android:layout_centerVertical="true"
             android:layout_marginStart="12dp"
+            android:layout_marginEnd="8dp"
+            android:layout_toStartOf="@id/cardLanguage"
             android:layout_toEndOf="@id/btnBack"
+            android:ellipsize="end"
+            android:maxLines="1"
             android:text="Tra từ &amp; Dịch thuật AI"
             android:textColor="#111827"
             android:textSize="17sp"
@@ -74,69 +78,56 @@
         android:layout_alignParentBottom="true"
         android:background="#FFFFFF"
         android:elevation="8dp"
-        android:orientation="vertical"
+        android:orientation="horizontal"
         android:paddingStart="16dp"
-        android:paddingTop="16dp"
+        android:paddingTop="12dp"
         android:paddingEnd="16dp"
-        android:paddingBottom="24dp">
+        android:paddingBottom="12dp"
+        android:weightSum="3">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:weightSum="3">
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnListenTrial"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="2"
+            android:text="Nghe đọc thử"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            app:backgroundTint="#00796B"
+            app:cornerRadius="24dp"
+            app:elevation="0dp"
+            app:icon="@drawable/ic_headphones"
+            app:iconGravity="textStart"
+            app:iconPadding="8dp"
+            app:iconTint="#FFFFFF"
+            app:strokeWidth="0dp" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnListenTrial"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_weight="2"
-                android:text="Nghe đọc thử"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                app:backgroundTint="#00796B"
-                app:cornerRadius="24dp"
-                app:elevation="0dp"
-                app:icon="@drawable/ic_headphones"
-                app:iconGravity="textStart"
-                app:iconPadding="8dp"
-                app:iconTint="#FFFFFF"
-                app:strokeWidth="0dp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnClose"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_marginStart="12dp"
-                android:layout_weight="1"
-                android:text="Đóng"
-                android:textAllCaps="false"
-                android:textColor="#00796B"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                app:cornerRadius="24dp"
-                app:icon="@drawable/ic_close"
-                app:iconGravity="textStart"
-                app:iconPadding="4dp"
-                app:iconTint="#00796B"
-                app:strokeColor="#E5E7EB"
-                app:strokeWidth="1dp" />
-        </LinearLayout>
-
-        <!-- Home Indicator -->
-        <View
-            android:layout_width="134dp"
-            android:layout_height="4dp"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="12dp"
-            android:background="#000000" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnClose"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:text="Đóng"
+            android:textAllCaps="false"
+            android:textColor="#00796B"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            app:cornerRadius="24dp"
+            app:icon="@drawable/ic_close"
+            app:iconGravity="textStart"
+            app:iconPadding="4dp"
+            app:iconTint="#00796B"
+            app:strokeColor="#E5E7EB"
+            app:strokeWidth="1dp" />
     </LinearLayout>
 
     <!-- TẦNG 3: VÙNG NỘI DUNG CUỘN -->
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/nestedScrollView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_above="@id/bottomBarContainer"

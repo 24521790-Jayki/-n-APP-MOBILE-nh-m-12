@@ -12,9 +12,11 @@ import android.view.Window;
 import android.widget.RadioButton;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.group12.databinding.ActivityLibrarySortBinding;
+import com.example.group12.util.WindowInsetsHelper;
 
 public class LibrarySortActivity extends AppCompatActivity {
 
@@ -43,10 +45,16 @@ public class LibrarySortActivity extends AppCompatActivity {
         ActivityLibrarySortBinding binding = ActivityLibrarySortBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
+        WindowInsetsHelper.applyRootInsets(this, binding.getRoot(), false);
+
         preferences = getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
 
         // Load saved sort index or from intent
-        selectedIndex = getIntent().getIntExtra(EXTRA_SORT_TYPE, preferences.getInt(KEY_SORT_TYPE, 0));
+        if (savedInstanceState != null) {
+            selectedIndex = savedInstanceState.getInt("state_selected_index", 0);
+        } else {
+            selectedIndex = getIntent().getIntExtra(EXTRA_SORT_TYPE, preferences.getInt(KEY_SORT_TYPE, 0));
+        }
         if (selectedIndex < 0 || selectedIndex >= sortNames.length) {
             selectedIndex = 0;
         }
@@ -94,6 +102,12 @@ public class LibrarySortActivity extends AppCompatActivity {
             Toast.makeText(this, "Đã áp dụng sắp xếp: " + selectedName, Toast.LENGTH_SHORT).show();
             finish();
         });
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt("state_selected_index", selectedIndex);
     }
 
     private void setupSortClick(View layout, RadioButton rb, int index, RadioButton[] rbs, View[] layouts) {

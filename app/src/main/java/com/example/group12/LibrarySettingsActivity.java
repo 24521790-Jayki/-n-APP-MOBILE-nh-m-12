@@ -8,9 +8,11 @@ import android.os.Bundle;
 import android.view.Window;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.group12.databinding.ActivityLibrarySettingsBinding;
+import com.example.group12.util.WindowInsetsHelper;
 
 public class LibrarySettingsActivity extends AppCompatActivity {
 
@@ -30,11 +32,17 @@ public class LibrarySettingsActivity extends AppCompatActivity {
         binding = ActivityLibrarySettingsBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
+        WindowInsetsHelper.applyRootInsets(this, binding.getRoot(), false);
+
         preferences = getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
 
-        // Load saved preferences
-        String savedMode = preferences.getString(KEY_DISPLAY_MODE, "grid");
-        isGridMode = !"list".equalsIgnoreCase(savedMode);
+        if (savedInstanceState != null) {
+            isGridMode = savedInstanceState.getBoolean("state_is_grid_mode", true);
+        } else {
+            // Load saved preferences
+            String savedMode = preferences.getString(KEY_DISPLAY_MODE, "grid");
+            isGridMode = !"list".equalsIgnoreCase(savedMode);
+        }
 
         binding.switchShowProgress.setChecked(preferences.getBoolean(KEY_SHOW_PROGRESS, true));
         binding.switchWifiOnly.setChecked(preferences.getBoolean(KEY_WIFI_ONLY, false));
@@ -65,6 +73,12 @@ public class LibrarySettingsActivity extends AppCompatActivity {
             setResult(RESULT_OK);
             finish();
         });
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean("state_is_grid_mode", isGridMode);
     }
 
     private void updateDisplayModeUI() {

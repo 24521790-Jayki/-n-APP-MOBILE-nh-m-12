@@ -36,7 +36,9 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
+        android:ellipsize="end"
         android:gravity="center"
+        android:maxLines="1"
         android:text="Thời gian đọc"
         android:textColor="#111827"
         android:textSize="18sp"
@@ -62,41 +64,49 @@
         tools:listitem="@layout/item_reading_time" />
 
     <!-- Empty State -->
-    <LinearLayout
-        android:id="@+id/llEmptyState"
+    <ScrollView
+        android:id="@+id/scrollEmptyState"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_below="@id/toolbar"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:padding="32dp"
+        android:clipToPadding="false"
+        android:fillViewport="true"
         android:visibility="gone">
 
-        <ImageView
-            android:layout_width="80dp"
-            android:layout_height="80dp"
-            android:contentDescription="No reading data"
-            android:src="@drawable/ic_clock"
-            app:tint="#9CA3AF" />
-
-        <TextView
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:id="@+id/llEmptyState"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="Chưa có dữ liệu đọc"
-            android:textColor="#1F2937"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
             android:gravity="center"
-            android:text="Bắt đầu đọc sách để xem thời gian đọc tại đây"
-            android:textColor="#9CA3AF"
-            android:textSize="13sp" />
+            android:orientation="vertical"
+            android:padding="32dp">
 
-    </LinearLayout>
+            <ImageView
+                android:layout_width="80dp"
+                android:layout_height="80dp"
+                android:contentDescription="No reading data"
+                android:src="@drawable/ic_clock"
+                app:tint="#9CA3AF" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Chưa có dữ liệu đọc"
+                android:textColor="#1F2937"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:text="Bắt đầu đọc sách để xem thời gian đọc tại đây"
+                android:textColor="#9CA3AF"
+                android:textSize="13sp" />
+
+        </LinearLayout>
+    </ScrollView>
 
 </RelativeLayout>

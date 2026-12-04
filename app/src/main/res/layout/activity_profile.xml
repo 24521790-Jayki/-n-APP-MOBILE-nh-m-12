@@ -9,6 +9,7 @@
     tools:context=".MainActivity">
 
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/nestedScrollView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_above="@id/bottomNavContainer"
@@ -69,8 +70,10 @@
 
                 <TextView
                     android:id="@+id/tvUserName"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
                     android:text="Nhóm 12"
                     android:textColor="#111827"
                     android:textSize="20sp"
@@ -78,8 +81,10 @@
 
                 <TextView
                     android:id="@+id/tvUserEmail"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
                     android:text="alex.nguyen@gmail.com"
                     android:textColor="#6B7280"
                     android:textSize="12sp" />
@@ -607,15 +612,6 @@
             app:iconGravity="textStart"
             app:iconTint="#DC2626" />
 
-        <!-- 6. Home Indicator -->
-        <View
-            android:layout_width="134dp"
-            android:layout_height="4dp"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="12dp"
-            android:layout_marginBottom="4dp"
-            android:background="#111827" />
-
     </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
@@ -724,13 +720,5 @@
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
-
-        <!-- Home Indicator Bar -->
-        <View
-            android:layout_width="134dp"
-            android:layout_height="4dp"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginBottom="6dp"
-            android:background="#111827" />
     </LinearLayout>
 </RelativeLayout>

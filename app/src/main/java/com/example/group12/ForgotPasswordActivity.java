@@ -6,6 +6,7 @@ import android.os.Bundle;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.group12.databinding.ActivityForgotPasswordBinding;
+import com.example.group12.util.WindowInsetsHelper;
 
 public class ForgotPasswordActivity extends AppCompatActivity {
 
@@ -16,6 +17,8 @@ public class ForgotPasswordActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityForgotPasswordBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+
+        WindowInsetsHelper.applyRootInsets(this, binding.getRoot(), true);
 
         binding.btnBack.setOnClickListener(v -> finish());
         binding.btnBackToLogin.setOnClickListener(v -> finish());

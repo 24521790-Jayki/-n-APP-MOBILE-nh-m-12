@@ -8,27 +8,45 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.group12.adapter.MyUploadedBookAdapter;
 import com.example.group12.adapter.MyUploadedBookItem;
 import com.example.group12.databinding.ActivityMyUploadedBooksBinding;
+import com.example.group12.util.WindowInsetsHelper;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class MyUploadedBooksActivity extends AppCompatActivity {
 
+    private static final String STATE_FILTER_TYPE = "state_filter_type";
+
     private ActivityMyUploadedBooksBinding binding;
     private MyUploadedBookAdapter adapter;
     private List<MyUploadedBookItem> allBooks = new ArrayList<>();
+    private String currentFilterType = "all";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         binding = ActivityMyUploadedBooksBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        WindowInsetsHelper.applyStandardInsets(
+                this,
+                binding.getRoot(),
+                binding.topBar,
+                binding.rvMyUploadedBooks,
+                binding.scrollEmptyState,
+                null,
+                false
+        );
+
+        if (savedInstanceState != null) {
+            currentFilterType = savedInstanceState.getString(STATE_FILTER_TYPE, "all");
+        }
 
         binding.btnBack.setOnClickListener(v -> finish());
 
@@ -41,22 +59,24 @@ public class MyUploadedBooksActivity extends AppCompatActivity {
         binding.rvMyUploadedBooks.setLayoutManager(new LinearLayoutManager(this));
         binding.rvMyUploadedBooks.setAdapter(adapter);
 
-        // Khong can du lieu mau - chi tai tu API
-        // initSampleData();
-        filterBooks("all");
+        updateChipStyles(currentFilterType);
+        filterBooks(statusForType(currentFilterType));
 
         binding.chipAll.setOnClickListener(v -> {
-            updateChipStyles("all");
+            currentFilterType = "all";
+            updateChipStyles(currentFilterType);
             filterBooks("all");
         });
 
         binding.chipApproved.setOnClickListener(v -> {
-            updateChipStyles("approved");
+            currentFilterType = "approved";
+            updateChipStyles(currentFilterType);
             filterBooks("Đã duyệt");
         });
 
         binding.chipPending.setOnClickListener(v -> {
-            updateChipStyles("pending");
+            currentFilterType = "pending";
+            updateChipStyles(currentFilterType);
             filterBooks("Đang chờ duyệt");
         });
 
@@ -106,10 +126,26 @@ public class MyUploadedBooksActivity extends AppCompatActivity {
 
         if (!filtered.isEmpty()) {
             binding.rvMyUploadedBooks.setVisibility(View.VISIBLE);
-            binding.layoutEmptyState.setVisibility(View.GONE);
+            binding.scrollEmptyState.setVisibility(View.GONE);
         } else {
             binding.rvMyUploadedBooks.setVisibility(View.GONE);
-            binding.layoutEmptyState.setVisibility(View.VISIBLE);
+            binding.scrollEmptyState.setVisibility(View.VISIBLE);
         }
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(STATE_FILTER_TYPE, currentFilterType);
+    }
+
+    private String statusForType(String type) {
+        if ("approved".equals(type)) {
+            return "Đã duyệt";
+        }
+        if ("pending".equals(type)) {
+            return "Đang chờ duyệt";
+        }
+        return "all";
     }
 }

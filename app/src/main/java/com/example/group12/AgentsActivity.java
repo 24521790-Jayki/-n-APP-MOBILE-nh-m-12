@@ -7,11 +7,13 @@ import android.widget.EditText;
 import android.widget.Spinner;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.group12.databinding.ActivityAgentsBinding;
 import com.example.group12.translate.ExternalGeminiEngine;
 import com.example.group12.translate.TranslatorRepository;
+import com.example.group12.util.WindowInsetsHelper;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.mlkit.genai.common.DownloadStatus;
 import com.google.mlkit.genai.common.FeatureStatus;
@@ -43,6 +45,16 @@ public class AgentsActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityAgentsBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+
+        WindowInsetsHelper.applyStandardInsets(
+                this,
+                binding.getRoot(),
+                binding.topBar,
+                binding.scrollView,
+                null,
+                true
+        );
+
         translator = new TranslatorRepository(this);
 
         binding.btnBack.setOnClickListener(v -> finish());
@@ -51,8 +63,27 @@ public class AgentsActivity extends AppCompatActivity {
         binding.btnSaveAiConfig.setOnClickListener(v -> saveAiConfig());
 
         setupProviderModel();
+        if (savedInstanceState != null) {
+            int pos = savedInstanceState.getInt("state_provider_pos", -1);
+            if (pos >= 0 && pos < PROVIDER_CODES.length) {
+                binding.spinnerProvider.setSelection(pos);
+            }
+            String savedModel = savedInstanceState.getString("state_model");
+            if (savedModel != null) {
+                binding.edtModel.setText(savedModel);
+            }
+        }
         updateApiKeyStatus();
         checkNano();
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt("state_provider_pos", binding.spinnerProvider.getSelectedItemPosition());
+        if (binding.edtModel.getText() != null) {
+            outState.putString("state_model", binding.edtModel.getText().toString());
+        }
     }
 
     private void setupProviderModel() {

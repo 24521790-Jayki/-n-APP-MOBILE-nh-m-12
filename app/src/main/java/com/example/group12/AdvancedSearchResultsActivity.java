@@ -15,6 +15,7 @@ import com.example.group12.api.BooksApi;
 import com.example.group12.api.BooksResponse;
 import com.example.group12.api.SessionManager;
 import com.example.group12.databinding.ActivityAdvancedSearchResultsBinding;
+import com.example.group12.util.WindowInsetsHelper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,6 +41,15 @@ public class AdvancedSearchResultsActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityAdvancedSearchResultsBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        WindowInsetsHelper.applyStandardInsets(
+                this,
+                binding.getRoot(),
+                binding.topBar,
+                binding.rvAdvancedSearchResults,
+                binding.scrollEmptyState,
+                null,
+                false
+        );
 
         adapter = new AdvancedSearchAdapter();
         binding.rvAdvancedSearchResults.setLayoutManager(new LinearLayoutManager(this));
@@ -159,10 +169,10 @@ public class AdvancedSearchResultsActivity extends AppCompatActivity {
 
         if (!matched.isEmpty()) {
             binding.rvAdvancedSearchResults.setVisibility(View.VISIBLE);
-            binding.layoutEmptyState.setVisibility(View.GONE);
+            binding.scrollEmptyState.setVisibility(View.GONE);
         } else {
             binding.rvAdvancedSearchResults.setVisibility(View.GONE);
-            binding.layoutEmptyState.setVisibility(View.VISIBLE);
+            binding.scrollEmptyState.setVisibility(View.VISIBLE);
         }
     }
 }

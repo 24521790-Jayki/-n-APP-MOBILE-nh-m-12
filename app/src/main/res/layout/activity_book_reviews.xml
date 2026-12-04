@@ -17,7 +17,7 @@
         android:background="#FFFFFBEE"
         android:elevation="2dp"
         android:paddingStart="16dp"
-        android:paddingTop="32dp"
+        android:paddingTop="12dp"
         android:paddingEnd="16dp"
         android:paddingBottom="12dp">
 
@@ -38,7 +38,11 @@
             android:layout_height="wrap_content"
             android:layout_centerVertical="true"
             android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:layout_toStartOf="@id/btnSearchReview"
             android:layout_toEndOf="@id/btnBack"
+            android:ellipsize="end"
+            android:maxLines="1"
             android:text="Đánh giá từ độc giả"
             android:textColor="#111827"
             android:textSize="17sp"
@@ -46,11 +50,13 @@
 
         <ImageView
             android:id="@+id/btnSearchReview"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
+            android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Search"
+            android:padding="8dp"
             android:src="@drawable/ic_search"
             app:tint="#D17800" />
     </RelativeLayout>
@@ -66,7 +72,7 @@
         android:orientation="vertical"
         android:paddingHorizontal="16dp"
         android:paddingTop="8dp"
-        android:paddingBottom="24dp">
+        android:paddingBottom="12dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnWriteReview"
@@ -85,17 +91,11 @@
             app:iconPadding="8dp"
             app:iconTint="#FFFFFF"
             app:strokeWidth="0dp" />
-
-        <View
-            android:layout_width="134dp"
-            android:layout_height="4dp"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="12dp"
-            android:background="#111827" />
     </LinearLayout>
 
     <!-- 3. NỘI DUNG CUỘN CHÍNH -->
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/nestedScrollView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_above="@id/bottom_actions"

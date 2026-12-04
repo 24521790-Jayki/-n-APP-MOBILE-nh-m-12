@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.group12.api.ApiClient;
@@ -18,6 +19,7 @@ import java.io.File;
 import com.example.group12.databinding.ActivityBookDetailBinding;
 import com.example.group12.model.BookChaptersResponse;
 import com.example.group12.model.Chapter;
+import com.example.group12.util.WindowInsetsHelper;
 
 import java.util.List;
 
@@ -40,6 +42,15 @@ public class BookDetailActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityBookDetailBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+
+        WindowInsetsHelper.applyStandardInsets(
+                this,
+                binding.getRoot(),
+                binding.topBar,
+                binding.nestedScrollView,
+                binding.bottomBarContainer,
+                false
+        );
 
         favPrefs = getSharedPreferences("favorite_books_prefs", Context.MODE_PRIVATE);
 
@@ -219,5 +230,12 @@ public class BookDetailActivity extends AppCompatActivity {
             public void onFailure(Call<BookChaptersResponse> call, Throwable t) {
             }
         });
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean("state_is_favorite", isFavorite);
+        outState.putInt("state_book_id", bookId);
     }
 }

@@ -25,7 +25,7 @@
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="16dp"
-            android:paddingTop="36dp"
+            android:paddingTop="12dp"
             android:paddingEnd="16dp">
 
             <ImageView
@@ -187,6 +187,10 @@
                 android:layout_height="wrap_content"
                 android:layout_alignParentStart="true"
                 android:layout_centerVertical="true"
+                android:layout_marginEnd="8dp"
+                android:layout_toStartOf="@id/btnSort"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text="Tìm thấy 12 kết quả cho &quot;Thư viện&quot;"
                 android:textColor="#64748B"
                 android:textSize="12sp" />
@@ -235,40 +239,49 @@
         tools:listitem="@layout/item_search_result" />
 
     <!-- PHẦN 4: TRẠNG THÁI RỖNG / KHÔNG TÌM THẤY -->
-    <LinearLayout
-        android:id="@+id/layoutEmptyState"
+    <ScrollView
+        android:id="@+id/scrollEmptyState"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_below="@id/topContainer"
-        android:gravity="center"
-        android:orientation="vertical"
+        android:clipToPadding="false"
+        android:fillViewport="true"
         android:visibility="gone">
 
-        <ImageView
-            android:layout_width="120dp"
-            android:layout_height="120dp"
-            android:src="@drawable/ic_search"
-            app:tint="#CBD5E1" />
-
-        <TextView
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:id="@+id/layoutEmptyState"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="Không tìm thấy kết quả"
-            android:textColor="#1E293B"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
             android:gravity="center"
-            android:paddingStart="32dp"
-            android:paddingEnd="32dp"
-            android:text="Thử tìm kiếm với từ khóa khác hoặc kiểm tra lại lỗi chính tả"
-            android:textColor="#64748B"
-            android:textSize="12sp" />
-    </LinearLayout>
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <ImageView
+                android:layout_width="120dp"
+                android:layout_height="120dp"
+                android:src="@drawable/ic_search"
+                app:tint="#CBD5E1" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Không tìm thấy kết quả"
+                android:textColor="#1E293B"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:paddingStart="32dp"
+                android:paddingEnd="32dp"
+                android:text="Thử tìm kiếm với từ khóa khác hoặc kiểm tra lại lỗi chính tả"
+                android:textColor="#64748B"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </ScrollView>
 
 </RelativeLayout>

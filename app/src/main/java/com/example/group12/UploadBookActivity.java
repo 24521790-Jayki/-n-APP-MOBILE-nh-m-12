@@ -11,6 +11,7 @@ import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AlertDialog;
 
@@ -28,6 +29,7 @@ import com.example.group12.db.entity.BookEntity;
 import com.example.group12.repository.BookRepository;
 import com.example.group12.databinding.ActivityUploadBookBinding;
 import com.example.group12.util.FileUtil;
+import com.example.group12.util.WindowInsetsHelper;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -57,6 +59,15 @@ public class UploadBookActivity extends AppCompatActivity {
 
         binding = ActivityUploadBookBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+
+        WindowInsetsHelper.applyStandardInsets(
+                this,
+                binding.getRoot(),
+                binding.topHeader,
+                binding.nestedScrollView,
+                null,
+                true
+        );
 
         epubPickerLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
@@ -93,12 +104,18 @@ public class UploadBookActivity extends AppCompatActivity {
 
         binding.btnBack.setOnClickListener(v -> finish());
 
-        // Kiểm tra có đang ở chế độ cập nhật sách hay không
+        // Kiem tra co dang o che do cap nhat sach hay khong
         bookId = getIntent().getIntExtra("bookId", -1);
         isEditMode = bookId != -1;
 
-        if (isEditMode) {
-            // Điền thông tin sách cũ vào form
+        if (savedInstanceState != null) {
+            selectedCategoryId = savedInstanceState.getInt("state_selected_category_id", -1);
+            String epubPath = savedInstanceState.getString("state_selected_epub_path");
+            if (epubPath != null) {
+                selectedEpubFile = new File(epubPath);
+            }
+        } else if (isEditMode) {
+            // Dien thong tin sach cu vao form
             binding.etBookTitle.setText(
                     getIntent().getStringExtra("bookTitle")
             );
@@ -114,21 +131,20 @@ public class UploadBookActivity extends AppCompatActivity {
             selectedCategoryId = getIntent().getIntExtra(
                     "categoryId", -1
             );
+        }
 
+        if (isEditMode) {
             binding.btnSubmitReview.setText("Cập nhật sách");
-
             binding.btnDeleteBook.setVisibility(View.VISIBLE);
         } else {
             binding.btnSubmitReview.setText("Thêm sách");
-
             binding.btnDeleteBook.setVisibility(View.GONE);
         }
 
         // Tai danh sach the loai
         loadCategories();
 
-        // Them sach
-        binding.btnSubmitReview.setText("Thêm sách");
+        // Them hoac cap nhat sach
         binding.btnSubmitReview.setOnClickListener(v -> saveBook());
         binding.btnDeleteBook.setOnClickListener(v -> confirmDeleteBook());
 
@@ -138,6 +154,15 @@ public class UploadBookActivity extends AppCompatActivity {
         // Neu co file EPUB da chon, trich xuat series info
         if (selectedEpubFile != null) {
             extractAndFillSeriesInfo();
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt("state_selected_category_id", selectedCategoryId);
+        if (selectedEpubFile != null) {
+            outState.putString("state_selected_epub_path", selectedEpubFile.getAbsolutePath());
         }
     }
 

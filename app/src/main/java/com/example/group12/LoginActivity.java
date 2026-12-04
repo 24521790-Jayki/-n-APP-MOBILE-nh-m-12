@@ -10,11 +10,7 @@ import android.util.Log;
 import android.util.Patterns;
 import android.widget.Toast;
 
-import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 
 import com.example.group12.api.ApiClient;
 import com.example.group12.api.AuthApi;
@@ -22,6 +18,7 @@ import com.example.group12.api.LoginRequest;
 import com.example.group12.api.LoginResponse;
 import com.example.group12.api.SessionManager;
 import com.example.group12.databinding.ActivityLoginBinding;
+import com.example.group12.util.WindowInsetsHelper;
 
 import org.json.JSONObject;
 
@@ -37,44 +34,25 @@ private ActivityLoginBinding binding;
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
 
         binding = ActivityLoginBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
-            return insets;
-        });
+        WindowInsetsHelper.applyRootInsets(this, binding.getRoot(), true);
 
         sessionManager = new SessionManager(this);
 
-        // Xử lý nút hiện/ẩn mật khẩu
+        // Xu ly nut hien/an mat khau (giu nguyen kha nang nhap lieu)
         binding.tilPassword.setEndIconOnClickListener(v -> {
-
             boolean isVisible =
                     binding.edtPassword.getTransformationMethod()
                             instanceof HideReturnsTransformationMethod;
 
-            if (isVisible) {
-                binding.edtPassword.setTransformationMethod(
-                        PasswordTransformationMethod.getInstance()
-                );
-
-                binding.edtPassword.setFocusable(true);
-                binding.edtPassword.setFocusableInTouchMode(true);
-                binding.edtPassword.setEnabled(true);
-
-            } else {
-                binding.edtPassword.setTransformationMethod(
-                        HideReturnsTransformationMethod.getInstance()
-                );
-
-                binding.edtPassword.setFocusable(false);
-                binding.edtPassword.setFocusableInTouchMode(false);
-                binding.edtPassword.setEnabled(false);
-            }
+            binding.edtPassword.setTransformationMethod(
+                    isVisible
+                            ? PasswordTransformationMethod.getInstance()
+                            : HideReturnsTransformationMethod.getInstance()
+            );
 
             if (binding.edtPassword.getText() != null) {
                 binding.edtPassword.setSelection(

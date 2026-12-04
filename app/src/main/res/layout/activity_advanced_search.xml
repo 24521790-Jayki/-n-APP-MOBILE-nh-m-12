@@ -17,7 +17,7 @@
         android:background="#FFFFFF"
         android:elevation="2dp"
         android:paddingStart="16dp"
-        android:paddingTop="32dp"
+        android:paddingTop="12dp"
         android:paddingEnd="16dp"
         android:paddingBottom="12dp">
 
@@ -34,9 +34,16 @@
             app:tint="#111827" />
 
         <TextView
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_centerInParent="true"
+            android:layout_centerVertical="true"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:layout_toStartOf="@id/btnReset"
+            android:layout_toEndOf="@id/btnBack"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
             android:text="Tìm kiếm nâng cao"
             android:textColor="#111827"
             android:textSize="17sp"
@@ -68,7 +75,7 @@
         android:paddingStart="16dp"
         android:paddingTop="12dp"
         android:paddingEnd="16dp"
-        android:paddingBottom="24dp">
+        android:paddingBottom="12dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnApplyFilter"
@@ -83,18 +90,11 @@
             app:cornerRadius="26dp"
             app:elevation="0dp"
             app:strokeWidth="0dp" />
-
-        <!-- Home Indicator -->
-        <View
-            android:layout_width="134dp"
-            android:layout_height="4dp"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="12dp"
-            android:background="#000000" />
     </LinearLayout>
 
     <!-- TẦNG 3: VÙNG CUỘN NỘI DUNG -->
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/nestedScrollView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_above="@id/bottomBarContainer"

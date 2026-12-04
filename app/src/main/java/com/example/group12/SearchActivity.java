@@ -11,21 +11,43 @@ import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.group12.databinding.ActivitySearchBinding;
+import com.example.group12.util.WindowInsetsHelper;
 import com.google.android.material.chip.Chip;
 
 public class SearchActivity extends AppCompatActivity {
 
+    private static final String STATE_SEARCH_TYPE = "state_search_type";
+    private static final String STATE_HISTORY_CLEARED = "state_history_cleared";
+
     private ActivitySearchBinding binding;
     private String searchType = "all";
+    private boolean historyCleared = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         binding = ActivitySearchBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        WindowInsetsHelper.applyStandardInsets(
+                this,
+                binding.getRoot(),
+                binding.searchHeader,
+                binding.nestedScrollView,
+                null,
+                true
+        );
+
+        if (savedInstanceState != null) {
+            searchType = savedInstanceState.getString(STATE_SEARCH_TYPE, "all");
+            historyCleared = savedInstanceState.getBoolean(STATE_HISTORY_CLEARED, false);
+            if (historyCleared) {
+                binding.layoutHistorySection.setVisibility(View.GONE);
+            }
+        }
 
         // Nút Quay lại
         binding.btnBack.setOnClickListener(v -> finish());
@@ -73,7 +95,7 @@ public class SearchActivity extends AppCompatActivity {
         binding.chipTitle.setOnClickListener(v -> selectSearchType("title"));
         binding.chipAuthor.setOnClickListener(v -> selectSearchType("author"));
         binding.chipCategory.setOnClickListener(v -> selectSearchType("category"));
-        updateSearchChipStyles("all");
+        updateSearchChipStyles(searchType);
 
         // Lịch sử tìm kiếm
         binding.itemHistory1.setOnClickListener(v -> {
@@ -89,6 +111,7 @@ public class SearchActivity extends AppCompatActivity {
         });
 
         binding.btnClearHistory.setOnClickListener(v -> {
+            historyCleared = true;
             binding.layoutHistorySection.setVisibility(View.GONE);
             Toast.makeText(this, "Đã xóa lịch sử tìm kiếm", Toast.LENGTH_SHORT).show();
         });
@@ -105,6 +128,13 @@ public class SearchActivity extends AppCompatActivity {
             Intent intent = new Intent(SearchActivity.this, AdvancedSearchActivity.class);
             startActivity(intent);
         });
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(STATE_SEARCH_TYPE, searchType);
+        outState.putBoolean(STATE_HISTORY_CLEARED, historyCleared);
     }
 
     private void selectSearchType(String type) {

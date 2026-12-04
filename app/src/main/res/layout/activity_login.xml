@@ -5,6 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#FFFFFF"
+    android:clipToPadding="false"
     android:fillViewport="true"
     tools:ignore="HardcodedText,ContentDescription,SmallSp,UseCompoundDrawables,DisableBaselineAlignment,WebViewLayout"
     tools:context=".MainActivity">
@@ -269,14 +270,6 @@
             android:text="Chưa có tài khoản? Đăng ký ngay"
             android:textColor="#4B5563"
             android:textSize="13sp" />
-
-        <View
-            android:id="@+id/viewHomeIndicator"
-            android:layout_width="134dp"
-            android:layout_height="5dp"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginBottom="8dp"
-            android:background="@drawable/bg_home_indicator" />
 
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

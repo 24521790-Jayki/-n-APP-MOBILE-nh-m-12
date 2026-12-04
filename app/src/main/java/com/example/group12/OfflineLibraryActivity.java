@@ -9,40 +9,61 @@ import android.view.View;
 import android.widget.PopupMenu;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.group12.databinding.ActivityOfflineLibraryBinding;
+import com.example.group12.util.WindowInsetsHelper;
 
 import java.io.File;
 
 public class OfflineLibraryActivity extends AppCompatActivity {
 
+    private static final String STATE_CATEGORY = "state_category";
+
     private ActivityOfflineLibraryBinding binding;
+    private String currentCategory = "all";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         binding = ActivityOfflineLibraryBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        WindowInsetsHelper.applyStandardInsets(
+                this,
+                binding.getRoot(),
+                binding.topHeader,
+                binding.nestedScrollView,
+                null,
+                false
+        );
+
+        if (savedInstanceState != null) {
+            currentCategory = savedInstanceState.getString(STATE_CATEGORY, "all");
+        }
 
         binding.btnBack.setOnClickListener(v -> finish());
 
         // Tính toán bộ nhớ thực tế
         updateStorageInfo();
+        filterBooks(currentCategory, binding);
 
         // Gán sự kiện cho các chip lọc
         binding.chipAll.setOnClickListener(v -> {
-            filterBooks("all", binding);
+            currentCategory = "all";
+            filterBooks(currentCategory, binding);
             Toast.makeText(this, "Hiển thị tất cả sách offline", Toast.LENGTH_SHORT).show();
         });
 
         binding.chipTextBooks.setOnClickListener(v -> {
-            filterBooks("text", binding);
+            currentCategory = "text";
+            filterBooks(currentCategory, binding);
             Toast.makeText(this, "Hiển thị Sách chữ", Toast.LENGTH_SHORT).show();
         });
 
         binding.chipAudioBooks.setOnClickListener(v -> {
-            filterBooks("audio", binding);
+            currentCategory = "audio";
+            filterBooks(currentCategory, binding);
             Toast.makeText(this, "Hiển thị Sách nói / Audio", Toast.LENGTH_SHORT).show();
         });
 
@@ -69,6 +90,12 @@ public class OfflineLibraryActivity extends AppCompatActivity {
             Intent intent = new Intent(OfflineLibraryActivity.this, AudioPlayerActivity.class);
             startActivity(intent);
         });
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(STATE_CATEGORY, currentCategory);
     }
 
     private void updateStorageInfo() {

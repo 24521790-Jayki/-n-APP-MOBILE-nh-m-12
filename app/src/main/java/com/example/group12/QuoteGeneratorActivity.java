@@ -6,6 +6,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.group12.databinding.ActivityQuoteGeneratorBinding;
+import com.example.group12.util.WindowInsetsHelper;
 
 public class QuoteGeneratorActivity extends AppCompatActivity {
 
@@ -14,6 +15,15 @@ public class QuoteGeneratorActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         ActivityQuoteGeneratorBinding binding = ActivityQuoteGeneratorBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+
+        WindowInsetsHelper.applyStandardInsets(
+                this,
+                binding.getRoot(),
+                binding.topBar,
+                null,
+                binding.bottomPanel,
+                false
+        );
 
         // Nút Quay lại
         binding.btnBack.setOnClickListener(v -> finish());

@@ -41,6 +41,21 @@ public class AdvancedSearchActivity extends AppCompatActivity {
         binding = ActivityAdvancedSearchBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
+        if (savedInstanceState != null) {
+            selectedSort = savedInstanceState.getString("selectedSort", "Liên quan nhất");
+            selectedStatus = savedInstanceState.getString("selectedStatus", "Tất cả");
+            selectedRating = savedInstanceState.getString("selectedRating", "Mọi đánh giá");
+        }
+
+        com.example.group12.util.WindowInsetsHelper.applyStandardInsets(
+                this,
+                binding.getRoot(),
+                binding.topBar,
+                binding.nestedScrollView,
+                binding.bottomBarContainer,
+                true
+        );
+
         // Nút Quay lại
         binding.btnBack.setOnClickListener(v -> finish());
 
@@ -69,6 +84,14 @@ public class AdvancedSearchActivity extends AppCompatActivity {
 
         // Nút Áp dụng bộ lọc
         binding.btnApplyFilter.setOnClickListener(v -> applyFilters());
+    }
+
+    @Override
+    protected void onSaveInstanceState(@androidx.annotation.NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString("selectedSort", selectedSort);
+        outState.putString("selectedStatus", selectedStatus);
+        outState.putString("selectedRating", selectedRating);
     }
 
     private void setupSortChips() {
