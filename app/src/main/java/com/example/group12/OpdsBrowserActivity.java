@@ -1,0 +1,412 @@
+package com.example.group12;
+
+import android.graphics.Color;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.widget.EditText;
+import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.bumptech.glide.Glide;
+import com.example.group12.opds.OpdsFeed;
+import com.example.group12.opds.OpdsParser;
+import com.example.group12.repository.BookRepository;
+import com.example.group12.util.AppExecutors;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
+
+/**
+ * Clean-room OPDS 1.x / 2.0 Catalog Browser Activity.
+ * Allows browsing public-domain or custom OPDS feeds (Calibre, Kavita, Standard Ebooks, Gutenberg)
+ * and downloading EPUBs directly into the local library with SHA-256 deduplication and cover extraction.
+ */
+public class OpdsBrowserActivity extends AppCompatActivity {
+
+    private static final String PRESET_STANDARD_EBOOKS = "https://standardebooks.org/feeds/opds";
+    private static final String PRESET_GUTENBERG = "https://m.gutenberg.org/ebooks/search.opds/";
+    private static final String PRESET_OPDS2_SAMPLE = "https://catalog.feedbooks.com/publicdomain/browse/top.atom";
+
+    private EditText edtUrl;
+    private TextView txtTitle;
+    private TextView txtStatus;
+    private ProgressBar progressBar;
+    private MaterialButton btnNextPage;
+    private OpdsAdapter adapter;
+
+    private final Deque<String> urlHistory = new ArrayDeque<>();
+    private String currentUrl;
+    private String nextPageUrl;
+    private OkHttpClient httpClient;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_opds_browser);
+
+        View root = findViewById(R.id.opdsRoot);
+        View topHeader = findViewById(R.id.topHeader);
+        RecyclerView rv = findViewById(R.id.rvOpdsEntries);
+        com.example.group12.util.WindowInsetsHelper.applyStandardInsets(
+                this,
+                root,
+                topHeader,
+                rv,
+                null,
+                true
+        );
+
+        httpClient = new OkHttpClient.Builder()
+                .connectTimeout(20, TimeUnit.SECONDS)
+                .readTimeout(30, TimeUnit.SECONDS)
+                .followRedirects(true)
+                .build();
+
+        edtUrl = findViewById(R.id.edtOpdsUrl);
+        txtTitle = findViewById(R.id.txtOpdsTitle);
+        txtStatus = findViewById(R.id.txtOpdsStatus);
+        progressBar = findViewById(R.id.progressOpds);
+        btnNextPage = findViewById(R.id.btnOpdsNextPage);
+        ImageButton btnBack = findViewById(R.id.btnOpdsBack);
+        MaterialButton btnClose = findViewById(R.id.btnOpdsClose);
+        MaterialButton btnLoad = findViewById(R.id.btnOpdsLoad);
+
+        adapter = new OpdsAdapter();
+        rv.setLayoutManager(new LinearLayoutManager(this));
+        rv.setAdapter(adapter);
+
+        btnBack.setOnClickListener(v -> navigateBack());
+        btnClose.setOnClickListener(v -> finish());
+
+        Runnable loadFromInput = () -> {
+            String url = edtUrl.getText() != null ? edtUrl.getText().toString().trim() : "";
+            if (!url.startsWith("http://") && !url.startsWith("https://")) {
+                url = "https://" + url;
+            }
+            loadFeed(url, true);
+        };
+
+        btnLoad.setOnClickListener(v -> loadFromInput.run());
+        edtUrl.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_GO) {
+                loadFromInput.run();
+                return true;
+            }
+            return false;
+        });
+
+        findViewById(R.id.btnPresetStandardEbooks).setOnClickListener(v -> loadFeed(PRESET_STANDARD_EBOOKS, true));
+        findViewById(R.id.btnPresetGutenberg).setOnClickListener(v -> loadFeed(PRESET_GUTENBERG, true));
+        findViewById(R.id.btnPresetFeedbooks).setOnClickListener(v -> loadFeed(PRESET_OPDS2_SAMPLE, true));
+
+        btnNextPage.setOnClickListener(v -> {
+            if (nextPageUrl != null && !nextPageUrl.isEmpty()) {
+                loadFeed(nextPageUrl, true);
+            }
+        });
+
+        // Load default public-domain catalog
+        loadFeed(PRESET_STANDARD_EBOOKS, false);
+    }
+
+    private void navigateBack() {
+        if (!urlHistory.isEmpty()) {
+            String previous = urlHistory.pop();
+            loadFeed(previous, false);
+        } else {
+            finish();
+        }
+    }
+
+    private void loadFeed(String url, boolean pushToHistory) {
+        if (url == null || url.trim().isEmpty()) return;
+        if (pushToHistory && currentUrl != null && !currentUrl.equals(url)) {
+            urlHistory.push(currentUrl);
+        }
+        currentUrl = url;
+        edtUrl.setText(url);
+        progressBar.setVisibility(View.VISIBLE);
+        txtStatus.setVisibility(View.VISIBLE);
+        txtStatus.setText("Đang tải danh mục OPDS...");
+        btnNextPage.setVisibility(View.GONE);
+
+        AppExecutors.getInstance().io().execute(() -> {
+            try {
+                Request req = new Request.Builder()
+                        .url(url)
+                        .header("User-Agent", "TramDocReader/1.0 (Android OPDS Client)")
+                        .header("Accept", "application/atom+xml, application/opds+json, application/xml, application/json, */*")
+                        .build();
+
+                try (Response resp = httpClient.newCall(req).execute()) {
+                    if (!resp.isSuccessful() || resp.body() == null) {
+                        int code = resp.code();
+                        runOnUiThread(() -> showError("Không thể tải OPDS (HTTP " + code + ")."));
+                        return;
+                    }
+                    String body = resp.body().string();
+                    String finalUrl = resp.request().url().toString();
+                    OpdsFeed feed = OpdsParser.parse(body, finalUrl);
+
+                    runOnUiThread(() -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        progressBar.setVisibility(View.GONE);
+                        if (feed.title != null && !feed.title.isEmpty()) {
+                            txtTitle.setText(feed.title);
+                        }
+                        adapter.setEntries(feed.entries);
+                        nextPageUrl = feed.nextPageUrl;
+                        btnNextPage.setVisibility(
+                                (nextPageUrl != null && !nextPageUrl.isEmpty()) ? View.VISIBLE : View.GONE
+                        );
+                        if (feed.entries.isEmpty()) {
+                            txtStatus.setVisibility(View.VISIBLE);
+                            txtStatus.setText("Danh mục không có sách hoặc mục con nào.");
+                        } else {
+                            txtStatus.setVisibility(View.VISIBLE);
+                            txtStatus.setText("Tìm thấy " + feed.entries.size() + " mục");
+                        }
+                    });
+                }
+            } catch (Exception e) {
+                runOnUiThread(() -> showError("Lỗi kết nối OPDS: " + e.getMessage()));
+            }
+        });
+    }
+
+    private void showError(String message) {
+        if (isFinishing() || isDestroyed()) return;
+        progressBar.setVisibility(View.GONE);
+        txtStatus.setVisibility(View.VISIBLE);
+        txtStatus.setText(message);
+    }
+
+    private void downloadAndImportBook(OpdsFeed.OpdsEntry entry) {
+        if (entry == null || entry.epubDownloadUrl == null) return;
+        Toast.makeText(this, "Đang tải EPUB: " + entry.title, Toast.LENGTH_SHORT).show();
+        progressBar.setVisibility(View.VISIBLE);
+
+        AppExecutors.getInstance().io().execute(() -> {
+            File tempFile = null;
+            try {
+                Request req = new Request.Builder()
+                        .url(entry.epubDownloadUrl)
+                        .header("User-Agent", "TramDocReader/1.0 (Android OPDS Client)")
+                        .build();
+                try (Response resp = httpClient.newCall(req).execute()) {
+                    ResponseBody body = resp.body();
+                    if (!resp.isSuccessful() || body == null) {
+                        int code = resp.code();
+                        runOnUiThread(() -> {
+                            progressBar.setVisibility(View.GONE);
+                            Toast.makeText(this, "Tải thất bại (HTTP " + code + ")", Toast.LENGTH_LONG).show();
+                        });
+                        return;
+                    }
+
+                    tempFile = File.createTempFile("opds_", ".epub", getCacheDir());
+                    try (InputStream is = body.byteStream();
+                         FileOutputStream fos = new FileOutputStream(tempFile)) {
+                        byte[] buf = new byte[8192];
+                        int len;
+                        while ((len = is.read(buf)) != -1) {
+                            fos.write(buf, 0, len);
+                        }
+                    }
+
+                    String safeFilename = (entry.title != null ? entry.title.replaceAll("[^a-zA-Z0-9._\\- ]", "_") : "opds_book") + ".epub";
+                    File finalTemp = tempFile;
+                    BookRepository.getInstance(this).importLocalEpubFile(finalTemp, safeFilename, result -> {
+                        if (finalTemp.exists()) finalTemp.delete();
+                        runOnUiThread(() -> {
+                            if (isFinishing() || isDestroyed()) return;
+                            progressBar.setVisibility(View.GONE);
+                            if (result.success) {
+                                String msg = result.isDuplicate
+                                        ? "Sách đã có sẵn trong tủ sách cục bộ!"
+                                        : "Đã tải vào tủ sách: " + result.bookEntity.getTitle();
+                                Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                            } else {
+                                Toast.makeText(this, "Lỗi nhập sách: " + result.errorMessage, Toast.LENGTH_LONG).show();
+                            }
+                        });
+                    });
+                }
+            } catch (Exception e) {
+                if (tempFile != null && tempFile.exists()) tempFile.delete();
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    progressBar.setVisibility(View.GONE);
+                    Toast.makeText(this, "Lỗi tải sách: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
+            }
+        });
+    }
+
+    private int dp(int v) {
+        return (int) (v * getResources().getDisplayMetrics().density);
+    }
+
+    private class OpdsAdapter extends RecyclerView.Adapter<OpdsAdapter.VH> {
+        private List<OpdsFeed.OpdsEntry> items = new ArrayList<>();
+
+        void setEntries(List<OpdsFeed.OpdsEntry> list) {
+            this.items = list != null ? list : new ArrayList<>();
+            notifyDataSetChanged();
+        }
+
+        @NonNull
+        @Override
+        public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            MaterialCardView card = new MaterialCardView(parent.getContext());
+            RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(0, dp(4), 0, dp(6));
+            card.setLayoutParams(lp);
+            card.setRadius(dp(12));
+            card.setCardElevation(dp(1));
+            card.setCardBackgroundColor(Color.WHITE);
+            card.setStrokeColor(Color.parseColor("#E2E8F0"));
+            card.setStrokeWidth(dp(1));
+
+            LinearLayout row = new LinearLayout(parent.getContext());
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(12), dp(10), dp(12), dp(10));
+
+            ImageView imgCover = new ImageView(parent.getContext());
+            LinearLayout.LayoutParams imgLp = new LinearLayout.LayoutParams(dp(52), dp(72));
+            imgLp.setMarginEnd(dp(12));
+            imgCover.setLayoutParams(imgLp);
+            imgCover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            imgCover.setBackgroundColor(Color.parseColor("#E2E8F0"));
+            row.addView(imgCover);
+
+            LinearLayout textCol = new LinearLayout(parent.getContext());
+            textCol.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams colLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            textCol.setLayoutParams(colLp);
+
+            TextView tvTitle = new TextView(parent.getContext());
+            tvTitle.setTextSize(15f);
+            tvTitle.setTextColor(Color.parseColor("#0F172A"));
+            tvTitle.setMaxLines(2);
+            tvTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+            textCol.addView(tvTitle);
+
+            TextView tvAuthor = new TextView(parent.getContext());
+            tvAuthor.setTextSize(12f);
+            tvAuthor.setTextColor(Color.parseColor("#2563EB"));
+            tvAuthor.setMaxLines(1);
+            textCol.addView(tvAuthor);
+
+            TextView tvSummary = new TextView(parent.getContext());
+            tvSummary.setTextSize(12f);
+            tvSummary.setTextColor(Color.parseColor("#64748B"));
+            tvSummary.setMaxLines(2);
+            textCol.addView(tvSummary);
+
+            row.addView(textCol);
+
+            TextView tvAction = new TextView(parent.getContext());
+            LinearLayout.LayoutParams actLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            actLp.setMarginStart(dp(8));
+            tvAction.setLayoutParams(actLp);
+            tvAction.setPadding(dp(10), dp(6), dp(10), dp(6));
+            tvAction.setTextSize(12f);
+            tvAction.setTypeface(null, android.graphics.Typeface.BOLD);
+            row.addView(tvAction);
+
+            card.addView(row);
+            return new VH(card, imgCover, tvTitle, tvAuthor, tvSummary, tvAction);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull VH h, int position) {
+            OpdsFeed.OpdsEntry entry = items.get(position);
+            h.tvTitle.setText(entry.title != null ? entry.title : "");
+
+            if (entry.author != null && !entry.author.isEmpty()) {
+                h.tvAuthor.setVisibility(View.VISIBLE);
+                h.tvAuthor.setText(entry.author);
+            } else {
+                h.tvAuthor.setVisibility(View.GONE);
+            }
+
+            if (entry.summary != null && !entry.summary.isEmpty()) {
+                h.tvSummary.setVisibility(View.VISIBLE);
+                h.tvSummary.setText(entry.summary);
+            } else {
+                h.tvSummary.setVisibility(View.GONE);
+            }
+
+            if (entry.coverUrl != null && !entry.coverUrl.isEmpty()) {
+                h.imgCover.setVisibility(View.VISIBLE);
+                Glide.with(h.imgCover.getContext())
+                        .load(entry.coverUrl)
+                        .centerCrop()
+                        .into(h.imgCover);
+            } else {
+                Glide.with(h.imgCover.getContext()).clear(h.imgCover);
+                h.imgCover.setVisibility(entry.isBook() ? View.VISIBLE : View.GONE);
+            }
+
+            if (entry.isBook()) {
+                h.tvAction.setText("Tải EPUB");
+                h.tvAction.setTextColor(Color.WHITE);
+                h.tvAction.setBackgroundColor(Color.parseColor("#2563EB"));
+                h.itemView.setOnClickListener(v -> downloadAndImportBook(entry));
+            } else {
+                h.tvAction.setText("Mở ›");
+                h.tvAction.setTextColor(Color.parseColor("#1E293B"));
+                h.tvAction.setBackgroundColor(Color.parseColor("#F1F5F9"));
+                h.itemView.setOnClickListener(v -> loadFeed(entry.navigationUrl, true));
+            }
+        }
+
+        @Override
+        public int getItemCount() {
+            return items.size();
+        }
+
+        class VH extends RecyclerView.ViewHolder {
+            final ImageView imgCover;
+            final TextView tvTitle, tvAuthor, tvSummary, tvAction;
+
+            VH(View itemView, ImageView imgCover, TextView tvTitle, TextView tvAuthor, TextView tvSummary, TextView tvAction) {
+                super(itemView);
+                this.imgCover = imgCover;
+                this.tvTitle = tvTitle;
+                this.tvAuthor = tvAuthor;
+                this.tvSummary = tvSummary;
+                this.tvAction = tvAction;
+            }
+        }
+    }
+}

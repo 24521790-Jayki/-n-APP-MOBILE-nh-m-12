@@ -1,0 +1,26 @@
+package com.example.group12;
+
+import android.app.Application;
+import android.util.Log;
+
+import com.example.group12.api.ApiClient;
+import com.example.group12.repository.BookRepository;
+
+// Application class quan ly lifecycle toan app
+public class TramDocApplication extends Application {
+
+    private static final String TAG = "TramDocApplication";
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        ApiClient.init(this);
+        Log.d(TAG, "Application onCreate");
+    }
+
+    @Override
+    public void onTerminate() {
+        super.onTerminate();
+        Log.d(TAG, "Application onTerminate");
+    }
+}
