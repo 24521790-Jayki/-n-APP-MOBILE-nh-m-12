@@ -9,6 +9,7 @@ import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import com.example.group12.db.dao.AnnotationDao;
+import com.example.group12.db.dao.AudiobookDao;
 import com.example.group12.db.dao.BookDao;
 import com.example.group12.db.dao.CustomFontDao;
 import com.example.group12.db.dao.ReadingProgressDao;
@@ -17,10 +18,11 @@ import com.example.group12.db.entity.BookEntity;
 import com.example.group12.db.entity.BookmarkEntity;
 import com.example.group12.db.entity.CustomFontEntity;
 import com.example.group12.db.entity.HighlightEntity;
+import com.example.group12.db.entity.LocalAudiobookEntity;
 import com.example.group12.db.entity.ReadingProgress;
 import com.example.group12.db.entity.ReadingSession;
 
-// Room database chinh cua ung dung - luu tien do doc, bookmark, highlight, custom font va sach offline
+// Room database chinh cua ung dung - luu tien do doc, bookmark, highlight, custom font, sach offline va sach noi
 @Database(
         entities = {
                 ReadingProgress.class,
@@ -28,9 +30,10 @@ import com.example.group12.db.entity.ReadingSession;
                 BookEntity.class,
                 BookmarkEntity.class,
                 HighlightEntity.class,
-                CustomFontEntity.class
+                CustomFontEntity.class,
+                LocalAudiobookEntity.class
         },
-        version = 5,
+        version = 6,
         exportSchema = false
 )
 public abstract class AppDatabase extends RoomDatabase {
@@ -42,6 +45,7 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract BookDao bookDao();
     public abstract AnnotationDao annotationDao();
     public abstract CustomFontDao customFontDao();
+    public abstract AudiobookDao audiobookDao();
 
     // Migration tu version 1 -> 2 (them bang reading_sessions)
     static final Migration MIGRATION_1_2 = new Migration(1, 2) {
@@ -136,6 +140,29 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    // Migration tu version 5 -> 6 (them bang audiobooks cho file audio that va ttsPitch cho reading_progress)
+    static final Migration MIGRATION_5_6 = new Migration(5, 6) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            database.execSQL("ALTER TABLE `reading_progress` ADD COLUMN `ttsPitch` REAL NOT NULL DEFAULT 1.0");
+            database.execSQL("CREATE TABLE IF NOT EXISTS `audiobooks` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`title` TEXT, " +
+                    "`author` TEXT, " +
+                    "`uriString` TEXT, " +
+                    "`filePath` TEXT, " +
+                    "`format` TEXT, " +
+                    "`durationMs` INTEGER NOT NULL, " +
+                    "`positionMs` INTEGER NOT NULL, " +
+                    "`playbackSpeed` REAL NOT NULL, " +
+                    "`coverPath` TEXT, " +
+                    "`addedAt` INTEGER NOT NULL, " +
+                    "`lastListenedAt` INTEGER NOT NULL, " +
+                    "`isFavorite` INTEGER NOT NULL)");
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_audiobooks_uriString` ON `audiobooks` (`uriString`)");
+        }
+    };
+
     // Singleton pattern - dam bao chi co 1 instance duy nhat
     public static AppDatabase getInstance(Context context) {
         if (INSTANCE == null) {
@@ -145,7 +172,7 @@ public abstract class AppDatabase extends RoomDatabase {
                             context.getApplicationContext(),
                             AppDatabase.class,
                             "group12_reader_db")
-                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                             .fallbackToDestructiveMigration()
                             .build();
                 }

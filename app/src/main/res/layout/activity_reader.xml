@@ -533,6 +533,16 @@
                     android:textStyle="bold" />
 
                 <ImageButton
+                    android:id="@+id/btnTtsExpand"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Mở trình phát Audio"
+                    android:padding="6dp"
+                    app:srcCompat="@drawable/ic_arrow_north_east"
+                    app:tint="#9A5B13" />
+
+                <ImageButton
                     android:id="@+id/btnTtsStop"
                     android:layout_width="32dp"
                     android:layout_height="32dp"

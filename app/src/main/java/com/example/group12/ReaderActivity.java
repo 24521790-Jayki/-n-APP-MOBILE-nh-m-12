@@ -66,6 +66,7 @@ import com.example.group12.ui.reader.TocAndAnnotationsBottomSheet;
 import com.example.group12.ui.tts.TtsSettingsBottomSheet;
 import com.example.group12.util.AppExecutors;
 import com.example.group12.util.MarkdownRenderer;
+import com.example.group12.util.TtsEngineHelper;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.text.SimpleDateFormat;
@@ -97,6 +98,7 @@ public class ReaderActivity extends AppCompatActivity
     private int currentBookId = -1;
     private int currentChapterIndex = 0;
     private int currentParagraphIndex = 0;
+    private int currentSentenceIndex = 0;
     private int totalChapters = 0;
     private BookContent currentBookContent;
     private String intentBookTitle = "";
@@ -104,6 +106,9 @@ public class ReaderActivity extends AppCompatActivity
     private String lastDownloadError = null;
     private ReadingProgress pendingProgress;
     private boolean hasRestoredProgress = false;
+    private boolean hasExplicitLocationFromIntent = false;
+    private int intentTargetParagraphIndex = 0;
+    private int intentTargetSentenceIndex = 0;
 
     // Vi tri quay lai khi nhay qua Muc luc / Tim kiem / Danh dau
     private int jumpBackChapterIndex = -1;
@@ -248,16 +253,27 @@ public class ReaderActivity extends AppCompatActivity
             intentEpubPath = incomingEpubPath.trim();
         }
         int targetChapter = getIntent().getIntExtra("chapter_number", 1);
+        int targetParagraph = getIntent().getIntExtra("paragraph_index", 0);
+        int targetSentence = getIntent().getIntExtra("sentence_index", 0);
+        hasExplicitLocationFromIntent = getIntent().hasExtra("paragraph_index")
+                || getIntent().hasExtra("sentence_index")
+                || (getIntent().hasExtra("chapter_number") && targetChapter > 1);
 
         if (savedInstanceState != null) {
             currentBookId = savedInstanceState.getInt("saved_book_id", -1);
             currentChapterIndex = savedInstanceState.getInt("saved_chapter_idx", 0);
             currentParagraphIndex = savedInstanceState.getInt("saved_para_idx", 0);
+            currentSentenceIndex = savedInstanceState.getInt("saved_sent_idx", 0);
+            hasExplicitLocationFromIntent = false;
             totalChapters = savedInstanceState.getInt("saved_total_chapters", 0);
             styleConfig.themeKey = savedInstanceState.getString("saved_theme_key", styleConfig.themeKey);
         } else if (bookId != -1) {
             currentBookId = bookId;
             currentChapterIndex = Math.max(0, targetChapter - 1);
+            intentTargetParagraphIndex = Math.max(0, targetParagraph);
+            intentTargetSentenceIndex = Math.max(0, targetSentence);
+            currentParagraphIndex = intentTargetParagraphIndex;
+            currentSentenceIndex = intentTargetSentenceIndex;
         }
 
         if (currentBookId != -1) {
@@ -603,12 +619,33 @@ public class ReaderActivity extends AppCompatActivity
             if (s != null) s.skipParagraph(1);
         });
         binding.btnTtsSpeed.setOnClickListener(v -> openTtsSettingsBottomSheet());
+        binding.btnTtsExpand.setOnClickListener(v -> openAudioPlayerFromReader());
+        binding.txtTtsMiniStatus.setOnClickListener(v -> openAudioPlayerFromReader());
         binding.btnTtsStop.setOnClickListener(v -> {
             TtsMediaSessionService s = TtsMediaSessionService.getInstance();
             if (s != null) s.pauseReading();
             ttsMiniBarActive = false;
             binding.cardTtsMiniBar.setVisibility(View.GONE);
         });
+    }
+
+    private void openAudioPlayerFromReader() {
+        if (currentBookId == -1) return;
+        saveProgressNow(currentChapterIndex, currentParagraphIndex, currentSentenceIndex);
+        TtsMediaSessionService s = TtsMediaSessionService.getInstance();
+        if (s != null) {
+            if (currentBookContent != null && !s.hasActiveSession()) {
+                s.setBookContent(currentBookContent);
+            }
+            s.setExternalSessionTracking(false);
+        }
+        Intent intent = new Intent(this, AudioPlayerActivity.class);
+        intent.putExtra(AudioPlayerActivity.EXTRA_BOOK_ID, currentBookId);
+        intent.putExtra(AudioPlayerActivity.EXTRA_BOOK_TITLE, getDisplayBookTitle(currentBookContent));
+        intent.putExtra(AudioPlayerActivity.EXTRA_CHAPTER_NUMBER, currentChapterIndex + 1);
+        intent.putExtra(AudioPlayerActivity.EXTRA_PARAGRAPH_INDEX, currentParagraphIndex);
+        intent.putExtra(AudioPlayerActivity.EXTRA_SENTENCE_INDEX, currentSentenceIndex);
+        startActivity(intent);
     }
 
     private void updateTtsMiniBar() {
@@ -1006,6 +1043,7 @@ public class ReaderActivity extends AppCompatActivity
             if (currentBookContent != null) {
                 ttsService.setBookContent(currentBookContent);
             }
+            ttsService.setExternalSessionTracking(true);
             ttsService.seekTo(chapterIdx, paragraphIdx, sentenceIdx);
             ttsService.startReading();
             updateTtsMiniBar();
@@ -1020,11 +1058,49 @@ public class ReaderActivity extends AppCompatActivity
                     if (currentBookContent != null) {
                         s.setBookContent(currentBookContent);
                     }
+                    s.setExternalSessionTracking(true);
                     s.seekTo(chapterIdx, paragraphIdx, sentenceIdx);
                     s.startReading();
                     updateTtsMiniBar();
                 }
             }, 350L);
+        }
+    }
+
+    private void applyIntentOrPendingProgressIfReady() {
+        if (hasRestoredProgress || currentBookContent == null || currentBookContent.getChapters() == null) {
+            return;
+        }
+        if (currentChapterIndex < 0 || currentChapterIndex >= currentBookContent.getChapters().size()) {
+            return;
+        }
+        Chapter ch = currentBookContent.getChapters().get(currentChapterIndex);
+        if (ch.getParagraphs() == null || ch.getParagraphs().isEmpty()) {
+            return;
+        }
+        if (hasExplicitLocationFromIntent) {
+            hasRestoredProgress = true;
+            suppressAutoHide = true;
+            int safePara = Math.max(0, Math.min(intentTargetParagraphIndex, ch.getParagraphs().size() - 1));
+            int safeSent = Math.max(0, intentTargetSentenceIndex);
+            currentParagraphIndex = safePara;
+            currentSentenceIndex = safeSent;
+            scrollToParagraphIndex(safePara);
+            if (safeSent > 0 || safePara > 0) {
+                paragraphAdapter.setHighlight(safePara, safeSent);
+            }
+            updateProgressText(safePara, ch.getParagraphs().size());
+            updateBookmarkTopIcon();
+            TtsMediaSessionService ttsService = TtsMediaSessionService.getInstance();
+            if (ttsService != null && ttsService.isCurrentlyPlaying()) {
+                ttsMiniBarActive = true;
+                updateTtsMiniBar();
+            }
+            showHeaderAndFooter();
+            binding.recyclerViewParagraphs.postDelayed(() -> suppressAutoHide = false, 600);
+        } else if (pendingProgress != null) {
+            restoreReadingProgress(pendingProgress);
+            hasRestoredProgress = true;
         }
     }
 
@@ -1048,11 +1124,7 @@ public class ReaderActivity extends AppCompatActivity
                 hideReaderState();
 
                 displayChapter(currentChapterIndex);
-
-                if (pendingProgress != null && !hasRestoredProgress) {
-                    restoreReadingProgress(pendingProgress);
-                    hasRestoredProgress = true;
-                }
+                applyIntentOrPendingProgressIfReady();
 
                 TtsMediaSessionService ttsService = TtsMediaSessionService.getInstance();
                 if (ttsService != null) {
@@ -1081,10 +1153,7 @@ public class ReaderActivity extends AppCompatActivity
             viewModel.getProgressLive(currentBookId).observe(this, progress -> {
                 if (progress != null) {
                     pendingProgress = progress;
-                    if (currentBookContent != null && !hasRestoredProgress) {
-                        restoreReadingProgress(progress);
-                        hasRestoredProgress = true;
-                    }
+                    applyIntentOrPendingProgressIfReady();
                 }
             });
         }
@@ -1094,6 +1163,7 @@ public class ReaderActivity extends AppCompatActivity
         TtsMediaSessionService.getCurrentPositionLive().observe(this, position -> {
             if (position != null && position.chapterIndex == currentChapterIndex) {
                 currentParagraphIndex = position.paragraphIndex;
+                currentSentenceIndex = position.sentenceIndex;
                 paragraphAdapter.setHighlight(position.paragraphIndex, position.sentenceIndex);
 
                 if (!styleConfig.paginatedMode && linearLayoutManager != null && ttsCurrentlyPlaying) {
@@ -1116,7 +1186,10 @@ public class ReaderActivity extends AppCompatActivity
                 }
 
                 updateTtsMiniBar();
-                viewModel.saveProgress(currentBookId, currentChapterIndex, position.paragraphIndex, position.sentenceIndex, 1.0f);
+                TtsMediaSessionService svc = TtsMediaSessionService.getInstance();
+                float spd = svc != null ? svc.getCurrentSpeed() : TtsEngineHelper.getSavedSpeed(this);
+                float ptc = svc != null ? svc.getCurrentPitch() : TtsEngineHelper.getSavedPitch(this);
+                viewModel.saveProgress(currentBookId, currentChapterIndex, position.paragraphIndex, position.sentenceIndex, spd, ptc);
             }
         });
 
@@ -1498,7 +1571,10 @@ public class ReaderActivity extends AppCompatActivity
 
     private void saveProgressNow(int chapIdx, int paraIdx, int sentIdx) {
         if (currentBookId == -1 || viewModel == null) return;
-        viewModel.saveProgress(currentBookId, chapIdx, paraIdx, sentIdx, 1.0f);
+        TtsMediaSessionService svc = TtsMediaSessionService.getInstance();
+        float spd = svc != null ? svc.getCurrentSpeed() : TtsEngineHelper.getSavedSpeed(this);
+        float ptc = svc != null ? svc.getCurrentPitch() : TtsEngineHelper.getSavedPitch(this);
+        viewModel.saveProgress(currentBookId, chapIdx, paraIdx, sentIdx, spd, ptc);
     }
 
     private void hideHeaderAndFooter() {
@@ -1575,9 +1651,14 @@ public class ReaderActivity extends AppCompatActivity
     private void openTtsSettingsBottomSheet() {
         TtsMediaSessionService ttsService = TtsMediaSessionService.getInstance();
         TtsSettingsBottomSheet bottomSheet = new TtsSettingsBottomSheet();
+        bottomSheet.setBookId(currentBookId);
         if (ttsService != null) {
             bottomSheet.setTts(ttsService.getTtsInstance());
             bottomSheet.setCurrentSpeed(ttsService.getCurrentSpeed());
+            bottomSheet.setCurrentPitch(ttsService.getCurrentPitch());
+        } else {
+            bottomSheet.setCurrentSpeed(TtsEngineHelper.getSavedSpeed(this));
+            bottomSheet.setCurrentPitch(TtsEngineHelper.getSavedPitch(this));
         }
         bottomSheet.setListener(this);
         bottomSheet.show(getSupportFragmentManager(), "TtsSettings");
@@ -1588,6 +1669,12 @@ public class ReaderActivity extends AppCompatActivity
         TtsMediaSessionService ttsService = TtsMediaSessionService.getInstance();
         if (ttsService != null) ttsService.setSpeed(speed);
         updateTtsMiniBar();
+    }
+
+    @Override
+    public void onPitchChanged(float pitch) {
+        TtsMediaSessionService ttsService = TtsMediaSessionService.getInstance();
+        if (ttsService != null) ttsService.setPitch(pitch);
     }
 
     @Override
@@ -1817,17 +1904,27 @@ public class ReaderActivity extends AppCompatActivity
     @Override
     protected void onPause() {
         super.onPause();
+        TtsMediaSessionService ttsService = TtsMediaSessionService.getInstance();
+        if (ttsService != null) {
+            ttsService.setExternalSessionTracking(false);
+        }
         pauseAutoScroll();
         clockHandler.removeCallbacks(clockTickRunnable);
         pauseReadingTimeTracking();
         if (hasReachedMinReadingThreshold()) {
-            saveProgressNow(currentChapterIndex, currentParagraphIndex, 0);
+            saveProgressNow(currentChapterIndex, currentParagraphIndex, currentSentenceIndex);
         }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        TtsMediaSessionService ttsService = TtsMediaSessionService.getInstance();
+        if (ttsService != null) {
+            ttsService.setExternalSessionTracking(true);
+            ttsCurrentlyPlaying = ttsService.isCurrentlyPlaying();
+            updateTtsMiniBar();
+        }
         resumeReadingTimeTracking();
         clockHandler.removeCallbacks(clockTickRunnable);
         clockHandler.post(clockTickRunnable);
@@ -1910,6 +2007,7 @@ public class ReaderActivity extends AppCompatActivity
         binding.btnTtsNext.setImageTintList(primaryIconTint);
         binding.btnTtsSpeed.setBackgroundTintList(ColorStateList.valueOf(p.chipUnselectedBgColor));
         binding.btnTtsSpeed.setTextColor(p.primaryTextColor);
+        binding.btnTtsExpand.setImageTintList(accentTint);
         binding.btnTtsStop.setImageTintList(secondaryIconTint);
 
         binding.cardFloatingToolbar.setCardBackgroundColor(p.cardBgColor);
@@ -2162,11 +2260,7 @@ public class ReaderActivity extends AppCompatActivity
                                 currentChapterIndex = resolvedIdx;
                                 hideReaderState();
                                 displayChapter(resolvedIdx);
-
-                                if (pendingProgress != null && !hasRestoredProgress) {
-                                    restoreReadingProgress(pendingProgress);
-                                    hasRestoredProgress = true;
-                                }
+                                applyIntentOrPendingProgressIfReady();
 
                                 TtsMediaSessionService ttsService = TtsMediaSessionService.getInstance();
                                 if (ttsService != null) {
@@ -2212,6 +2306,7 @@ public class ReaderActivity extends AppCompatActivity
         outState.putInt("saved_book_id", currentBookId);
         outState.putInt("saved_chapter_idx", currentChapterIndex);
         outState.putInt("saved_para_idx", currentParagraphIndex);
+        outState.putInt("saved_sent_idx", currentSentenceIndex);
         outState.putInt("saved_total_chapters", totalChapters);
         outState.putString("saved_theme_key", styleConfig != null ? styleConfig.themeKey : "sepia");
     }

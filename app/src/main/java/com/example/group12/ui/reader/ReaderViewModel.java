@@ -285,12 +285,19 @@ public class ReaderViewModel extends AndroidViewModel {
 
     public void saveProgress(int bookId, int chapterIdx, int paraIdx,
                              int sentIdx, float ttsSpeed) {
+        float savedPitch = com.example.group12.util.TtsEngineHelper.getSavedPitch(getApplication());
+        saveProgress(bookId, chapterIdx, paraIdx, sentIdx, ttsSpeed, savedPitch);
+    }
+
+    public void saveProgress(int bookId, int chapterIdx, int paraIdx,
+                             int sentIdx, float ttsSpeed, float ttsPitch) {
         ReadingProgress progress = new ReadingProgress();
         progress.setBookId(bookId);
         progress.setChapterIndex(chapterIdx);
         progress.setParagraphIndex(paraIdx);
         progress.setSentenceIndex(sentIdx);
         progress.setTtsSpeed(ttsSpeed);
+        progress.setTtsPitch(ttsPitch);
         repository.saveProgress(progress);
     }
 

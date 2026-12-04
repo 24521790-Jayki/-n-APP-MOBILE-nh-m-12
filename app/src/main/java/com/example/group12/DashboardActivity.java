@@ -72,9 +72,9 @@ public class DashboardActivity extends AppCompatActivity {
         binding.edtSearch.setFocusable(false);
         binding.edtSearch.setClickable(true);
 
-        // Thẻ Nghe Âm Thanh / Sách Nói
+        // Thẻ Nghe Âm Thanh / Sách Nói -> Mở Thư viện Audio
         binding.cardAudio.setOnClickListener(v -> {
-            Intent intent = new Intent(DashboardActivity.this, AudioPlayerActivity.class);
+            Intent intent = new Intent(DashboardActivity.this, AudioLibraryActivity.class);
             startActivity(intent);
         });
 
@@ -142,6 +142,8 @@ public class DashboardActivity extends AppCompatActivity {
             disableTransitionAnimation();
             finish();
         });
+
+        com.example.group12.ui.audio.GlobalAudioMiniBarHelper.attach(this, binding.getRoot());
     }
 
     private void disableTransitionAnimation() {

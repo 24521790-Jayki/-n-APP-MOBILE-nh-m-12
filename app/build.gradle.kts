@@ -44,9 +44,10 @@ dependencies {
     implementation(libs.hilt.android)
     annotationProcessor(libs.hilt.compiler)
 
-    // Media3 for TTS service
+    // Media3 for TTS & Audiobook playback
     implementation(libs.media3.session)
     implementation(libs.media3.common)
+    implementation(libs.media3.exoplayer)
     // Room persistence library
     implementation(libs.room.runtime)
     annotationProcessor(libs.room.compiler)

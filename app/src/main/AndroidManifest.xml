@@ -95,6 +95,17 @@
             </intent-filter>
         </service>
 
+        <!-- Audiobook Media3 ExoPlayer Service -->
+        <service
+            android:name=".service.AudiobookPlaybackService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback"
+            tools:ignore="ExportedService">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
+
     </application>
 
 </manifest>

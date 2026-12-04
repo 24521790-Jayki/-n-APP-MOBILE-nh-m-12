@@ -1,25 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/rootContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FAF8F5"
-    tools:ignore="HardcodedText,ContentDescription,SmallSp,UseCompoundDrawables,DisableBaselineAlignment"
-    tools:context=".AudioPlayerActivity">
+    android:background="@drawable/bg_audio_player_backdrop"
+    android:orientation="vertical"
+    tools:context=".AudioPlayerActivity"
+    tools:ignore="HardcodedText,ContentDescription,SmallSp">
 
-    <!-- 1. TOP BAR CỐ ĐỊNH Ở ĐỈNH -->
+    <!-- 1. TOP BAR -->
     <RelativeLayout
         android:id="@+id/topBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_alignParentTop="true"
-        android:background="#FAF8F5"
-        android:elevation="0dp"
-        android:paddingStart="16dp"
-        android:paddingTop="12dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="12dp">
+        android:paddingStart="12dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="8dp">
 
         <ImageButton
             android:id="@+id/btnBack"
@@ -28,75 +27,136 @@
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Back"
             android:padding="8dp"
             app:srcCompat="@drawable/ic_arrow_back"
             app:tint="#4C1D95" />
 
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_centerVertical="true"
-            android:layout_marginStart="8dp"
-            android:layout_marginEnd="8dp"
+            android:layout_marginHorizontal="6dp"
             android:layout_toStartOf="@id/btnFavorite"
             android:layout_toEndOf="@id/btnBack"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="Đang phát Sách nói"
-            android:textColor="#111827"
-            android:textSize="17sp"
-            android:textStyle="bold" />
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvHeaderSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.08"
+                android:text="ĐANG PHÁT SÁCH NÓI"
+                android:textColor="#7C3AED"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvHeaderChapter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Chương 1"
+                android:textColor="#1E293B"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
         <ImageButton
             android:id="@+id/btnFavorite"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:layout_alignParentEnd="true"
             android:layout_centerVertical="true"
+            android:layout_toStartOf="@id/btnMoreOptions"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Favorite"
             android:padding="8dp"
             app:srcCompat="@drawable/ic_favorite_border"
             app:tint="#7C3AED" />
+
+        <ImageButton
+            android:id="@+id/btnMoreOptions"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:padding="8dp"
+            app:srcCompat="@drawable/ic_more_vert"
+            app:tint="#4C1D95" />
     </RelativeLayout>
 
-    <!-- 3. VÙNG NỘI DUNG CHÍNH (NESTEDSCROLLVIEW) -->
-    <androidx.core.widget.NestedScrollView
-        android:id="@+id/nestedScrollView"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_below="@id/topBar"
-        android:clipToPadding="false"
-        android:fillViewport="true">
+    <!-- 2. MODE SWITCHER (Bia sach / Chuong / Transcript) -->
+    <LinearLayout
+        android:id="@+id/tabSwitcher"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/bg_home_indicator"
+        android:backgroundTint="#EDE9FE"
+        android:orientation="horizontal"
+        android:padding="3dp">
 
-        <LinearLayout
-            android:layout_width="match_parent"
+        <TextView
+            android:id="@+id/tabCover"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingHorizontal="20dp"
-            android:paddingTop="4dp"
-            android:paddingBottom="24dp">
+            android:background="@drawable/bg_home_indicator"
+            android:backgroundTint="#7C3AED"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="6dp"
+            android:text="Bìa sách"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
+            android:textStyle="bold" />
 
-            <!-- Nhãn thể loại nhỏ -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginBottom="14dp"
-                android:text="🎧 Sách nói / Audio"
-                android:textColor="#7C3AED"
-                android:textSize="11sp"
-                android:textStyle="bold" />
+        <TextView
+            android:id="@+id/tabChapters"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="6dp"
+            android:text="Chương"
+            android:textColor="#6D28D9"
+            android:textSize="12sp"
+            android:textStyle="bold" />
 
-            <!-- Ảnh bìa sách (Book Cover) -->
+        <TextView
+            android:id="@+id/tabTranscript"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="6dp"
+            android:text="Transcript"
+            android:textColor="#6D28D9"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- 3. CENTER STAGE (Cover / Chapters / Live Transcript) -->
+    <FrameLayout
+        android:id="@+id/centerStage"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:paddingHorizontal="20dp">
+
+        <!-- Panel 1: Bia sach -->
+        <LinearLayout
+            android:id="@+id/panelCover"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical">
+
             <com.google.android.material.card.MaterialCardView
-                android:layout_width="250dp"
-                android:layout_height="250dp"
-                android:layout_gravity="center_horizontal"
+                android:id="@+id/cardCover"
+                android:layout_width="220dp"
+                android:layout_height="220dp"
                 app:cardBackgroundColor="#0F172A"
                 app:cardCornerRadius="24dp"
-                app:cardElevation="12dp"
+                app:cardElevation="10dp"
                 app:strokeWidth="0dp">
 
                 <FrameLayout
@@ -108,399 +168,473 @@
                         android:id="@+id/imgBookCover"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:contentDescription="Book Cover"
                         android:scaleType="centerCrop" />
 
-                    <!-- Text minh họa nếu chưa có ảnh -->
                     <LinearLayout
+                        android:id="@+id/layoutCoverFallback"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:gravity="center"
                         android:orientation="vertical"
                         android:padding="16dp">
 
+                        <ImageView
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            app:srcCompat="@drawable/ic_headphones"
+                            app:tint="#C4B5FD" />
+
                         <TextView
-                            android:layout_width="wrap_content"
+                            android:id="@+id/tvCoverFallbackTitle"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:ellipsize="end"
                             android:gravity="center"
+                            android:maxLines="3"
                             android:text="SÁCH NÓI"
                             android:textColor="#FFFFFF"
-                            android:textSize="20sp"
+                            android:textSize="17sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="32dp"
+                            android:layout_marginTop="12dp"
+                            android:letterSpacing="0.2"
                             android:text="TRẠM ĐỌC"
                             android:textColor="#94A3B8"
-                            android:textSize="10sp"
-                            android:letterSpacing="0.2" />
+                            android:textSize="10sp" />
                     </LinearLayout>
                 </FrameLayout>
             </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
 
-            <!-- Thông tin sách -->
-            <TextView
-                android:id="@+id/tvAudioBookTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:gravity="center"
-                android:text="Đang phát sách nói"
-                android:textColor="#111827"
-                android:textSize="22sp"
-                android:textStyle="bold" />
+        <!-- Panel 2: Danh sach chuong -->
+        <LinearLayout
+            android:id="@+id/panelChapters"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:visibility="gone">
 
-            <TextView
-                android:id="@+id/tvAudioBookAuthor"
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:gravity="center"
-                android:text="Tác giả"
-                android:textColor="#6B7280"
-                android:textSize="13sp" />
+                android:layout_height="match_parent"
+                app:cardBackgroundColor="#FFFFFF"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="2dp"
+                app:strokeColor="#E2E8F0"
+                app:strokeWidth="1dp">
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent">
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rvChapters"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:clipToPadding="false"
+                        android:paddingVertical="6dp"
+                        tools:listitem="@layout/item_audio_chapter" />
+
+                    <TextView
+                        android:id="@+id/tvChaptersEmpty"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:text="Chưa có danh sách chương"
+                        android:textColor="#64748B"
+                        android:textSize="13sp"
+                        android:visibility="gone" />
+                </FrameLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <!-- Panel 3: Transcript truc tiep -->
+        <LinearLayout
+            android:id="@+id/panelTranscript"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                app:cardBackgroundColor="#FFFFFF"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="2dp"
+                app:strokeColor="#E2E8F0"
+                app:strokeWidth="1dp">
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent">
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rvTranscript"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:clipToPadding="false"
+                        android:paddingVertical="10dp"
+                        tools:listitem="@layout/item_audio_transcript" />
+
+                    <TextView
+                        android:id="@+id/tvTranscriptLoading"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:text="Đang tải nội dung văn bản..."
+                        android:textColor="#64748B"
+                        android:textSize="13sp"
+                        android:visibility="gone" />
+                </FrameLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- 4. METADATA + PROGRESS + TRANSPORT + DOCK -->
+    <LinearLayout
+        android:id="@+id/bottomControlsContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="14dp">
+
+        <TextView
+            android:id="@+id/tvAudioBookTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="2"
+            android:text="Đang tải sách nói"
+            android:textColor="#0F172A"
+            android:textSize="19sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvAudioBookAuthor"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:text="Tác giả"
+            android:textColor="#64748B"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:orientation="horizontal">
 
             <TextView
                 android:id="@+id/tvVoiceName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_home_indicator"
+                android:backgroundTint="#F3E8FF"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="4dp"
+                android:text="Giọng đọc: AI Tiếng Việt"
+                android:textColor="#7C3AED"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvChapterTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:text="Chương 1"
+            android:textColor="#475569"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <!-- Progress bar / Seekbar -->
+        <LinearLayout
+            android:id="@+id/progressContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical">
+
+            <ProgressBar
+                android:id="@+id/progressTts"
+                style="@android:style/Widget.ProgressBar.Horizontal"
+                android:layout_width="match_parent"
+                android:layout_height="6dp"
+                android:max="100"
+                android:progress="0"
+                android:progressBackgroundTint="#E2E8F0"
+                android:progressTint="#7C3AED" />
+
+            <SeekBar
+                android:id="@+id/seekBarAudio"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:gravity="center"
-                android:text="Giọng đọc: AI Tiếng Việt"
-                android:textColor="#9CA3AF"
-                android:textSize="11sp" />
+                android:visibility="gone" />
 
-            <!-- Khối thông tin chương & Nút đổi giọng -->
             <RelativeLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp">
+                android:layout_marginTop="4dp">
 
                 <TextView
-                    android:id="@+id/tvChapterTitle"
+                    android:id="@+id/tvTimeElapsed"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_alignParentStart="true"
-                    android:layout_centerVertical="true"
-                    android:layout_toStartOf="@id/btnVoiceSettings"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="Chương 1 - Mở đầu"
-                    android:textColor="#4B5563"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
+                    android:text="Đoạn 1/1"
+                    android:textColor="#64748B"
+                    android:textSize="11sp" />
 
-                <!-- Nút Đổi Giọng Đọc -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/btnVoiceSettings"
+                <TextView
+                    android:id="@+id/tvTimeRemaining"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true"
-                    android:clickable="true"
-                    android:focusable="true"
-                    app:cardBackgroundColor="#F3E8FF"
-                    app:cardCornerRadius="12dp"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="0dp">
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:orientation="horizontal"
-                        android:paddingHorizontal="12dp"
-                        android:paddingVertical="6dp">
-
-                        <ImageView
-                            android:layout_width="14dp"
-                            android:layout_height="14dp"
-                            android:contentDescription="Voice"
-                            android:src="@drawable/ic_equalizer"
-                            app:tint="#7C3AED" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="4dp"
-                            android:text="Đổi giọng"
-                            android:textColor="#7C3AED"
-                            android:textSize="11sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+                    android:text="0%"
+                    android:textColor="#64748B"
+                    android:textSize="11sp" />
             </RelativeLayout>
+        </LinearLayout>
 
-            <!-- Khối chọn Tốc độ đọc (1x, 1.25x, 1.5x, 1.75x, 2x) -->
+        <TextView
+            android:id="@+id/tvAudioStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:text="Sẵn sàng phát"
+            android:textColor="#7C3AED"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <!-- 5 Transport Controls -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/btnPrevChapter"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:layout_marginEnd="10dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:padding="9dp"
+                app:srcCompat="@drawable/ic_skip_previous"
+                app:tint="#4C1D95" />
+
+            <ImageButton
+                android:id="@+id/btnRewindPara"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:layout_marginEnd="16dp"
+                android:background="@drawable/bg_circle_light_purple"
+                android:backgroundTint="#F3E8FF"
+                android:padding="11dp"
+                app:srcCompat="@drawable/ic_replay_15"
+                app:tint="#7C3AED" />
+
+            <ImageButton
+                android:id="@+id/btnPlayPause"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:background="@drawable/bg_circle_purple_solid"
+                android:backgroundTint="#7C3AED"
+                android:elevation="6dp"
+                android:padding="18dp"
+                app:srcCompat="@drawable/ic_play"
+                app:tint="#FFFFFF" />
+
+            <ImageButton
+                android:id="@+id/btnForwardPara"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:layout_marginStart="16dp"
+                android:background="@drawable/bg_circle_light_purple"
+                android:backgroundTint="#F3E8FF"
+                android:padding="11dp"
+                app:srcCompat="@drawable/ic_forward_15"
+                app:tint="#7C3AED" />
+
+            <ImageButton
+                android:id="@+id/btnNextChapter"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:layout_marginStart="10dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:padding="9dp"
+                app:srcCompat="@drawable/ic_skip_next"
+                app:tint="#4C1D95" />
+        </LinearLayout>
+
+        <!-- 4-item Player Control Dock -->
+        <LinearLayout
+            android:id="@+id/dockContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:weightSum="4">
+
             <LinearLayout
-                android:layout_width="match_parent"
+                android:id="@+id/dockSpeed"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingVertical="6dp">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    app:srcCompat="@drawable/ic_equalizer"
+                    app:tint="#7C3AED" />
 
                 <TextView
+                    android:id="@+id/tvDockSpeed"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
-                    android:text="Tốc độ:"
-                    android:textColor="#6B7280"
-                    android:textSize="12sp"
+                    android:layout_marginTop="3dp"
+                    android:text="1.0x"
+                    android:textColor="#1E293B"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_home_indicator"
-                    android:backgroundTint="#EDE9FE"
-                    android:orientation="horizontal"
-                    android:padding="2dp"
-                    android:weightSum="5">
-
-                    <TextView
-                        android:id="@+id/btnSpeed10"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_home_indicator"
-                        android:backgroundTint="#7C3AED"
-                        android:gravity="center"
-                        android:paddingVertical="6dp"
-                        android:text="1x"
-                        android:textColor="#FFFFFF"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/btnSpeed125"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:paddingVertical="6dp"
-                        android:text="1.25x"
-                        android:textColor="#7C3AED"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/btnSpeed150"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:paddingVertical="6dp"
-                        android:text="1.5x"
-                        android:textColor="#7C3AED"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/btnSpeed175"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:paddingVertical="6dp"
-                        android:text="1.75x"
-                        android:textColor="#7C3AED"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/btnSpeed20"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center"
-                        android:paddingVertical="6dp"
-                        android:text="2x"
-                        android:textColor="#7C3AED"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
             </LinearLayout>
 
-            <!-- Khối trạng thái phát Audio (Thay thế cho thanh tiến trình thời gian) -->
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
+            <LinearLayout
+                android:id="@+id/dockChapters"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                app:cardBackgroundColor="#F3E8FF"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="0dp"
-                app:strokeWidth="0dp">
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingVertical="6dp">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    app:srcCompat="@drawable/ic_playlist"
+                    app:tint="#7C3AED" />
 
                 <TextView
-                    android:id="@+id/tvAudioStatus"
-                    android:layout_width="match_parent"
+                    android:id="@+id/tvDockChapters"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:padding="12dp"
-                    android:text="🔊 Đang phát giọng đọc AI"
-                    android:textColor="#7C3AED"
-                    android:textSize="12sp"
+                    android:layout_marginTop="3dp"
+                    android:text="Chương"
+                    android:textColor="#1E293B"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
-            </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
 
-            <!-- Khối nút điều khiển phát nhạc (Control Bar) -->
             <LinearLayout
-                android:layout_width="match_parent"
+                android:id="@+id/dockTranscript"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
                 android:gravity="center"
-                android:orientation="horizontal">
+                android:orientation="vertical"
+                android:paddingVertical="6dp">
 
-                <!-- Nút Bài trước -->
-                <ImageButton
-                    android:id="@+id/btnPrevious"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:layout_marginEnd="32dp"
-                    android:background="@drawable/bg_circle_light_purple"
-                    android:backgroundTint="#F3E8FF"
-                    android:contentDescription="Previous"
-                    android:padding="12dp"
-                    app:srcCompat="@drawable/ic_skip_previous"
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    app:srcCompat="@drawable/ic_file_doc"
                     app:tint="#7C3AED" />
 
-                <!-- Nút Play/Pause lớn (Tím đậm nổi bật) -->
-                <ImageButton
-                    android:id="@+id/btnPlayPause"
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
-                    android:background="@drawable/bg_circle_purple_solid"
-                    android:backgroundTint="#7C3AED"
-                    android:contentDescription="Play/Pause"
-                    android:elevation="6dp"
-                    android:padding="18dp"
-                    app:srcCompat="@drawable/ic_pause"
-                    app:tint="#FFFFFF" />
-
-                <!-- Nút Bài tiếp theo -->
-                <ImageButton
-                    android:id="@+id/btnNext"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:layout_marginStart="32dp"
-                    android:background="@drawable/bg_circle_light_purple"
-                    android:backgroundTint="#F3E8FF"
-                    android:contentDescription="Next"
-                    android:padding="12dp"
-                    app:srcCompat="@drawable/ic_skip_next"
-                    app:tint="#7C3AED" />
+                <TextView
+                    android:id="@+id/tvDockTranscript"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="Văn bản"
+                    android:textColor="#1E293B"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Hàng nút chức năng phụ (Hẹn giờ tắt & Danh sách chương) -->
             <LinearLayout
-                android:layout_width="match_parent"
+                android:id="@+id/dockTimer"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:orientation="horizontal"
-                android:weightSum="2">
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingVertical="6dp">
 
-                <!-- Thẻ 1: Hẹn giờ tắt -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/btnTimer"
-                    android:layout_width="0dp"
-                    android:layout_height="64dp"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
-                    app:cardBackgroundColor="#FFFFFF"
-                    app:cardCornerRadius="16dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="#E5E7EB"
-                    app:strokeWidth="1dp">
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    app:srcCompat="@drawable/ic_clock"
+                    app:tint="#7C3AED" />
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:gravity="center"
-                        android:orientation="horizontal"
-                        android:padding="10dp">
-
-                        <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:contentDescription="Timer"
-                            android:src="@drawable/ic_clock"
-                            app:tint="#7C3AED" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:text="Hẹn giờ tắt"
-                            android:textColor="#1F2937"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- Thẻ 2: Danh sách chương -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/btnPlaylist"
-                    android:layout_width="0dp"
-                    android:layout_height="64dp"
-                    android:layout_marginStart="6dp"
-                    android:layout_weight="1"
-                    app:cardBackgroundColor="#FFFFFF"
-                    app:cardCornerRadius="16dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="#E5E7EB"
-                    app:strokeWidth="1dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:gravity="center"
-                        android:orientation="horizontal"
-                        android:padding="10dp">
-
-                        <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:contentDescription="Playlist"
-                            android:src="@drawable/ic_playlist"
-                            app:tint="#7C3AED" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:text="Danh sách chương"
-                            android:textColor="#111827"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+                <TextView
+                    android:id="@+id/tvDockTimer"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="Hẹn giờ"
+                    android:textColor="#1E293B"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
             </LinearLayout>
-
-            <!-- Nút CTA chuyển đổi sang đọc sách chữ -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnSwitchToText"
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:layout_marginTop="16dp"
-                android:layout_marginBottom="16dp"
-                android:text="Chuyển sang đọc sách chữ"
-                android:textAllCaps="false"
-                android:textColor="#7C3AED"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                app:backgroundTint="#F3E8FF"
-                app:cornerRadius="26dp"
-                app:elevation="0dp"
-                app:icon="@drawable/ic_book"
-                app:iconGravity="textStart"
-                app:iconPadding="8dp"
-                app:iconTint="#7C3AED"
-                app:strokeWidth="0dp" />
-
         </LinearLayout>
-    </androidx.core.widget.NestedScrollView>
 
-</RelativeLayout>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSwitchToText"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="6dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="Chuyển sang đọc sách chữ"
+            android:textAllCaps="false"
+            android:textColor="#6D28D9"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            app:backgroundTint="#F3E8FF"
+            app:cornerRadius="22dp"
+            app:elevation="0dp"
+            app:icon="@drawable/ic_book"
+            app:iconGravity="textStart"
+            app:iconPadding="8dp"
+            app:iconTint="#6D28D9" />
+    </LinearLayout>
+
+</LinearLayout>

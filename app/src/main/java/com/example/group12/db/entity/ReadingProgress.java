@@ -16,11 +16,13 @@ public class ReadingProgress {
     private int paragraphIndex;
     private int sentenceIndex;
     private float ttsSpeed;
+    private float ttsPitch;
     private float scrollOffset;
     private long updatedAt;
 
     public ReadingProgress() {
         this.ttsSpeed = 1.0f;
+        this.ttsPitch = 1.0f;
         this.scrollOffset = 0f;
         this.updatedAt = System.currentTimeMillis();
     }
@@ -31,6 +33,7 @@ public class ReadingProgress {
     public int getParagraphIndex() { return paragraphIndex; }
     public int getSentenceIndex() { return sentenceIndex; }
     public float getTtsSpeed() { return ttsSpeed; }
+    public float getTtsPitch() { return ttsPitch; }
     public float getScrollOffset() { return scrollOffset; }
     public long getUpdatedAt() { return updatedAt; }
 
@@ -40,6 +43,7 @@ public class ReadingProgress {
     public void setParagraphIndex(int paragraphIndex) { this.paragraphIndex = paragraphIndex; }
     public void setSentenceIndex(int sentenceIndex) { this.sentenceIndex = sentenceIndex; }
     public void setTtsSpeed(float ttsSpeed) { this.ttsSpeed = ttsSpeed; }
+    public void setTtsPitch(float ttsPitch) { this.ttsPitch = ttsPitch; }
     public void setScrollOffset(float scrollOffset) { this.scrollOffset = scrollOffset; }
     public void setUpdatedAt(long updatedAt) { this.updatedAt = updatedAt; }
 }

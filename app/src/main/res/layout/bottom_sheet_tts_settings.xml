@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@android:color/white">
+    android:background="@drawable/bg_bottom_sheet_top_rounded"
+    android:fillViewport="true"
+    tools:ignore="HardcodedText,ContentDescription">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -15,45 +19,109 @@
             android:layout_width="40dp"
             android:layout_height="4dp"
             android:layout_gravity="center_horizontal"
-            android:layout_marginBottom="16dp"
-            android:background="#CCCCCC" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Cài đặt giọng đọc TTS"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:textColor="#1F2937"
-            android:layout_marginBottom="14dp" />
-
-        <!-- Toc do doc -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Tốc độ đọc"
-            android:textSize="13sp"
-            android:textColor="#6B7280" />
+            android:layout_marginBottom="14dp"
+            android:background="#CBD5E1" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:layout_marginTop="6dp"
+            android:orientation="horizontal"
             android:layout_marginBottom="14dp">
 
             <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Cài đặt giọng đọc TTS"
+                android:textColor="#0F172A"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSampleVoice"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minHeight="36dp"
+                android:paddingHorizontal="12dp"
+                android:text="Nghe thử"
+                android:textAllCaps="false"
+                android:textColor="#6D28D9"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                app:backgroundTint="#EDE9FE"
+                app:cornerRadius="18dp"
+                app:icon="@drawable/ic_volume_up"
+                app:iconSize="16dp"
+                app:iconTint="#6D28D9" />
+        </LinearLayout>
+
+        <!-- Toc do doc (0.5x - 2.5x) -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Tốc độ đọc"
+            android:textColor="#475569"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
                 android:id="@+id/txtSpeedValue"
-                android:layout_width="50dp"
+                android:layout_width="52dp"
                 android:layout_height="wrap_content"
                 android:text="1.0x"
+                android:textColor="#7C3AED"
                 android:textSize="14sp"
-                android:textStyle="bold"
-                android:textColor="#2563EB" />
+                android:textStyle="bold" />
 
             <SeekBar
                 android:id="@+id/seekBarSpeed"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:max="20"
+                android:progress="5" />
+        </LinearLayout>
+
+        <!-- Cao do giong (Pitch 0.5x - 2.0x) -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Cao độ giọng (Pitch)"
+            android:textColor="#475569"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="14dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/txtPitchValue"
+                android:layout_width="52dp"
+                android:layout_height="wrap_content"
+                android:text="1.0x"
+                android:textColor="#7C3AED"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <SeekBar
+                android:id="@+id/seekBarPitch"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -61,14 +129,15 @@
                 android:progress="5" />
         </LinearLayout>
 
-        <!-- Hẹn giờ tắt TTS -->
+        <!-- Hen gio tat TTS -->
         <TextView
             android:id="@+id/txtSleepTimerLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Hẹn giờ tắt: Tắt"
+            android:textColor="#475569"
             android:textSize="13sp"
-            android:textColor="#6B7280" />
+            android:textStyle="bold" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -82,71 +151,155 @@
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"
                 android:layout_height="36dp"
-                android:layout_weight="1"
                 android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:padding="0dp"
                 android:text="Tắt"
                 android:textAllCaps="false"
-                android:textSize="12sp" />
+                android:textSize="11sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnTimer15"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"
                 android:layout_height="36dp"
-                android:layout_weight="1"
                 android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:padding="0dp"
                 android:text="15p"
                 android:textAllCaps="false"
-                android:textSize="12sp" />
+                android:textSize="11sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnTimer30"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"
                 android:layout_height="36dp"
-                android:layout_weight="1"
                 android:layout_marginEnd="4dp"
+                android:layout_weight="1"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:padding="0dp"
                 android:text="30p"
                 android:textAllCaps="false"
-                android:textSize="12sp" />
+                android:textSize="11sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnTimer60"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"
                 android:layout_height="36dp"
+                android:layout_marginEnd="4dp"
                 android:layout_weight="1"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:padding="0dp"
                 android:text="60p"
                 android:textAllCaps="false"
-                android:textSize="12sp" />
+                android:textSize="11sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnTimerCustom"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="36dp"
+                android:layout_weight="1.25"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:padding="0dp"
+                android:text="Tùy chỉnh"
+                android:textAllCaps="false"
+                android:textSize="11sp" />
         </LinearLayout>
 
-        <!-- Chon giong doc -->
+        <!-- Chon giong doc tieng Viet (Picker card) -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Giọng đọc tiếng Việt"
+            android:textColor="#475569"
             android:textSize="13sp"
-            android:textColor="#6B7280" />
+            android:textStyle="bold" />
 
-        <Spinner
-            android:id="@+id/spinnerVoice"
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardVoicePicker"
             android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="12dp" />
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="12dp"
+            android:clickable="true"
+            android:focusable="true"
+            app:cardBackgroundColor="#F8FAFC"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="0dp"
+            app:strokeColor="#CBD5E1"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="12dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvSelectedVoiceName"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="Giọng tiếng Việt mặc định"
+                        android:textColor="#0F172A"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvSelectedVoiceMeta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Chạm để đổi giọng hoặc gắn ★ yêu thích"
+                        android:textColor="#64748B"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <ImageButton
+                    android:id="@+id/btnFavoriteVoice"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:padding="6dp"
+                    app:srcCompat="@drawable/ic_star_outline"
+                    app:tint="#F59E0B" />
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_marginStart="4dp"
+                    app:srcCompat="@drawable/ic_chevron_right"
+                    app:tint="#64748B" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
         <!-- Chon Engine TTS -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Engine đọc"
+            android:textColor="#475569"
             android:textSize="13sp"
-            android:textColor="#6B7280" />
+            android:textStyle="bold" />
 
         <Spinner
             android:id="@+id/spinnerEngine"
@@ -155,14 +308,14 @@
             android:layout_marginTop="4dp"
             android:layout_marginBottom="14dp" />
 
-        <!-- Quy tắc sửa phát âm -->
+        <!-- Quy tac sua phat am -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPronunciationRules"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="match_parent"
             android:layout_height="44dp"
             android:layout_marginBottom="8dp"
-            android:text="Từ điển sửa phát âm (Thay thế từ)"
+            android:text="Từ điển sửa phát âm (Toàn app &amp; Sách này)"
             android:textAllCaps="false" />
 
         <!-- Nut mo cai dat TTS he thong -->
@@ -174,4 +327,4 @@
             android:text="Mở cài đặt giọng nói hệ thống"
             android:textAllCaps="false" />
     </LinearLayout>
-</ScrollView>
+</androidx.core.widget.NestedScrollView>

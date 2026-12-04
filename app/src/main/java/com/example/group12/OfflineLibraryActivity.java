@@ -87,7 +87,7 @@ public class OfflineLibraryActivity extends AppCompatActivity {
         });
 
         binding.btnRead3.setOnClickListener(v -> {
-            Intent intent = new Intent(OfflineLibraryActivity.this, AudioPlayerActivity.class);
+            Intent intent = new Intent(OfflineLibraryActivity.this, AudioLibraryActivity.class);
             startActivity(intent);
         });
     }

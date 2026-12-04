@@ -12,7 +12,7 @@
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_above="@id/bottomNavContainer"
+        android:layout_above="@id/bottomChromeContainer"
         android:layout_alignParentTop="true"
         android:clipToPadding="false"
         android:fillViewport="true">
@@ -722,15 +722,23 @@
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <!-- 2. BOTTOM NAVIGATION BAR CỐ ĐỊNH Ở ĐÁY -->
+    <!-- 2. CUM MINI AUDIO BAR + BOTTOM NAVIGATION BAR CO DINH O DAY -->
     <LinearLayout
-        android:id="@+id/bottomNavContainer"
+        android:id="@+id/bottomChromeContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentBottom="true"
-        android:background="#FFFFFF"
-        android:elevation="12dp"
         android:orientation="vertical">
+
+        <include layout="@layout/layout_global_audio_mini_bar" />
+
+        <LinearLayout
+            android:id="@+id/bottomNavContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#FFFFFF"
+            android:elevation="12dp"
+            android:orientation="vertical">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -825,6 +833,7 @@
                     android:text="Cá nhân"
                     android:textColor="#64748B"
                     android:textSize="11sp" />
+            </LinearLayout>
             </LinearLayout>
         </LinearLayout>
 

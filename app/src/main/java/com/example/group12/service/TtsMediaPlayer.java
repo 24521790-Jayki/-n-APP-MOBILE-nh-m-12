@@ -1,5 +1,6 @@
 package com.example.group12.service;
 
+import android.net.Uri;
 import android.os.Looper;
 
 import androidx.annotation.NonNull;
@@ -13,6 +14,7 @@ import androidx.media3.common.util.UnstableApi;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 
+import java.io.File;
 import java.util.Collections;
 
 /**
@@ -27,12 +29,14 @@ public class TtsMediaPlayer extends SimpleBasePlayer {
         void onPauseRequested();
         void onSkipNextRequested();
         void onSkipPreviousRequested();
+        void onStopRequested();
     }
 
     private final ControlCallback callback;
     private boolean playing = false;
     private String currentTitle = "Trạm Đọc TTS";
     private String currentSubtitle = "";
+    private Uri artworkUri = null;
 
     public TtsMediaPlayer(ControlCallback callback) {
         super(Looper.getMainLooper());
@@ -45,8 +49,23 @@ public class TtsMediaPlayer extends SimpleBasePlayer {
     }
 
     public void updateMetadata(String title, String subtitle) {
-        this.currentTitle = (title != null && !title.trim().isEmpty()) ? title : "Trạm Đọc TTS";
-        this.currentSubtitle = subtitle != null ? subtitle : "";
+        updateMetadata(title, subtitle, null);
+    }
+
+    public void updateMetadata(String title, String subtitle, String coverImagePath) {
+        this.currentTitle = (title != null && !title.trim().isEmpty()) ? title.trim() : "Trạm Đọc TTS";
+        this.currentSubtitle = subtitle != null ? subtitle.trim() : "";
+        if (coverImagePath != null && !coverImagePath.trim().isEmpty()) {
+            String trimmed = coverImagePath.trim();
+            if (trimmed.startsWith("http://") || trimmed.startsWith("https://") || trimmed.startsWith("content://") || trimmed.startsWith("file://")) {
+                this.artworkUri = Uri.parse(trimmed);
+            } else {
+                File f = new File(trimmed);
+                this.artworkUri = f.exists() ? Uri.fromFile(f) : null;
+            }
+        } else {
+            this.artworkUri = null;
+        }
         invalidateState();
     }
 
@@ -55,13 +74,21 @@ public class TtsMediaPlayer extends SimpleBasePlayer {
     protected State getState() {
         Commands commands = new Commands.Builder()
                 .add(COMMAND_PLAY_PAUSE)
+                .add(COMMAND_STOP)
                 .add(COMMAND_SEEK_TO_NEXT)
                 .add(COMMAND_SEEK_TO_PREVIOUS)
+                .add(COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+                .add(COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
                 .build();
-        MediaMetadata metadata = new MediaMetadata.Builder()
+        MediaMetadata.Builder metaBuilder = new MediaMetadata.Builder()
                 .setTitle(currentTitle)
                 .setArtist(currentSubtitle)
-                .build();
+                .setDisplayTitle(currentTitle)
+                .setSubtitle(currentSubtitle);
+        if (artworkUri != null) {
+            metaBuilder.setArtworkUri(artworkUri);
+        }
+        MediaMetadata metadata = metaBuilder.build();
         MediaItemData mediaItemData = new MediaItemData.Builder("tts_playback")
                 .setMediaItem(new MediaItem.Builder()
                         .setMediaId("tts_playback")
@@ -88,6 +115,17 @@ public class TtsMediaPlayer extends SimpleBasePlayer {
             } else {
                 callback.onPauseRequested();
             }
+        }
+        invalidateState();
+        return Futures.immediateVoidFuture();
+    }
+
+    @NonNull
+    @Override
+    protected ListenableFuture<?> handleStop() {
+        this.playing = false;
+        if (callback != null) {
+            callback.onStopRequested();
         }
         invalidateState();
         return Futures.immediateVoidFuture();

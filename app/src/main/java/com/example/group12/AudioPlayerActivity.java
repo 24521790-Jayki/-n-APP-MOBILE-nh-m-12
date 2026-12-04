@@ -1,47 +1,60 @@
 package com.example.group12;
 
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.speech.tts.Voice;
+import android.text.InputType;
 import android.util.Log;
-import android.util.TypedValue;
-import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.TextView;
+import android.widget.PopupMenu;
+import android.widget.SeekBar;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.DataSource;
+import com.bumptech.glide.load.engine.GlideException;
+import com.bumptech.glide.request.RequestListener;
+import com.bumptech.glide.request.target.Target;
+import com.example.group12.adapter.AudioChapterAdapter;
+import com.example.group12.adapter.AudioTranscriptAdapter;
 import com.example.group12.api.ApiClient;
 import com.example.group12.databinding.ActivityAudioPlayerBinding;
+import com.example.group12.db.AppDatabase;
+import com.example.group12.db.entity.BookEntity;
+import com.example.group12.db.entity.LocalAudiobookEntity;
+import com.example.group12.db.entity.ReadingProgress;
 import com.example.group12.model.BookChaptersResponse;
 import com.example.group12.model.BookContent;
 import com.example.group12.model.Chapter;
 import com.example.group12.model.ChapterContentResponse;
-import com.example.group12.model.Paragraph;
-import com.example.group12.model.Sentence;
+import com.example.group12.parser.ApiChapterParser;
 import com.example.group12.repository.BookRepository;
+import com.example.group12.service.AudiobookPlaybackService;
 import com.example.group12.service.TtsMediaSessionService;
 import com.example.group12.ui.tts.TtsSettingsBottomSheet;
+import com.example.group12.util.AppExecutors;
+import com.example.group12.util.TtsEngineHelper;
 import com.example.group12.util.WindowInsetsHelper;
-import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-import org.jsoup.Jsoup;
-import org.jsoup.nodes.Document;
-import org.jsoup.nodes.Element;
-import org.jsoup.select.Elements;
-
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -50,23 +63,57 @@ import retrofit2.Response;
 public class AudioPlayerActivity extends AppCompatActivity
         implements TtsSettingsBottomSheet.TtsSettingsListener {
 
+    public static final String EXTRA_AUDIOBOOK_ID = "audiobook_id";
+    public static final String EXTRA_BOOK_ID = "bookId";
+    public static final String EXTRA_BOOK_TITLE = "book_title";
+    public static final String EXTRA_BOOK_AUTHOR = "book_author";
+    public static final String EXTRA_CHAPTER_NUMBER = "chapter_number";
+    public static final String EXTRA_PARAGRAPH_INDEX = "paragraph_index";
+    public static final String EXTRA_SENTENCE_INDEX = "sentence_index";
+
     private static final String TAG = "AudioPlayerActivity";
+    private static final int TAB_COVER = 0;
+    private static final int TAB_CHAPTERS = 1;
+    private static final int TAB_TRANSCRIPT = 2;
 
     private ActivityAudioPlayerBinding binding;
     private BookRepository repository;
+    private SharedPreferences favPrefs;
 
+    // Che do phat: false = TTS sach chu, true = File Audio that (ExoPlayer)
+    private boolean isAudioFileMode = false;
+    private long audiobookId = -1L;
+    private LocalAudiobookEntity audiobookEntity;
+    private boolean isUserSeekingAudio = false;
+
+    // Trang thai TTS sach
     private int currentBookId = 1;
     private int currentChapterIndex = 0;
+    private int currentParaIndex = 0;
+    private int currentSentIndex = 0;
     private int totalChapters = 0;
+    private boolean hasExplicitTargetPosition = false;
+    private boolean autoPlayOnReady = false;
     private BookContent bookContent;
     private boolean isFavorite = false;
+    private int currentTab = TAB_COVER;
 
-    // Multi-threading parsing executor
-    private final ExecutorService parseExecutor = Executors.newSingleThreadExecutor();
+    private AudioChapterAdapter chapterAdapter;
+    private AudioTranscriptAdapter transcriptAdapter;
+    private LinearLayoutManager transcriptLayoutManager;
 
-    // Sleep Timer
+    // Live Sleep timer countdown
     private final Handler timerHandler = new Handler(Looper.getMainLooper());
-    private Runnable timerRunnable;
+    private long latestSleepTimerEndMs = 0L;
+    private final Runnable timerCountdownRunnable = new Runnable() {
+        @Override
+        public void run() {
+            updateTimerDockLabel();
+            if (latestSleepTimerEndMs > System.currentTimeMillis()) {
+                timerHandler.postDelayed(this, 1000L);
+            }
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -78,69 +125,365 @@ public class AudioPlayerActivity extends AppCompatActivity
                 this,
                 binding.getRoot(),
                 binding.topBar,
-                binding.nestedScrollView,
                 null,
+                binding.bottomControlsContainer,
                 false
         );
 
         repository = BookRepository.getInstance(this);
+        favPrefs = getSharedPreferences("favorite_books_prefs", Context.MODE_PRIVATE);
 
-        // Khoi tao dich vu TtsMediaSessionService chay nen
-        Intent serviceIntent = new Intent(this, TtsMediaSessionService.class);
-        startService(serviceIntent);
-
-        // Nhan du lieu tu Intent hoac savedInstanceState
-        if (savedInstanceState != null) {
-            currentBookId = savedInstanceState.getInt("state_book_id", 1);
-            currentChapterIndex = savedInstanceState.getInt("state_chapter_index", 0);
-            isFavorite = savedInstanceState.getBoolean("state_is_favorite", false);
-            if (isFavorite) {
-                binding.btnFavorite.setImageResource(R.drawable.ic_favorite);
-                binding.btnFavorite.setImageTintList(ColorStateList.valueOf(Color.parseColor("#EF4444")));
-            }
-        } else {
-            currentBookId = getIntent().getIntExtra("bookId", getIntent().getIntExtra("book_id", 1));
-            int targetChapter = getIntent().getIntExtra("chapter_number", 1);
-            currentChapterIndex = Math.max(0, targetChapter - 1);
-        }
-
-        String incomingTitle = getIntent().getStringExtra("book_title");
-        String incomingAuthor = getIntent().getStringExtra("book_author");
-
-        if (incomingTitle != null && !incomingTitle.isEmpty()) {
-            binding.tvAudioBookTitle.setText(incomingTitle);
-        }
-        if (incomingAuthor != null && !incomingAuthor.isEmpty()) {
-            binding.tvAudioBookAuthor.setText(incomingAuthor);
-        }
-
-        // Tai du lieu sach tu Local/EPUB hoac Server API
-        loadBookData();
-
-        // Lang nghe su kien nut bam
+        resolveIntentAndMode(savedInstanceState);
+        setupAdapters();
         setupListeners();
 
-        // Quan sat LiveData tu TTS Service
+        if (isAudioFileMode) {
+            setupAudioFileMode();
+        } else {
+            setupTtsBookMode();
+        }
+    }
+
+    private void resolveIntentAndMode(Bundle savedInstanceState) {
+        if (savedInstanceState != null) {
+            isAudioFileMode = savedInstanceState.getBoolean("state_audio_file_mode", false);
+            audiobookId = savedInstanceState.getLong("state_audiobook_id", -1L);
+            currentBookId = savedInstanceState.getInt("state_book_id", 1);
+            currentChapterIndex = savedInstanceState.getInt("state_chapter_index", 0);
+            currentParaIndex = savedInstanceState.getInt("state_para_index", 0);
+            currentSentIndex = savedInstanceState.getInt("state_sent_index", 0);
+            currentTab = savedInstanceState.getInt("state_tab", TAB_COVER);
+            isFavorite = savedInstanceState.getBoolean("state_is_favorite", false);
+        } else {
+            audiobookId = getIntent().getLongExtra(EXTRA_AUDIOBOOK_ID, -1L);
+            int intentBookId = getIntent().getIntExtra(EXTRA_BOOK_ID, getIntent().getIntExtra("book_id", -1));
+            if (audiobookId > 0) {
+                isAudioFileMode = true;
+            } else if (intentBookId != -1) {
+                isAudioFileMode = false;
+                currentBookId = intentBookId;
+            } else {
+                // Neu mo truc tiep ma khong co extra -> uu tien session dang chay
+                AudiobookPlaybackService audioSvc = AudiobookPlaybackService.getInstance();
+                TtsMediaSessionService ttsSvc = TtsMediaSessionService.getInstance();
+                if (audioSvc != null && audioSvc.hasActiveMedia() && (ttsSvc == null || !ttsSvc.isCurrentlyPlaying())) {
+                    isAudioFileMode = true;
+                    audiobookId = audioSvc.getCurrentEntity().getId();
+                } else if (ttsSvc != null && ttsSvc.hasActiveSession() && ttsSvc.getCurrentBookContent() != null) {
+                    isAudioFileMode = false;
+                    currentBookId = ttsSvc.getCurrentBookContent().getBookId();
+                } else {
+                    isAudioFileMode = false;
+                    currentBookId = 1;
+                }
+            }
+
+            if (getIntent().hasExtra(EXTRA_CHAPTER_NUMBER)) {
+                int targetChap = getIntent().getIntExtra(EXTRA_CHAPTER_NUMBER, 1);
+                currentChapterIndex = Math.max(0, targetChap - 1);
+                hasExplicitTargetPosition = true;
+            }
+            if (getIntent().hasExtra(EXTRA_PARAGRAPH_INDEX)) {
+                currentParaIndex = Math.max(0, getIntent().getIntExtra(EXTRA_PARAGRAPH_INDEX, 0));
+                currentSentIndex = Math.max(0, getIntent().getIntExtra(EXTRA_SENTENCE_INDEX, 0));
+                hasExplicitTargetPosition = true;
+            }
+            autoPlayOnReady = getIntent().getBooleanExtra("auto_play", false);
+        }
+
+        String incomingTitle = getIntent().getStringExtra(EXTRA_BOOK_TITLE);
+        String incomingAuthor = getIntent().getStringExtra(EXTRA_BOOK_AUTHOR);
+        if (incomingTitle != null && !incomingTitle.trim().isEmpty()) {
+            binding.tvAudioBookTitle.setText(incomingTitle.trim());
+            binding.tvCoverFallbackTitle.setText(incomingTitle.trim());
+        }
+        if (incomingAuthor != null && !incomingAuthor.trim().isEmpty()) {
+            binding.tvAudioBookAuthor.setText(incomingAuthor.trim());
+        }
+    }
+
+    private void setupAdapters() {
+        chapterAdapter = new AudioChapterAdapter();
+        binding.rvChapters.setLayoutManager(new LinearLayoutManager(this));
+        binding.rvChapters.setAdapter(chapterAdapter);
+        chapterAdapter.setOnChapterClickListener(chapterIdx -> {
+            switchToTtsChapter(chapterIdx, 0, true);
+            selectCenterTab(TAB_TRANSCRIPT);
+        });
+
+        transcriptAdapter = new AudioTranscriptAdapter();
+        transcriptLayoutManager = new LinearLayoutManager(this);
+        binding.rvTranscript.setLayoutManager(transcriptLayoutManager);
+        binding.rvTranscript.setAdapter(transcriptAdapter);
+        transcriptAdapter.setOnParagraphTapListener(originalParaIndex -> {
+            TtsMediaSessionService svc = TtsMediaSessionService.getInstance();
+            if (svc == null) {
+                startService(new Intent(this, TtsMediaSessionService.class));
+                Toast.makeText(this, "Đang khởi động trình phát...", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (bookContent != null) {
+                svc.setBookContent(bookContent);
+            }
+            currentParaIndex = originalParaIndex;
+            currentSentIndex = 0;
+            svc.seekTo(currentChapterIndex, originalParaIndex, 0);
+            svc.startReading();
+        });
+    }
+
+    private void setupListeners() {
+        binding.btnBack.setOnClickListener(v -> finish());
+
+        binding.btnFavorite.setOnClickListener(v -> toggleFavorite());
+        binding.btnMoreOptions.setOnClickListener(this::showMoreOptionsMenu);
+
+        binding.tabCover.setOnClickListener(v -> selectCenterTab(TAB_COVER));
+        binding.tabChapters.setOnClickListener(v -> selectCenterTab(TAB_CHAPTERS));
+        binding.tabTranscript.setOnClickListener(v -> selectCenterTab(TAB_TRANSCRIPT));
+
+        binding.tvVoiceName.setOnClickListener(v -> {
+            if (!isAudioFileMode) {
+                openTtsSettingsBottomSheet();
+            }
+        });
+
+        binding.btnPlayPause.setOnClickListener(v -> togglePlayPause());
+        binding.btnPrevChapter.setOnClickListener(v -> {
+            if (isAudioFileMode) {
+                AudiobookPlaybackService svc = AudiobookPlaybackService.getInstance();
+                if (svc != null) svc.seekToMs(0L);
+            } else {
+                changeChapter(-1);
+            }
+        });
+        binding.btnNextChapter.setOnClickListener(v -> {
+            if (isAudioFileMode) {
+                AudiobookPlaybackService svc = AudiobookPlaybackService.getInstance();
+                if (svc != null) svc.seekByMs(30_000L);
+            } else {
+                changeChapter(1);
+            }
+        });
+        binding.btnRewindPara.setOnClickListener(v -> {
+            if (isAudioFileMode) {
+                AudiobookPlaybackService svc = AudiobookPlaybackService.getInstance();
+                if (svc != null) svc.seekByMs(-15_000L);
+            } else {
+                TtsMediaSessionService svc = TtsMediaSessionService.getInstance();
+                if (svc != null) svc.skipParagraph(-1);
+            }
+        });
+        binding.btnForwardPara.setOnClickListener(v -> {
+            if (isAudioFileMode) {
+                AudiobookPlaybackService svc = AudiobookPlaybackService.getInstance();
+                if (svc != null) svc.seekByMs(30_000L);
+            } else {
+                TtsMediaSessionService svc = TtsMediaSessionService.getInstance();
+                if (svc != null) svc.skipParagraph(1);
+            }
+        });
+
+        binding.dockSpeed.setOnClickListener(v -> showQuickSpeedDialog());
+        binding.dockChapters.setOnClickListener(v -> {
+            if (!isAudioFileMode) {
+                selectCenterTab(currentTab == TAB_CHAPTERS ? TAB_COVER : TAB_CHAPTERS);
+            }
+        });
+        binding.dockTranscript.setOnClickListener(v -> {
+            if (!isAudioFileMode) {
+                selectCenterTab(currentTab == TAB_TRANSCRIPT ? TAB_COVER : TAB_TRANSCRIPT);
+            }
+        });
+        binding.dockTimer.setOnClickListener(v -> showTimerMenu());
+
+        binding.btnSwitchToText.setOnClickListener(v -> switchToReaderActivity());
+    }
+
+    // =========================================================================
+    // MODE A: REAL AUDIO FILE (ExoPlayer)
+    // =========================================================================
+
+    private void setupAudioFileMode() {
+        binding.tabSwitcher.setVisibility(View.GONE);
+        binding.btnSwitchToText.setVisibility(View.GONE);
+        binding.dockChapters.setVisibility(View.GONE);
+        binding.dockTranscript.setVisibility(View.GONE);
+        binding.progressTts.setVisibility(View.GONE);
+        binding.seekBarAudio.setVisibility(View.VISIBLE);
+        binding.tvHeaderSubtitle.setText("FILE AUDIO NGOẠI TUYẾN");
+        selectCenterTab(TAB_COVER);
+
+        startService(new Intent(this, AudiobookPlaybackService.class));
+
+        AppExecutors.getInstance().io().execute(() -> {
+            LocalAudiobookEntity entity = AppDatabase.getInstance(getApplicationContext())
+                    .audiobookDao()
+                    .getByIdSync(audiobookId);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (entity == null) {
+                    Toast.makeText(this, "Không tìm thấy file audio", Toast.LENGTH_SHORT).show();
+                    finish();
+                    return;
+                }
+                audiobookEntity = entity;
+                isFavorite = entity.isFavorite();
+                updateFavoriteIcon();
+                bindCoverImage(entity.getCoverPath(), entity.getTitle());
+
+                binding.tvAudioBookTitle.setText(entity.getTitle());
+                binding.tvAudioBookAuthor.setText(
+                        entity.getAuthor() != null && !entity.getAuthor().trim().isEmpty()
+                                ? entity.getAuthor()
+                                : "File âm thanh"
+                );
+                String fmt = entity.getFormat() != null && !entity.getFormat().isEmpty()
+                        ? entity.getFormat().toUpperCase(Locale.ROOT)
+                        : "AUDIO";
+                binding.tvVoiceName.setText("Định dạng: " + fmt);
+                binding.tvHeaderChapter.setText(entity.getTitle());
+                binding.tvChapterTitle.setText("Tệp âm thanh thiết bị");
+                binding.tvDockSpeed.setText(String.format(Locale.US, "%.2gx", entity.getPlaybackSpeed()));
+
+                AudiobookPlaybackService svc = AudiobookPlaybackService.getInstance();
+                if (svc != null) {
+                    if (!svc.hasActiveMedia() || svc.getCurrentEntity() == null
+                            || svc.getCurrentEntity().getId() != entity.getId()) {
+                        svc.playAudiobook(entity);
+                    }
+                } else {
+                    binding.getRoot().postDelayed(() -> {
+                        AudiobookPlaybackService delayedSvc = AudiobookPlaybackService.getInstance();
+                        if (delayedSvc != null && audiobookEntity != null) {
+                            delayedSvc.playAudiobook(audiobookEntity);
+                        }
+                    }, 350L);
+                }
+            });
+        });
+
+        binding.seekBarAudio.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (fromUser) {
+                    binding.tvTimeElapsed.setText(formatDurationMs(progress));
+                }
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+                isUserSeekingAudio = true;
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+                isUserSeekingAudio = false;
+                AudiobookPlaybackService svc = AudiobookPlaybackService.getInstance();
+                if (svc != null) {
+                    svc.seekToMs(seekBar.getProgress());
+                }
+            }
+        });
+
+        AudiobookPlaybackService.getAudioStateLive().observe(this, state -> {
+            if (state == null || !isAudioFileMode) return;
+            if (!state.isActive && audiobookEntity == null) return;
+
+            binding.btnPlayPause.setImageResource(state.isPlaying ? R.drawable.ic_pause : R.drawable.ic_play);
+            binding.tvAudioStatus.setText(state.isPlaying ? "Đang phát file âm thanh" : "Đã tạm dừng");
+            binding.tvDockSpeed.setText(String.format(Locale.US, "%.2gx", state.speed));
+
+            long duration = Math.max(1L, state.durationMs);
+            if (!isUserSeekingAudio) {
+                binding.seekBarAudio.setMax((int) Math.min(Integer.MAX_VALUE, duration));
+                binding.seekBarAudio.setProgress((int) Math.min(Integer.MAX_VALUE, state.positionMs));
+                binding.tvTimeElapsed.setText(formatDurationMs(state.positionMs));
+            }
+            long remaining = Math.max(0L, state.durationMs - state.positionMs);
+            binding.tvTimeRemaining.setText("-" + formatDurationMs(remaining));
+
+            latestSleepTimerEndMs = state.sleepTimerEndMs;
+            timerHandler.removeCallbacks(timerCountdownRunnable);
+            updateTimerDockLabel();
+            if (latestSleepTimerEndMs > System.currentTimeMillis()) {
+                timerHandler.postDelayed(timerCountdownRunnable, 1000L);
+            }
+        });
+
+        AudiobookPlaybackService.getErrorEventLive().observe(this, msg -> {
+            if (msg != null && !msg.isEmpty() && isAudioFileMode) {
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    // =========================================================================
+    // MODE B: TTS BOOK MODE (EPUB / Server API)
+    // =========================================================================
+
+    private void setupTtsBookMode() {
+        binding.tabSwitcher.setVisibility(View.VISIBLE);
+        binding.btnSwitchToText.setVisibility(View.VISIBLE);
+        binding.dockChapters.setVisibility(View.VISIBLE);
+        binding.dockTranscript.setVisibility(View.VISIBLE);
+        binding.progressTts.setVisibility(View.VISIBLE);
+        binding.seekBarAudio.setVisibility(View.GONE);
+        binding.tvHeaderSubtitle.setText("ĐANG PHÁT SÁCH NÓI TTS");
+        selectCenterTab(currentTab);
+
+        startService(new Intent(this, TtsMediaSessionService.class));
+
+        isFavorite = favPrefs.getBoolean("fav_" + currentBookId, false);
+        updateFavoriteIcon();
+
+        float savedSpeed = TtsEngineHelper.getSavedSpeed(this);
+        binding.tvDockSpeed.setText(String.format(Locale.US, "%.2gx", savedSpeed));
+
+        loadTtsBookData();
         setupTtsObservers();
     }
 
-    private void loadBookData() {
+    private void loadTtsBookData() {
+        // Kiem tra xem TtsMediaSessionService da giu san BookContent cho sach nay chua
+        TtsMediaSessionService activeSvc = TtsMediaSessionService.getInstance();
+        if (activeSvc != null && activeSvc.getCurrentBookContent() != null
+                && activeSvc.getCurrentBookContent().getBookId() == currentBookId) {
+            bookContent = activeSvc.getCurrentBookContent();
+            if (!hasExplicitTargetPosition) {
+                currentChapterIndex = activeSvc.getCurrentChapterIdx();
+                currentParaIndex = activeSvc.getCurrentParaIdx();
+                currentSentIndex = activeSvc.getCurrentSentIdx();
+            }
+            onBookContentLoaded(false);
+            return;
+        }
+
+        // Tai metadata + cover tu Room truoc neu co
+        AppExecutors.getInstance().io().execute(() -> {
+            BookEntity entity = AppDatabase.getInstance(getApplicationContext()).bookDao().getBookSync(currentBookId);
+            if (entity != null) {
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (entity.getTitle() != null && !entity.getTitle().isEmpty()) {
+                        binding.tvAudioBookTitle.setText(entity.getTitle());
+                    }
+                    if (entity.getAuthor() != null && !entity.getAuthor().isEmpty()) {
+                        binding.tvAudioBookAuthor.setText(entity.getAuthor());
+                    }
+                    bindCoverImage(entity.getCoverImagePath(), entity.getTitle());
+                });
+            }
+        });
+
         if (repository.isEpubDownloaded(currentBookId)) {
-            parseExecutor.execute(() -> {
+            AppExecutors.getInstance().io().execute(() -> {
                 BookContent content = repository.parseEpub(currentBookId);
                 runOnUiThread(() -> {
-                    bookContent = content;
-                    if (bookContent != null && bookContent.getChapters() != null && !bookContent.getChapters().isEmpty()) {
-                        totalChapters = bookContent.getTotalChapters();
-                        binding.tvAudioBookTitle.setText(bookContent.getTitle());
-                        binding.tvAudioBookAuthor.setText(bookContent.getAuthor());
-
-                        TtsMediaSessionService ttsService = TtsMediaSessionService.getInstance();
-                        if (ttsService != null) {
-                            ttsService.setBookContent(bookContent);
-                        }
-
-                        updateChapterUi(currentChapterIndex);
+                    if (isFinishing() || isDestroyed()) return;
+                    if (content != null && content.getChapters() != null && !content.getChapters().isEmpty()) {
+                        bookContent = content;
+                        onBookContentLoaded(true);
                     } else {
                         fetchChaptersFromApi();
                     }
@@ -151,31 +494,81 @@ public class AudioPlayerActivity extends AppCompatActivity
         }
     }
 
+    private void onBookContentLoaded(boolean restoreFromDbIfNeeded) {
+        if (bookContent == null || bookContent.getChapters() == null) return;
+        totalChapters = bookContent.getTotalChapters();
+        if (bookContent.getTitle() != null && !bookContent.getTitle().isEmpty()) {
+            binding.tvAudioBookTitle.setText(bookContent.getTitle());
+        }
+        if (bookContent.getAuthor() != null && !bookContent.getAuthor().isEmpty()) {
+            binding.tvAudioBookAuthor.setText(bookContent.getAuthor());
+        }
+        bindCoverImage(bookContent.getCoverImagePath(), bookContent.getTitle());
+        chapterAdapter.setChapters(bookContent.getChapters());
+
+        if (restoreFromDbIfNeeded && !hasExplicitTargetPosition) {
+            AppExecutors.getInstance().io().execute(() -> {
+                ReadingProgress saved = AppDatabase.getInstance(getApplicationContext())
+                        .readingProgressDao().getProgress(currentBookId);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (saved != null && bookContent.getChapters() != null && !bookContent.getChapters().isEmpty()) {
+                        currentChapterIndex = Math.max(0, Math.min(saved.getChapterIndex(), bookContent.getChapters().size() - 1));
+                        currentParaIndex = Math.max(0, saved.getParagraphIndex());
+                        currentSentIndex = Math.max(0, saved.getSentenceIndex());
+                        TtsMediaSessionService svc = TtsMediaSessionService.getInstance();
+                        if (svc != null) {
+                            svc.setBookContent(bookContent);
+                            svc.restorePosition(currentChapterIndex, currentParaIndex, currentSentIndex, true);
+                            currentParaIndex = svc.getCurrentParaIdx();
+                            currentSentIndex = svc.getCurrentSentIdx();
+                        }
+                    } else {
+                        syncServiceBookAndPosition(false);
+                    }
+                    displayCurrentTtsChapter(autoPlayOnReady);
+                });
+            });
+        } else {
+            syncServiceBookAndPosition(hasExplicitTargetPosition);
+            displayCurrentTtsChapter(autoPlayOnReady);
+        }
+    }
+
+    private void syncServiceBookAndPosition(boolean seekExplicit) {
+        TtsMediaSessionService svc = TtsMediaSessionService.getInstance();
+        if (svc == null || bookContent == null) return;
+        svc.setBookContent(bookContent);
+        if (seekExplicit) {
+            svc.seekTo(currentChapterIndex, currentParaIndex, currentSentIndex);
+        }
+    }
+
     private void fetchChaptersFromApi() {
+        binding.tvTranscriptLoading.setVisibility(View.VISIBLE);
         ApiClient.getApiService().getBookChapters(currentBookId).enqueue(new Callback<BookChaptersResponse>() {
             @Override
-            public void onResponse(Call<BookChaptersResponse> call, Response<BookChaptersResponse> response) {
+            public void onResponse(@NonNull Call<BookChaptersResponse> call, @NonNull Response<BookChaptersResponse> response) {
+                if (isFinishing() || isDestroyed()) return;
                 if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
                     BookChaptersResponse.Data data = response.body().getData();
                     if (data != null && data.getChapters() != null) {
                         totalChapters = data.getTotalChapters();
-
-                        if (data.getBook() != null) {
-                            binding.tvAudioBookTitle.setText(data.getBook().getTitle());
-                        }
-
-                        // Khoi tao bookContent bao gom tat ca cac chuong tu API
                         initBookContentFromApiList(data);
-
-                        updateChapterUi(currentChapterIndex);
-                        loadAndPrepareAudioFromApi(currentChapterIndex + 1);
+                        chapterAdapter.setChapters(bookContent.getChapters());
+                        onBookContentLoaded(true);
+                        return;
                     }
                 }
+                binding.tvTranscriptLoading.setVisibility(View.GONE);
+                Toast.makeText(AudioPlayerActivity.this, "Không thể tải danh sách chương", Toast.LENGTH_SHORT).show();
             }
 
             @Override
-            public void onFailure(Call<BookChaptersResponse> call, Throwable t) {
-                Toast.makeText(AudioPlayerActivity.this, "Lỗi tải danh sách chương: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+            public void onFailure(@NonNull Call<BookChaptersResponse> call, @NonNull Throwable t) {
+                if (isFinishing() || isDestroyed()) return;
+                binding.tvTranscriptLoading.setVisibility(View.GONE);
+                Toast.makeText(AudioPlayerActivity.this, "Lỗi kết nối: " + t.getMessage(), Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -184,227 +577,526 @@ public class AudioPlayerActivity extends AppCompatActivity
         if (bookContent == null) {
             bookContent = new BookContent();
             bookContent.setBookId(currentBookId);
-            if (data.getBook() != null) {
-                bookContent.setTitle(data.getBook().getTitle());
-            }
         }
-
+        if (data.getBook() != null && data.getBook().getTitle() != null) {
+            bookContent.setTitle(data.getBook().getTitle());
+        }
+        String incomingAuthor = getIntent().getStringExtra(EXTRA_BOOK_AUTHOR);
+        if ((bookContent.getAuthor() == null || bookContent.getAuthor().trim().isEmpty())
+                && incomingAuthor != null && !incomingAuthor.trim().isEmpty()) {
+            bookContent.setAuthor(incomingAuthor.trim());
+        }
         List<Chapter> chapters = new ArrayList<>();
-        if (data.getChapters() != null) {
-            for (int i = 0; i < data.getChapters().size(); i++) {
+        List<Chapter> raw = data.getChapters();
+        if (raw != null) {
+            for (int i = 0; i < raw.size(); i++) {
+                Chapter src = raw.get(i);
                 Chapter chap = new Chapter();
                 chap.setChapterIndex(i);
-                chap.setTitle("Chương " + (i + 1));
+                String t = (src != null && src.getTitle() != null && !src.getTitle().trim().isEmpty())
+                        ? src.getTitle().trim() : ("Chương " + (i + 1));
+                chap.setTitle(t);
                 chapters.add(chap);
             }
         }
         bookContent.setChapters(chapters);
     }
 
-    private void loadAndPrepareAudioFromApi(int chapterNumber) {
+    private void displayCurrentTtsChapter(boolean startPlayingAfterLoad) {
+        if (bookContent == null || bookContent.getChapters() == null || bookContent.getChapters().isEmpty()) {
+            return;
+        }
+        currentChapterIndex = Math.max(0, Math.min(currentChapterIndex, bookContent.getChapters().size() - 1));
+        Chapter chapter = bookContent.getChapters().get(currentChapterIndex);
+        updateChapterUi(currentChapterIndex);
+        chapterAdapter.setActiveChapterIndex(currentChapterIndex);
+
+        if (chapter.getParagraphs() != null && !chapter.getParagraphs().isEmpty()) {
+            binding.tvTranscriptLoading.setVisibility(View.GONE);
+            transcriptAdapter.setParagraphs(chapter.getParagraphs());
+            int adapterPos = transcriptAdapter.setActiveParagraphIndex(currentParaIndex);
+            if (adapterPos >= 0) {
+                binding.rvTranscript.scrollToPosition(adapterPos);
+            }
+            updateTtsProgressBar(currentParaIndex, chapter.getParagraphs().size());
+            if (startPlayingAfterLoad) {
+                startTtsAtCurrentPosition();
+            }
+        } else {
+            loadApiChapterContent(currentChapterIndex + 1, startPlayingAfterLoad);
+        }
+    }
+
+    private void loadApiChapterContent(int chapterNumber, boolean startPlayingAfterLoad) {
+        binding.tvTranscriptLoading.setVisibility(View.VISIBLE);
+        binding.tvAudioStatus.setText("Đang tải nội dung Chương " + chapterNumber + "...");
         ApiClient.getApiService().getChapterContent(currentBookId, chapterNumber).enqueue(new Callback<ChapterContentResponse>() {
             @Override
-            public void onResponse(Call<ChapterContentResponse> call, Response<ChapterContentResponse> response) {
+            public void onResponse(@NonNull Call<ChapterContentResponse> call, @NonNull Response<ChapterContentResponse> response) {
+                if (isFinishing() || isDestroyed()) return;
                 if (response.isSuccessful() && response.body() != null && response.body().isSuccess() && response.body().getData() != null) {
                     ChapterContentResponse.Data data = response.body().getData();
-
-                    parseExecutor.execute(() -> {
-                        updateBookContentWithChapterData(data);
+                    AppExecutors.getInstance().cpu().execute(() -> {
+                        int targetIdx = Math.max(0, chapterNumber - 1);
+                        String title = binding.tvAudioBookTitle.getText() != null
+                                ? binding.tvAudioBookTitle.getText().toString() : "";
+                        BookContent parsed = ApiChapterParser.parseChapter(currentBookId, title, targetIdx, data);
+                        Chapter parsedChapter = (parsed.getChapters() != null && !parsed.getChapters().isEmpty())
+                                ? parsed.getChapters().get(0) : null;
                         runOnUiThread(() -> {
-                            TtsMediaSessionService ttsService = TtsMediaSessionService.getInstance();
-                            if (ttsService != null && bookContent != null) {
-                                ttsService.setBookContent(bookContent);
-                                ttsService.seekTo(currentChapterIndex, 0, 0);
-                                ttsService.startReading();
+                            if (isFinishing() || isDestroyed()) return;
+                            binding.tvTranscriptLoading.setVisibility(View.GONE);
+                            if (parsedChapter != null && bookContent != null && bookContent.getChapters() != null) {
+                                while (bookContent.getChapters().size() <= targetIdx) {
+                                    Chapter empty = new Chapter();
+                                    empty.setChapterIndex(bookContent.getChapters().size());
+                                    empty.setTitle("Chương " + (bookContent.getChapters().size() + 1));
+                                    bookContent.getChapters().add(empty);
+                                }
+                                parsedChapter.setChapterIndex(targetIdx);
+                                bookContent.getChapters().set(targetIdx, parsedChapter);
+                                chapterAdapter.setChapters(bookContent.getChapters());
+                                if (targetIdx == currentChapterIndex) {
+                                    updateChapterUi(currentChapterIndex);
+                                    transcriptAdapter.setParagraphs(parsedChapter.getParagraphs());
+                                    int adapterPos = transcriptAdapter.setActiveParagraphIndex(currentParaIndex);
+                                    if (adapterPos >= 0) binding.rvTranscript.scrollToPosition(adapterPos);
+                                    updateTtsProgressBar(currentParaIndex,
+                                            parsedChapter.getParagraphs() != null ? parsedChapter.getParagraphs().size() : 1);
+
+                                    TtsMediaSessionService svc = TtsMediaSessionService.getInstance();
+                                    if (svc != null) {
+                                        svc.setBookContent(bookContent);
+                                    }
+                                    if (startPlayingAfterLoad) {
+                                        startTtsAtCurrentPosition();
+                                    }
+                                }
                             }
                         });
                     });
+                } else {
+                    binding.tvTranscriptLoading.setVisibility(View.GONE);
+                    binding.tvAudioStatus.setText("Không có nội dung chương");
                 }
             }
 
             @Override
-            public void onFailure(Call<ChapterContentResponse> call, Throwable t) {
-                Log.e(TAG, "Lỗi tải nội dung audio chương từ API: " + t.getMessage());
+            public void onFailure(@NonNull Call<ChapterContentResponse> call, @NonNull Throwable t) {
+                if (isFinishing() || isDestroyed()) return;
+                binding.tvTranscriptLoading.setVisibility(View.GONE);
+                Log.e(TAG, "Loi tai noi dung chuong: " + t.getMessage());
+                Toast.makeText(AudioPlayerActivity.this, "Lỗi tải nội dung chương", Toast.LENGTH_SHORT).show();
             }
         });
     }
 
-    private void updateBookContentWithChapterData(ChapterContentResponse.Data data) {
-        if (bookContent == null) {
-            bookContent = new BookContent();
-            bookContent.setBookId(currentBookId);
-            bookContent.setTitle(binding.tvAudioBookTitle.getText().toString());
+    private void switchToTtsChapter(int targetChapterIndex, int targetParaIndex, boolean autoPlay) {
+        if (bookContent == null || bookContent.getChapters() == null) return;
+        if (targetChapterIndex < 0) {
+            Toast.makeText(this, "Đây là chương đầu tiên!", Toast.LENGTH_SHORT).show();
+            return;
         }
-
-        List<Chapter> chapters = bookContent.getChapters();
-        if (chapters == null || chapters.isEmpty()) {
-            chapters = new ArrayList<>();
-            bookContent.setChapters(chapters);
+        if (targetChapterIndex >= bookContent.getChapters().size()) {
+            Toast.makeText(this, "Đây là chương cuối cùng!", Toast.LENGTH_SHORT).show();
+            return;
         }
+        currentChapterIndex = targetChapterIndex;
+        currentParaIndex = Math.max(0, targetParaIndex);
+        currentSentIndex = 0;
 
-        int targetIdx = Math.max(0, data.getChapterNumber() - 1);
-
-        while (chapters.size() <= targetIdx) {
-            Chapter newChap = new Chapter();
-            newChap.setChapterIndex(chapters.size());
-            newChap.setTitle("Chương " + (chapters.size() + 1));
-            chapters.add(newChap);
+        TtsMediaSessionService svc = TtsMediaSessionService.getInstance();
+        if (svc != null) {
+            svc.setBookContent(bookContent);
+            svc.seekTo(currentChapterIndex, currentParaIndex, 0);
         }
-
-        Chapter targetChap = chapters.get(targetIdx);
-        targetChap.setTitle(data.getTitle() != null && !data.getTitle().isEmpty() ? data.getTitle() : "Chương " + data.getChapterNumber());
-
-        List<Paragraph> paragraphs = new ArrayList<>();
-        if (data.getContent() != null && !data.getContent().isEmpty()) {
-            Document doc = Jsoup.parse(data.getContent());
-
-            for (Element br : doc.select("br")) {
-                br.replaceWith(new org.jsoup.nodes.TextNode("\n"));
-            }
-            Elements blockElements = doc.select("p, h1, h2, h3, h4, h5, h6, li, blockquote, div");
-            if (blockElements.isEmpty()) {
-                blockElements = doc.select("body");
-            }
-
-            int paraIdx = 0;
-            for (Element el : blockElements) {
-                if (!el.select("p, h1, h2, h3, h4, h5, h6, li, blockquote").isEmpty() && el.tagName().equalsIgnoreCase("div")) {
-                    continue;
-                }
-
-                // Trich xuat theo DOM (bao toan inline whitespace, khong chen space may moc).
-                String rawText = getWholeTextFromElement(el);
-                if (rawText == null || rawText.trim().isEmpty()) continue;
-
-                String[] lines = rawText.split("\\r?\\n+");
-                for (String line : lines) {
-                    String body = line.replaceAll("[ \\t\\u00A0]+", " ").trim();
-                    if (body.isEmpty()) continue;
-                    // Khong chen 4 space thu le vao noi dung doc TTS.
-                    String formattedLine = body;
-
-                    List<Sentence> sentences = new ArrayList<>();
-                    String[] rawSentences = formattedLine.split("(?<=[.!?…])\\s+");
-                    int sentIdx = 0;
-                    int charStart = 0;
-                    for (String raw : rawSentences) {
-                        if (raw.trim().isEmpty()) continue;
-                        int charEnd = charStart + raw.length();
-                        sentences.add(new Sentence(sentIdx++, raw.trim(), charStart, charEnd));
-                        charStart = charEnd + 1;
-                    }
-
-                    paragraphs.add(new Paragraph("chap_" + targetIdx + "_para_" + paraIdx, paraIdx, formattedLine, sentences));
-                    paraIdx++;
-                }
-            }
-        }
-
-        if (paragraphs.isEmpty()) {
-            List<Sentence> sentences = new ArrayList<>();
-            sentences.add(new Sentence(0, "Không có nội dung chương", 0, 20));
-            paragraphs.add(new Paragraph("chap_" + targetIdx + "_para_0", 0, "Không có nội dung chương", sentences));
-        }
-
-        targetChap.setParagraphs(paragraphs);
+        displayCurrentTtsChapter(autoPlay || (svc != null && svc.isCurrentlyPlaying()));
     }
 
-    // Trich xuat van ban theo DOM, bao toan whitespace goc cua inline va ranh gioi block/<br>.
-    private String getWholeTextFromElement(org.jsoup.nodes.Node node) {
-        StringBuilder sb = new StringBuilder();
-        appendNodeText(node, sb);
-        return sb.toString();
+    private void startTtsAtCurrentPosition() {
+        TtsMediaSessionService svc = TtsMediaSessionService.getInstance();
+        if (svc != null && bookContent != null) {
+            svc.setBookContent(bookContent);
+            svc.seekTo(currentChapterIndex, currentParaIndex, currentSentIndex);
+            svc.startReading();
+        } else {
+            startService(new Intent(this, TtsMediaSessionService.class));
+            binding.getRoot().postDelayed(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                TtsMediaSessionService delayed = TtsMediaSessionService.getInstance();
+                if (delayed != null && bookContent != null) {
+                    delayed.setBookContent(bookContent);
+                    delayed.seekTo(currentChapterIndex, currentParaIndex, currentSentIndex);
+                    delayed.startReading();
+                }
+            }, 350L);
+        }
     }
 
-    private void appendNodeText(org.jsoup.nodes.Node node, StringBuilder sb) {
-        if (node instanceof org.jsoup.nodes.TextNode) {
-            sb.append(((org.jsoup.nodes.TextNode) node).getWholeText());
-        } else if (node instanceof Element) {
-            Element element = (Element) node;
-            String tagName = element.tagName().toLowerCase(Locale.ROOT);
+    private void setupTtsObservers() {
+        TtsMediaSessionService.getCurrentPositionLive().observe(this, pos -> {
+            if (isAudioFileMode || pos == null) return;
+            if (pos.bookId != 0 && pos.bookId != currentBookId) return;
 
-            if (tagName.equals("br")) {
-                sb.append("\n");
+            boolean chapterChanged = (pos.chapterIndex != currentChapterIndex);
+            currentChapterIndex = pos.chapterIndex;
+            currentParaIndex = pos.paragraphIndex;
+            currentSentIndex = pos.sentenceIndex;
+
+            if (chapterChanged) {
+                displayCurrentTtsChapter(false);
+            }
+
+            int totalParas = Math.max(1, pos.totalParagraphs);
+            updateTtsProgressBar(pos.paragraphIndex, totalParas);
+            binding.tvAudioStatus.setText("Đang phát Đoạn " + (pos.paragraphIndex + 1) + " / " + totalParas);
+
+            int adapterPos = transcriptAdapter.setActiveParagraphIndex(pos.paragraphIndex);
+            if (adapterPos >= 0 && currentTab == TAB_TRANSCRIPT) {
+                int centerOffset = Math.max(0, binding.rvTranscript.getHeight() / 3);
+                transcriptLayoutManager.scrollToPositionWithOffset(adapterPos, centerOffset);
+            }
+        });
+
+        TtsMediaSessionService.getPlayingStateLive().observe(this, isPlaying -> {
+            if (isAudioFileMode) return;
+            boolean playing = Boolean.TRUE.equals(isPlaying);
+            binding.btnPlayPause.setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
+            if (playing) {
+                binding.tvAudioStatus.setText("Đang phát Đoạn " + (currentParaIndex + 1));
+            } else {
+                binding.tvAudioStatus.setText("Đã tạm dừng ở Đoạn " + (currentParaIndex + 1));
+            }
+        });
+
+        TtsMediaSessionService.getLoadingChapterStateLive().observe(this, loading -> {
+            if (isAudioFileMode) return;
+            if (Boolean.TRUE.equals(loading)) {
+                binding.tvAudioStatus.setText("Đang tải chương tiếp theo...");
+            }
+        });
+
+        TtsMediaSessionService.getSleepTimerEndMsLive().observe(this, endMs -> {
+            if (isAudioFileMode) return;
+            latestSleepTimerEndMs = endMs != null ? endMs : 0L;
+            timerHandler.removeCallbacks(timerCountdownRunnable);
+            updateTimerDockLabel();
+            if (latestSleepTimerEndMs > System.currentTimeMillis()) {
+                timerHandler.postDelayed(timerCountdownRunnable, 1000L);
+            }
+        });
+    }
+
+    private void updateTtsProgressBar(int paraIdx, int totalParas) {
+        int safeTotal = Math.max(1, totalParas);
+        int percent = safeTotal > 1
+                ? Math.min(100, Math.max(0, Math.round(((float) paraIdx / (safeTotal - 1)) * 100f)))
+                : 100;
+        binding.progressTts.setProgress(percent);
+        binding.tvTimeElapsed.setText("Đoạn " + (paraIdx + 1) + " / " + safeTotal);
+        binding.tvTimeRemaining.setText(percent + "%");
+    }
+
+    // =========================================================================
+    // SHARED UI ACTIONS
+    // =========================================================================
+
+    private void togglePlayPause() {
+        if (isAudioFileMode) {
+            AudiobookPlaybackService svc = AudiobookPlaybackService.getInstance();
+            if (svc == null) {
+                startService(new Intent(this, AudiobookPlaybackService.class));
+                Toast.makeText(this, "Đang khởi tạo trình phát audio...", Toast.LENGTH_SHORT).show();
                 return;
             }
-
-            boolean isBlock = element.isBlock() || tagName.equals("p") || tagName.equals("div")
-                    || tagName.startsWith("h") || tagName.equals("li") || tagName.equals("blockquote")
-                    || tagName.equals("tr");
-
-            if (isBlock && sb.length() > 0 && sb.charAt(sb.length() - 1) != '\n') {
-                sb.append("\n");
+            if (svc.hasActiveMedia()) {
+                svc.togglePlayPause();
+            } else if (audiobookEntity != null) {
+                svc.playAudiobook(audiobookEntity);
             }
+            return;
+        }
 
-            for (org.jsoup.nodes.Node child : element.childNodes()) {
-                appendNodeText(child, sb);
-            }
-
-            if (isBlock && sb.length() > 0 && sb.charAt(sb.length() - 1) != '\n') {
-                sb.append("\n");
+        TtsMediaSessionService svc = TtsMediaSessionService.getInstance();
+        if (svc == null) {
+            startTtsAtCurrentPosition();
+            return;
+        }
+        if (svc.isCurrentlyPlaying()) {
+            svc.pauseReading();
+        } else {
+            if (bookContent != null) {
+                svc.setBookContent(bookContent);
+                Chapter ch = (bookContent.getChapters() != null && currentChapterIndex < bookContent.getChapters().size())
+                        ? bookContent.getChapters().get(currentChapterIndex) : null;
+                if (ch != null && (ch.getParagraphs() == null || ch.getParagraphs().isEmpty())) {
+                    loadApiChapterContent(currentChapterIndex + 1, true);
+                } else {
+                    // Giu nguyen vi tri hien tai (khong reset ve 0)
+                    if (svc.getCurrentChapterIdx() != currentChapterIndex || svc.getCurrentParaIdx() != currentParaIndex) {
+                        svc.seekTo(currentChapterIndex, currentParaIndex, currentSentIndex);
+                    }
+                    svc.startReading();
+                }
+            } else {
+                Toast.makeText(this, "Đang tải nội dung chương...", Toast.LENGTH_SHORT).show();
             }
         }
     }
 
-    private void setupListeners() {
-        // 1. Nút Quay lại
-        binding.btnBack.setOnClickListener(v -> finish());
+    private void changeChapter(int direction) {
+        if (bookContent == null || bookContent.getChapters() == null) return;
+        int nextChapter = currentChapterIndex + direction;
+        switchToTtsChapter(nextChapter, 0, true);
+    }
 
-        // 2. Nút Yêu thích (Fix hiển thị icon yêu thích)
-        binding.btnFavorite.setOnClickListener(v -> {
-            isFavorite = !isFavorite;
-            if (isFavorite) {
-                binding.btnFavorite.setImageResource(R.drawable.ic_favorite);
-                binding.btnFavorite.setImageTintList(ColorStateList.valueOf(Color.parseColor("#EF4444")));
-                Toast.makeText(this, "Đã thêm vào danh sách yêu thích!", Toast.LENGTH_SHORT).show();
-            } else {
-                binding.btnFavorite.setImageResource(R.drawable.ic_favorite_border);
-                binding.btnFavorite.setImageTintList(ColorStateList.valueOf(Color.parseColor("#7C3AED")));
-                Toast.makeText(this, "Đã xóa khỏi danh sách yêu thích!", Toast.LENGTH_SHORT).show();
+    private void selectCenterTab(int tab) {
+        currentTab = tab;
+        binding.panelCover.setVisibility(tab == TAB_COVER ? View.VISIBLE : View.GONE);
+        binding.panelChapters.setVisibility(tab == TAB_CHAPTERS ? View.VISIBLE : View.GONE);
+        binding.panelTranscript.setVisibility(tab == TAB_TRANSCRIPT ? View.VISIBLE : View.GONE);
+
+        styleTabPill(binding.tabCover, tab == TAB_COVER);
+        styleTabPill(binding.tabChapters, tab == TAB_CHAPTERS);
+        styleTabPill(binding.tabTranscript, tab == TAB_TRANSCRIPT);
+
+        if (tab == TAB_TRANSCRIPT && !isAudioFileMode) {
+            int pos = transcriptAdapter.findAdapterPosition(currentParaIndex);
+            if (pos >= 0) {
+                binding.rvTranscript.post(() -> {
+                    int offset = Math.max(0, binding.rvTranscript.getHeight() / 3);
+                    transcriptLayoutManager.scrollToPositionWithOffset(pos, offset);
+                });
             }
+        } else if (tab == TAB_CHAPTERS && !isAudioFileMode) {
+            binding.rvChapters.post(() -> binding.rvChapters.scrollToPosition(Math.max(0, currentChapterIndex)));
+        }
+    }
+
+    private void styleTabPill(View view, boolean active) {
+        if (!(view instanceof android.widget.TextView)) return;
+        android.widget.TextView tv = (android.widget.TextView) view;
+        if (active) {
+            tv.setBackgroundResource(R.drawable.bg_home_indicator);
+            tv.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#7C3AED")));
+            tv.setTextColor(Color.WHITE);
+        } else {
+            tv.setBackground(null);
+            tv.setTextColor(Color.parseColor("#6D28D9"));
+        }
+    }
+
+    private void bindCoverImage(String coverPath, String fallbackTitle) {
+        if (fallbackTitle != null && !fallbackTitle.trim().isEmpty()) {
+            binding.tvCoverFallbackTitle.setText(fallbackTitle.trim());
+        }
+        if (coverPath == null || coverPath.trim().isEmpty()) {
+            binding.layoutCoverFallback.setVisibility(View.VISIBLE);
+            binding.imgBookCover.setImageDrawable(null);
+            return;
+        }
+        String trimmed = coverPath.trim();
+        Object model = (trimmed.startsWith("http://") || trimmed.startsWith("https://")
+                || trimmed.startsWith("content://") || trimmed.startsWith("file://"))
+                ? trimmed
+                : new File(trimmed);
+
+        Glide.with(this)
+                .load(model)
+                .listener(new RequestListener<Drawable>() {
+                    @Override
+                    public boolean onLoadFailed(@Nullable GlideException e, Object m, @NonNull Target<Drawable> t, boolean isFirst) {
+                        binding.layoutCoverFallback.setVisibility(View.VISIBLE);
+                        return false;
+                    }
+
+                    @Override
+                    public boolean onResourceReady(@NonNull Drawable r, @NonNull Object m, Target<Drawable> t, @NonNull DataSource ds, boolean isFirst) {
+                        binding.layoutCoverFallback.setVisibility(View.GONE);
+                        return false;
+                    }
+                })
+                .into(binding.imgBookCover);
+    }
+
+    private void toggleFavorite() {
+        isFavorite = !isFavorite;
+        updateFavoriteIcon();
+        if (isAudioFileMode && audiobookEntity != null) {
+            audiobookEntity.setFavorite(isFavorite);
+            final long id = audiobookEntity.getId();
+            final boolean next = isFavorite;
+            AppExecutors.getInstance().io().execute(() ->
+                    AppDatabase.getInstance(getApplicationContext()).audiobookDao().updateFavorite(id, next));
+        } else {
+            favPrefs.edit().putBoolean("fav_" + currentBookId, isFavorite).apply();
+        }
+        Toast.makeText(this, isFavorite ? "Đã thêm vào Yêu thích" : "Đã bỏ khỏi Yêu thích", Toast.LENGTH_SHORT).show();
+    }
+
+    private void updateFavoriteIcon() {
+        if (isFavorite) {
+            binding.btnFavorite.setImageResource(R.drawable.ic_favorite);
+            binding.btnFavorite.setImageTintList(ColorStateList.valueOf(Color.parseColor("#EF4444")));
+        } else {
+            binding.btnFavorite.setImageResource(R.drawable.ic_favorite_border);
+            binding.btnFavorite.setImageTintList(ColorStateList.valueOf(Color.parseColor("#7C3AED")));
+        }
+    }
+
+    private void showMoreOptionsMenu(View anchor) {
+        PopupMenu menu = new PopupMenu(this, anchor);
+        if (!isAudioFileMode) {
+            menu.getMenu().add(0, 1, 0, "Cài đặt giọng đọc & Phát âm");
+            menu.getMenu().add(0, 2, 1, "Chuyển sang đọc sách chữ");
+        }
+        menu.getMenu().add(0, 3, 2, "Dừng phát hoàn toàn");
+        menu.setOnMenuItemClickListener(item -> {
+            int id = item.getItemId();
+            if (id == 1) {
+                openTtsSettingsBottomSheet();
+                return true;
+            } else if (id == 2) {
+                switchToReaderActivity();
+                return true;
+            } else if (id == 3) {
+                if (isAudioFileMode) {
+                    AudiobookPlaybackService svc = AudiobookPlaybackService.getInstance();
+                    if (svc != null) svc.stopAndClear();
+                } else {
+                    TtsMediaSessionService svc = TtsMediaSessionService.getInstance();
+                    if (svc != null) svc.stopAndClearSession();
+                }
+                Toast.makeText(this, "Đã dừng phát hoàn toàn", Toast.LENGTH_SHORT).show();
+                finish();
+                return true;
+            }
+            return false;
         });
+        menu.show();
+    }
 
-        // 3. Nút Đổi giọng đọc / Engine TTS
-        binding.btnVoiceSettings.setOnClickListener(v -> openTtsSettingsBottomSheet());
+    private void showQuickSpeedDialog() {
+        final String[] labels = {"0.75x", "1.0x (Chuẩn)", "1.25x", "1.5x", "1.75x", "2.0x"};
+        final float[] values = {0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f};
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Chọn tốc độ phát")
+                .setItems(labels, (d, which) -> applyPlaybackSpeed(values[which]))
+                .show();
+    }
 
-        // 4. Nút Play/Pause
-        binding.btnPlayPause.setOnClickListener(v -> togglePlayPause());
+    private void applyPlaybackSpeed(float speed) {
+        binding.tvDockSpeed.setText(String.format(Locale.US, "%.2gx", speed));
+        if (isAudioFileMode) {
+            AudiobookPlaybackService svc = AudiobookPlaybackService.getInstance();
+            if (svc != null) svc.setSpeed(speed);
+        } else {
+            TtsMediaSessionService svc = TtsMediaSessionService.getInstance();
+            if (svc != null) svc.setSpeed(speed);
+        }
+    }
 
-        // 5. Nút Chương trước (Previous Chapter)
-        binding.btnPrevious.setOnClickListener(v -> changeChapter(-1));
+    private void showTimerMenu() {
+        String[] options = {"Tắt hẹn giờ", "15 phút", "30 phút", "45 phút", "60 phút", "Tùy chỉnh..."};
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Hẹn giờ tắt tự động")
+                .setItems(options, (dialog, which) -> {
+                    switch (which) {
+                        case 0:
+                            applySleepTimer(0);
+                            break;
+                        case 1:
+                            applySleepTimer(15);
+                            break;
+                        case 2:
+                            applySleepTimer(30);
+                            break;
+                        case 3:
+                            applySleepTimer(45);
+                            break;
+                        case 4:
+                            applySleepTimer(60);
+                            break;
+                        case 5:
+                            showCustomTimerInputDialog();
+                            break;
+                        default:
+                            break;
+                    }
+                }).show();
+    }
 
-        // 6. Nút Chương tiếp theo (Next Chapter)
-        binding.btnNext.setOnClickListener(v -> changeChapter(1));
+    private void showCustomTimerInputDialog() {
+        EditText edt = new EditText(this);
+        edt.setInputType(InputType.TYPE_CLASS_NUMBER);
+        edt.setHint("Nhập số phút (1 - 480)");
+        int pad = Math.round(18 * getResources().getDisplayMetrics().density);
+        LinearLayout box = new LinearLayout(this);
+        box.setPadding(pad, pad / 2, pad, 0);
+        box.addView(edt, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Hẹn giờ tắt tùy chỉnh")
+                .setView(box)
+                .setPositiveButton("Đặt", (d, w) -> {
+                    try {
+                        int mins = Integer.parseInt(edt.getText().toString().trim());
+                        if (mins > 0 && mins <= 480) {
+                            applySleepTimer(mins);
+                        } else {
+                            Toast.makeText(this, "Vui lòng nhập từ 1 đến 480 phút", Toast.LENGTH_SHORT).show();
+                        }
+                    } catch (NumberFormatException e) {
+                        Toast.makeText(this, "Số phút không hợp lệ", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton("Hủy", null)
+                .show();
+    }
 
-        // 7. Chọn tốc độ đọc (1x, 1.25x, 1.5x, 1.75x, 2x)
-        binding.btnSpeed10.setOnClickListener(v -> setSpeed(1.0f));
-        binding.btnSpeed125.setOnClickListener(v -> setSpeed(1.25f));
-        binding.btnSpeed150.setOnClickListener(v -> setSpeed(1.5f));
-        binding.btnSpeed175.setOnClickListener(v -> setSpeed(1.75f));
-        binding.btnSpeed20.setOnClickListener(v -> setSpeed(2.0f));
+    private void applySleepTimer(int minutes) {
+        if (isAudioFileMode) {
+            AudiobookPlaybackService svc = AudiobookPlaybackService.getInstance();
+            if (svc != null) {
+                if (minutes <= 0) svc.cancelSleepTimer();
+                else svc.setSleepTimerMinutes(minutes);
+            }
+        } else {
+            TtsMediaSessionService svc = TtsMediaSessionService.getInstance();
+            if (svc != null) {
+                if (minutes <= 0) svc.cancelSleepTimer();
+                else svc.setSleepTimerMinutes(minutes);
+            }
+        }
+        Toast.makeText(
+                this,
+                minutes <= 0 ? "Đã tắt hẹn giờ" : "Đã hẹn giờ tắt sau " + minutes + " phút",
+                Toast.LENGTH_SHORT
+        ).show();
+    }
 
-        // 8. Nút Hẹn giờ tắt (Timer)
-        binding.btnTimer.setOnClickListener(v -> showTimerMenu());
-
-        // 9. Nút Danh sách chương (Playlist)
-        binding.btnPlaylist.setOnClickListener(v -> showChapterDialog());
-
-        // 10. Nút Chuyển sang đọc sách chữ
-        binding.btnSwitchToText.setOnClickListener(v -> {
-            Intent intent = new Intent(AudioPlayerActivity.this, ReaderActivity.class);
-            intent.putExtra("bookId", currentBookId);
-            intent.putExtra("chapter_number", currentChapterIndex + 1);
-            startActivity(intent);
-            finish();
-        });
+    private void updateTimerDockLabel() {
+        long remainingMs = latestSleepTimerEndMs - System.currentTimeMillis();
+        if (remainingMs > 0) {
+            long totalSec = remainingMs / 1000L;
+            long mins = totalSec / 60L;
+            long secs = totalSec % 60L;
+            binding.tvDockTimer.setText(String.format(Locale.US, "%02d:%02d", mins, secs));
+            binding.tvDockTimer.setTextColor(Color.parseColor("#7C3AED"));
+        } else {
+            binding.tvDockTimer.setText("Hẹn giờ");
+            binding.tvDockTimer.setTextColor(Color.parseColor("#1E293B"));
+        }
     }
 
     private void openTtsSettingsBottomSheet() {
         TtsMediaSessionService ttsService = TtsMediaSessionService.getInstance();
         TtsSettingsBottomSheet bottomSheet = new TtsSettingsBottomSheet();
+        bottomSheet.setBookId(currentBookId);
         if (ttsService != null) {
             bottomSheet.setTts(ttsService.getTtsInstance());
             bottomSheet.setCurrentSpeed(ttsService.getCurrentSpeed());
+            bottomSheet.setCurrentPitch(ttsService.getCurrentPitch());
         }
         bottomSheet.setListener(this);
         bottomSheet.show(getSupportFragmentManager(), "TtsSettings");
@@ -412,11 +1104,15 @@ public class AudioPlayerActivity extends AppCompatActivity
 
     @Override
     public void onSpeedChanged(float speed) {
+        applyPlaybackSpeed(speed);
+    }
+
+    @Override
+    public void onPitchChanged(float pitch) {
         TtsMediaSessionService ttsService = TtsMediaSessionService.getInstance();
         if (ttsService != null) {
-            ttsService.setSpeed(speed);
+            ttsService.setPitch(pitch);
         }
-        updateSpeedUi(speed);
     }
 
     @Override
@@ -426,12 +1122,7 @@ public class AudioPlayerActivity extends AppCompatActivity
             ttsService.setVoice(voice);
         }
         if (voice != null) {
-            String voiceName = voice.getName();
-            if (voiceName.contains("vi-vn") || voiceName.contains("vietnam")) {
-                binding.tvVoiceName.setText("Giọng đọc: AI Tiếng Việt");
-            } else {
-                binding.tvVoiceName.setText("Giọng đọc: " + voiceName);
-            }
+            binding.tvVoiceName.setText("Giọng: " + TtsEngineHelper.formatVoiceDisplayName(this, voice, 0));
         }
     }
 
@@ -441,269 +1132,62 @@ public class AudioPlayerActivity extends AppCompatActivity
         if (ttsService != null) {
             ttsService.setEngine(enginePackage);
         }
-        Toast.makeText(this, "Đã chuyển Engine TTS: " + enginePackage, Toast.LENGTH_SHORT).show();
-    }
-
-    private void setupTtsObservers() {
-        TtsMediaSessionService.getCurrentPositionLive().observe(this, pos -> {
-            if (pos != null && pos.chapterIndex == currentChapterIndex) {
-                int totalParas = 1;
-                if (bookContent != null && bookContent.getChapters() != null && currentChapterIndex < bookContent.getChapters().size()) {
-                    List<Paragraph> paras = bookContent.getChapters().get(currentChapterIndex).getParagraphs();
-                    if (paras != null && !paras.isEmpty()) {
-                        totalParas = paras.size();
-                    }
-                }
-                binding.tvAudioStatus.setText("🔊 Đang phát Đoạn " + (pos.paragraphIndex + 1) + " / " + totalParas);
-            }
-        });
-
-        TtsMediaSessionService.getPlayingStateLive().observe(this, isPlaying -> {
-            if (isPlaying) {
-                binding.btnPlayPause.setImageResource(R.drawable.ic_pause);
-            } else {
-                binding.btnPlayPause.setImageResource(R.drawable.ic_play);
-                binding.tvAudioStatus.setText("⏸ Tạm dừng phát giọng đọc AI");
-            }
-        });
-    }
-
-    private void togglePlayPause() {
-        TtsMediaSessionService ttsService = TtsMediaSessionService.getInstance();
-        if (ttsService == null) {
-            Intent intent = new Intent(this, TtsMediaSessionService.class);
-            startService(intent);
-            ttsService = TtsMediaSessionService.getInstance();
-        }
-
-        if (ttsService != null) {
-            if (ttsService.isCurrentlyPlaying()) {
-                ttsService.pauseReading();
-                binding.btnPlayPause.setImageResource(R.drawable.ic_play);
-                binding.tvAudioStatus.setText("⏸ Tạm dừng phát giọng đọc AI");
-                Toast.makeText(this, "Đã tạm dừng phát audio", Toast.LENGTH_SHORT).show();
-            } else {
-                if (bookContent != null) {
-                    ttsService.setBookContent(bookContent);
-                    ttsService.seekTo(currentChapterIndex, 0, 0);
-                    ttsService.startReading();
-                    binding.btnPlayPause.setImageResource(R.drawable.ic_pause);
-                } else {
-                    Toast.makeText(this, "Đang tải nội dung chương audio...", Toast.LENGTH_SHORT).show();
-                    loadAndPrepareAudioFromApi(currentChapterIndex + 1);
-                }
-            }
-        } else {
-            Toast.makeText(this, "Đang khởi tạo Media Service...", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private void changeChapter(int direction) {
-        int nextChapter = currentChapterIndex + direction;
-
-        if (nextChapter < 0) {
-            Toast.makeText(this, "Đây là chương đầu tiên!", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        if (totalChapters > 0 && nextChapter >= totalChapters) {
-            Toast.makeText(this, "Đây là chương cuối cùng!", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        currentChapterIndex = nextChapter;
-        updateChapterUi(currentChapterIndex);
-
-        loadAndPrepareAudioFromApi(currentChapterIndex + 1);
-    }
-
-    private void setSpeed(float speed) {
-        TtsMediaSessionService ttsService = TtsMediaSessionService.getInstance();
-        if (ttsService != null) {
-            ttsService.setSpeed(speed);
-        }
-
-        updateSpeedUi(speed);
-        Toast.makeText(this, "Đã đặt tốc độ " + speed + "x", Toast.LENGTH_SHORT).show();
-    }
-
-    private void updateSpeedUi(float speed) {
-        TextView[] speedButtons = new TextView[]{
-                binding.btnSpeed10, binding.btnSpeed125, binding.btnSpeed150, binding.btnSpeed175, binding.btnSpeed20
-        };
-        float[] speeds = new float[]{1.0f, 1.25f, 1.5f, 1.75f, 2.0f};
-
-        for (int i = 0; i < speedButtons.length; i++) {
-            if (Math.abs(speeds[i] - speed) < 0.05f) {
-                speedButtons[i].setBackgroundResource(R.drawable.bg_home_indicator);
-                speedButtons[i].setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#7C3AED")));
-                speedButtons[i].setTextColor(Color.WHITE);
-            } else {
-                speedButtons[i].setBackground(null);
-                speedButtons[i].setTextColor(Color.parseColor("#7C3AED"));
-            }
-        }
-    }
-
-    private void showTimerMenu() {
-        String[] options = {"Tắt hẹn giờ", "15 phút", "30 phút", "45 phút", "60 phút"};
-        new androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle("Hẹn giờ tắt")
-                .setItems(options, (dialog, which) -> {
-                    if (timerRunnable != null) {
-                        timerHandler.removeCallbacks(timerRunnable);
-                    }
-
-                    switch (which) {
-                        case 0:
-                            Toast.makeText(this, "Đã tắt hẹn giờ", Toast.LENGTH_SHORT).show();
-                            break;
-                        case 1:
-                            setSleepTimer(15);
-                            break;
-                        case 2:
-                            setSleepTimer(30);
-                            break;
-                        case 3:
-                            setSleepTimer(45);
-                            break;
-                        case 4:
-                            setSleepTimer(60);
-                            break;
-                    }
-                }).show();
-    }
-
-    private void setSleepTimer(int minutes) {
-        long millis = minutes * 60 * 1000L;
-
-        timerRunnable = () -> {
-            TtsMediaSessionService ttsService = TtsMediaSessionService.getInstance();
-            if (ttsService != null) {
-                ttsService.pauseReading();
-            }
-            Toast.makeText(AudioPlayerActivity.this, "Đã đến giờ tắt audio tự động", Toast.LENGTH_LONG).show();
-        };
-
-        timerHandler.postDelayed(timerRunnable, millis);
-        Toast.makeText(this, "Đã hẹn giờ tắt sau " + minutes + " phút", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "Đã chuyển Engine TTS", Toast.LENGTH_SHORT).show();
     }
 
     private void updateChapterUi(int chapterIdx) {
-        String chapterTitleStr;
-
+        String chapterTitleStr = "Chương " + (chapterIdx + 1);
         if (bookContent != null && bookContent.getChapters() != null && chapterIdx < bookContent.getChapters().size()) {
             Chapter chap = bookContent.getChapters().get(chapterIdx);
-            chapterTitleStr = "Chương " + (chapterIdx + 1) + " - " + chap.getTitle();
-        } else {
-            chapterTitleStr = "Chương " + (chapterIdx + 1);
-        }
-
-        binding.tvChapterTitle.setText(chapterTitleStr);
-        binding.tvAudioStatus.setText("🔊 Đang phát " + chapterTitleStr);
-    }
-
-    private void showChapterDialog() {
-        BottomSheetDialog sheetDialog = new BottomSheetDialog(AudioPlayerActivity.this);
-        View view = LayoutInflater.from(AudioPlayerActivity.this).inflate(
-                R.layout.dialog_chapters, findViewById(android.R.id.content), false);
-        sheetDialog.setContentView(view);
-        sheetDialog.show();
-
-        LinearLayout chapterContainer = view.findViewById(R.id.chapterContainer);
-        TextView txtBookSubtitle = view.findViewById(R.id.txtBookSubtitle);
-
-        if (bookContent != null && bookContent.getChapters() != null && !bookContent.getChapters().isEmpty()) {
-            txtBookSubtitle.setText(bookContent.getTitle() + " • " + bookContent.getChapters().size() + " chương");
-            chapterContainer.removeAllViews();
-
-            for (Chapter chapter : bookContent.getChapters()) {
-                addChapterItem(chapterContainer, chapter, sheetDialog);
+            if (chap.getTitle() != null && !chap.getTitle().trim().isEmpty()) {
+                chapterTitleStr = chap.getTitle().trim();
             }
-        } else {
-            txtBookSubtitle.setText("Đang tải danh sách chương...");
-            ApiClient.getApiService().getBookChapters(currentBookId).enqueue(new Callback<BookChaptersResponse>() {
-                @Override
-                public void onResponse(Call<BookChaptersResponse> call, Response<BookChaptersResponse> response) {
-                    if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
-                        BookChaptersResponse.Data data = response.body().getData();
-                        if (data != null && data.getChapters() != null) {
-                            txtBookSubtitle.setText(data.getBook() != null ? data.getBook().getTitle() + " • " + data.getTotalChapters() + " chương" : "Chương");
-                            chapterContainer.removeAllViews();
-
-                            initBookContentFromApiList(data);
-
-                            for (Chapter chapter : bookContent.getChapters()) {
-                                addChapterItem(chapterContainer, chapter, sheetDialog);
-                            }
-                        }
-                    }
-                }
-
-                @Override
-                public void onFailure(Call<BookChaptersResponse> call, Throwable t) {
-                    txtBookSubtitle.setText("Lỗi tải danh sách chương");
-                }
-            });
         }
+        String totalSuffix = totalChapters > 0 ? (" / " + totalChapters) : "";
+        binding.tvHeaderChapter.setText("Chương " + (chapterIdx + 1) + totalSuffix);
+        binding.tvChapterTitle.setText(chapterTitleStr);
     }
 
-    private void addChapterItem(LinearLayout container, Chapter chapter, BottomSheetDialog sheetDialog) {
-        LinearLayout row = new LinearLayout(this);
-        row.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dpToPx(12), 0, dpToPx(12));
-
-        TypedValue outValue = new TypedValue();
-        getTheme().resolveAttribute(android.R.attr.selectableItemBackground, outValue, true);
-        if (outValue.resourceId != 0) {
-            row.setBackgroundResource(outValue.resourceId);
+    private void switchToReaderActivity() {
+        Intent intent = new Intent(AudioPlayerActivity.this, ReaderActivity.class);
+        intent.putExtra("book_id", currentBookId);
+        if (bookContent != null && bookContent.getTitle() != null) {
+            intent.putExtra("book_title", bookContent.getTitle());
         }
-
-        TextView titleView = new TextView(this);
-        titleView.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        titleView.setText("Chương " + chapter.getChapterNumber() + ": " + chapter.getTitle());
-        titleView.setTextColor((chapter.getChapterNumber() - 1) == currentChapterIndex ? 0xFF7C3AED : 0xFF1F2937);
-        titleView.setTextSize(14);
-        titleView.setMaxLines(3);
-
-        row.addView(titleView);
-        container.addView(row);
-
-        View divider = new View(this);
-        divider.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dpToPx(1)));
-        divider.setBackgroundColor(0xFFF3F4F6);
-        container.addView(divider);
-
-        row.setOnClickListener(v -> {
-            currentChapterIndex = chapter.getChapterNumber() - 1;
-            updateChapterUi(currentChapterIndex);
-
-            loadAndPrepareAudioFromApi(currentChapterIndex + 1);
-
-            sheetDialog.dismiss();
-        });
+        intent.putExtra("chapter_number", currentChapterIndex + 1);
+        intent.putExtra("paragraph_index", currentParaIndex);
+        intent.putExtra("sentence_index", currentSentIndex);
+        startActivity(intent);
+        finish();
     }
 
-    private int dpToPx(int dp) {
-        return (int) (dp * getResources().getDisplayMetrics().density);
+    private String formatDurationMs(long ms) {
+        long totalSec = Math.max(0L, ms / 1000L);
+        long hours = totalSec / 3600L;
+        long mins = (totalSec % 3600L) / 60L;
+        long secs = totalSec % 60L;
+        if (hours > 0) {
+            return String.format(Locale.US, "%d:%02d:%02d", hours, mins, secs);
+        }
+        return String.format(Locale.US, "%02d:%02d", mins, secs);
     }
 
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
+        outState.putBoolean("state_audio_file_mode", isAudioFileMode);
+        outState.putLong("state_audiobook_id", audiobookId);
         outState.putInt("state_book_id", currentBookId);
         outState.putInt("state_chapter_index", currentChapterIndex);
+        outState.putInt("state_para_index", currentParaIndex);
+        outState.putInt("state_sent_index", currentSentIndex);
+        outState.putInt("state_tab", currentTab);
         outState.putBoolean("state_is_favorite", isFavorite);
     }
 
     @Override
     protected void onDestroy() {
+        timerHandler.removeCallbacks(timerCountdownRunnable);
         super.onDestroy();
-        if (timerRunnable != null) {
-            timerHandler.removeCallbacks(timerRunnable);
-        }
-        parseExecutor.shutdown();
     }
 }

@@ -185,6 +185,8 @@ public class LibraryActivity extends AppCompatActivity {
             finish();
         });
 
+        com.example.group12.ui.audio.GlobalAudioMiniBarHelper.attach(this, binding.getRoot());
+
         fetchBooks();
     }
 
