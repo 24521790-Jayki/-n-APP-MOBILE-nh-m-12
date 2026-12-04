@@ -48,22 +48,6 @@
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
-            <!-- Nút tải sách -->
-            <ImageButton
-                android:id="@+id/btnDownloadBook"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:layout_gravity="bottom|end"
-                android:layout_margin="8dp"
-                android:background="@drawable/bg_home_indicator"
-                android:backgroundTint="#2563EB"
-                android:contentDescription="Tải sách"
-                android:padding="6dp"
-                android:scaleType="centerInside"
-                android:src="@drawable/ic_download"
-                android:visibility="gone"
-                app:tint="#FFFFFF" />
-
         </FrameLayout>
 
         <!-- Thông tin sách dạng List -->
@@ -109,6 +93,9 @@
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_home_indicator"
                     android:backgroundTint="#EFF6FF"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:maxWidth="140dp"
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="3dp"
                     android:text="Thể loại"
@@ -142,6 +129,8 @@
                     android:id="@+id/txtReadingProgress"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
                     android:text="Tiến độ: Chưa đọc"
                     android:textColor="#2563EB"
                     android:textSize="11sp"
@@ -160,12 +149,17 @@
 
         </LinearLayout>
 
-        <ImageView
-            android:layout_width="20dp"
-            android:layout_height="20dp"
-            android:layout_marginEnd="4dp"
-            android:src="@drawable/ic_chevron_right"
-            app:tint="#94A3B8" />
+        <ImageButton
+            android:id="@+id/btnMoreOptions"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="4dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Tùy chọn sách"
+            android:padding="6dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_more_vert"
+            app:tint="#64748B" />
 
     </LinearLayout>
 

@@ -67,20 +67,21 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
         void onBookClick(Book book);
     }
 
-    // Callback khi nhan nut tai sach
-    public interface OnDownloadClickListener {
-        void onDownloadClick(Book book);
+    // Callback khi nhan nut tuy chon 3 cham
+    public interface OnMoreOptionsClickListener {
+        void onBookOptionsClick(Book book);
+        void onGroupOptionsClick(BookGroup group);
     }
 
     private OnBookClickListener listener;
-    private OnDownloadClickListener downloadListener;
+    private OnMoreOptionsClickListener moreOptionsListener;
 
     public void setOnBookClickListener(OnBookClickListener listener) {
         this.listener = listener;
     }
 
-    public void setOnDownloadClickListener(OnDownloadClickListener listener) {
-        this.downloadListener = listener;
+    public void setOnMoreOptionsClickListener(OnMoreOptionsClickListener listener) {
+        this.moreOptionsListener = listener;
     }
 
     public void setDisplayMode(int displayMode) {
@@ -104,6 +105,15 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
         this.currentFilterType = filterType;
         this.context = context;
         applyFilterAndSort();
+    }
+
+    public void refreshFilter() {
+        applyFilterAndSort();
+    }
+
+    public boolean hasProgress(int bookId) {
+        ReadingProgress p = progressMap.get(bookId);
+        return p != null && (p.getChapterIndex() > 0 || p.getParagraphIndex() > 0);
     }
 
     // Cap nhat danh sach sach
@@ -341,21 +351,14 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
         // Hien thi tien do doc dua tren cai dat "pref_show_progress" trong LibrarySettingsActivity
         bindReadingProgress(holder, book.getBookID());
 
-        // Download button logic
-        if (holder.btnDownloadBook != null && context != null) {
-            SharedPreferences prefs = context.getSharedPreferences("epub_prefs", Context.MODE_PRIVATE);
-            boolean isDownloaded = prefs.getBoolean("epub_downloaded_" + book.getBookID(), false);
-            
-            if (isDownloaded) {
-                holder.btnDownloadBook.setVisibility(View.GONE);
-            } else {
-                holder.btnDownloadBook.setVisibility(View.VISIBLE);
-                holder.btnDownloadBook.setOnClickListener(v -> {
-                    if (downloadListener != null) {
-                        downloadListener.onDownloadClick(book);
-                    }
-                });
-            }
+        // Nut tuy chon 3 cham
+        if (holder.btnMoreOptions != null) {
+            holder.btnMoreOptions.setVisibility(View.VISIBLE);
+            holder.btnMoreOptions.setOnClickListener(v -> {
+                if (moreOptionsListener != null) {
+                    moreOptionsListener.onBookOptionsClick(book);
+                }
+            });
         }
 
         holder.itemView.setOnClickListener(v -> {
@@ -386,22 +389,17 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
             bindReadingProgress(holder, book.getBookID());
         }
 
-        if (!g.isSeries && holder.btnDownloadBook != null && book != null && context != null) {
-            SharedPreferences prefs = context.getSharedPreferences("epub_prefs", Context.MODE_PRIVATE);
-            boolean isDownloaded = prefs.getBoolean("epub_downloaded_" + book.getBookID(), false);
-            
-            if (isDownloaded) {
-                holder.btnDownloadBook.setVisibility(View.GONE);
-            } else {
-                holder.btnDownloadBook.setVisibility(View.VISIBLE);
-                holder.btnDownloadBook.setOnClickListener(v -> {
-                    if (downloadListener != null) {
-                        downloadListener.onDownloadClick(book);
+        if (holder.btnMoreOptions != null) {
+            holder.btnMoreOptions.setVisibility(View.VISIBLE);
+            holder.btnMoreOptions.setOnClickListener(v -> {
+                if (moreOptionsListener != null) {
+                    if (g.isSeries) {
+                        moreOptionsListener.onGroupOptionsClick(g);
+                    } else if (book != null) {
+                        moreOptionsListener.onBookOptionsClick(book);
                     }
-                });
-            }
-        } else if (holder.btnDownloadBook != null) {
-            holder.btnDownloadBook.setVisibility(View.GONE);
+                }
+            });
         }
 
         holder.itemView.setOnClickListener(v -> {
@@ -498,7 +496,7 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
         TextView txtBookCategory;
         TextView txtBookCoverTitle;
         TextView txtBookStatus;
-        ImageButton btnDownloadBook;
+        ImageButton btnMoreOptions;
         View layoutProgressContainer;
         TextView txtReadingProgress;
         ProgressBar progressBarReading;
@@ -512,7 +510,7 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
             txtBookCategory = itemView.findViewById(R.id.txtBookCategory);
             txtBookCoverTitle = itemView.findViewById(R.id.txtBookCoverTitle);
             txtBookStatus = itemView.findViewById(R.id.txtBookStatus);
-            btnDownloadBook = itemView.findViewById(R.id.btnDownloadBook);
+            btnMoreOptions = itemView.findViewById(R.id.btnMoreOptions);
             layoutProgressContainer = itemView.findViewById(R.id.layoutProgressContainer);
             txtReadingProgress = itemView.findViewById(R.id.txtReadingProgress);
             progressBarReading = itemView.findViewById(R.id.progressBarReading);
