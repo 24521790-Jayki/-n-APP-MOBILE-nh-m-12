@@ -382,7 +382,18 @@ public class TtsMediaSessionService extends MediaSessionService
     }
 
     public void setExternalSessionTracking(boolean active) {
+        if (this.externalSessionTracking == active) return;
         this.externalSessionTracking = active;
+        if (active) {
+            // ReaderActivity dang tu dem thoi gian doc -> xoa tich luy TTS truoc do de tranh tinh trung
+            listeningSegmentStartMs = 0L;
+            listeningAccumulatedMs = 0L;
+            sessionMaxParaDelta = 0;
+        } else {
+            // Chuyen sang che do nen -> bat dau dem tu thoi diem hien tai neu dang phat
+            listeningSegmentStartMs = isPlaying ? System.currentTimeMillis() : 0L;
+            sessionStartChapterIdx = currentChapterIdx;
+        }
     }
 
     public void setBookContent(BookContent book) {

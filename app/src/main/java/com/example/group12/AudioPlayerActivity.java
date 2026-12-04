@@ -9,6 +9,7 @@ import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
 import android.text.InputType;
 import android.util.Log;
@@ -439,6 +440,12 @@ public class AudioPlayerActivity extends AppCompatActivity
 
         float savedSpeed = TtsEngineHelper.getSavedSpeed(this);
         binding.tvDockSpeed.setText(String.format(Locale.US, "%.2gx", savedSpeed));
+        refreshVoiceChipLabel();
+        binding.getRoot().postDelayed(() -> {
+            if (!isFinishing() && !isDestroyed()) {
+                refreshVoiceChipLabel();
+            }
+        }, 500L);
 
         loadTtsBookData();
         setupTtsObservers();
@@ -538,9 +545,17 @@ public class AudioPlayerActivity extends AppCompatActivity
     private void syncServiceBookAndPosition(boolean seekExplicit) {
         TtsMediaSessionService svc = TtsMediaSessionService.getInstance();
         if (svc == null || bookContent == null) return;
+        boolean sameBook = svc.getCurrentBookContent() != null
+                && svc.getCurrentBookContent().getBookId() == bookContent.getBookId();
         svc.setBookContent(bookContent);
         if (seekExplicit) {
-            svc.seekTo(currentChapterIndex, currentParaIndex, currentSentIndex);
+            boolean alreadyAtPosition = sameBook
+                    && svc.isCurrentlyPlaying()
+                    && svc.getCurrentChapterIdx() == currentChapterIndex
+                    && svc.getCurrentParaIdx() == currentParaIndex;
+            if (!alreadyAtPosition) {
+                svc.seekTo(currentChapterIndex, currentParaIndex, currentSentIndex);
+            }
         }
     }
 
@@ -1132,7 +1147,37 @@ public class AudioPlayerActivity extends AppCompatActivity
         if (ttsService != null) {
             ttsService.setEngine(enginePackage);
         }
+        binding.getRoot().postDelayed(() -> {
+            if (!isFinishing() && !isDestroyed()) {
+                refreshVoiceChipLabel();
+            }
+        }, 600L);
         Toast.makeText(this, "Đã chuyển Engine TTS", Toast.LENGTH_SHORT).show();
+    }
+
+    private void refreshVoiceChipLabel() {
+        if (isAudioFileMode || binding == null) return;
+        TtsMediaSessionService svc = TtsMediaSessionService.getInstance();
+        TextToSpeech tts = svc != null ? svc.getTtsInstance() : null;
+        if (tts != null) {
+            List<Voice> voices = TtsEngineHelper.getVietnameseVoices(this, tts);
+            String savedVoice = TtsEngineHelper.getSavedVoice(this);
+            Voice active = null;
+            try {
+                active = tts.getVoice();
+            } catch (Exception ignored) {
+            }
+            String targetName = (active != null && active.getName() != null) ? active.getName() : savedVoice;
+            if (targetName != null) {
+                for (int i = 0; i < voices.size(); i++) {
+                    if (targetName.equals(voices.get(i).getName())) {
+                        binding.tvVoiceName.setText("Giọng: " + TtsEngineHelper.formatVoiceDisplayName(this, voices.get(i), i));
+                        return;
+                    }
+                }
+            }
+        }
+        binding.tvVoiceName.setText("Giọng đọc: AI Tiếng Việt");
     }
 
     private void updateChapterUi(int chapterIdx) {
