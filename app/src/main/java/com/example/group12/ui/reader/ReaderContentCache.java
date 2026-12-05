@@ -8,13 +8,18 @@ import com.example.group12.model.BookContent;
 import com.example.group12.model.Chapter;
 import com.example.group12.util.AppExecutors;
 import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
 
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
-import java.lang.reflect.Type;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Shared Memory + Disk JSON cache for parsed BookContent so BookLoadingActivity can prepare
@@ -24,10 +29,18 @@ public final class ReaderContentCache {
 
     private static final String TAG = "ReaderContentCache";
     public static final int CACHE_VERSION = 9;
+    private static final Gson GSON = new Gson();
     private static volatile ReaderContentCache INSTANCE;
 
     private final File cacheDir;
     private final LruCache<Integer, BookContent> memoryCache = new LruCache<>(4);
+    private final ExecutorService diskWriteExecutor = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "reader-cache-writer");
+        t.setPriority(Thread.NORM_PRIORITY - 1);
+        t.setDaemon(true);
+        return t;
+    });
+    private final Object diskIoLock = new Object();
 
     public static ReaderContentCache getInstance(Context context) {
         if (INSTANCE == null) {
@@ -78,13 +91,17 @@ public final class ReaderContentCache {
         }
     }
 
+    public boolean hasDiskCache(int bookId) {
+        File cacheFile = getCacheFile(bookId);
+        return cacheFile.exists() && cacheFile.length() > 0;
+    }
+
     public BookContent getFromDisk(int bookId) {
         File cacheFile = getCacheFile(bookId);
-        if (!cacheFile.exists()) return null;
-        try {
-            String json = new String(Files.readAllBytes(cacheFile.toPath()), StandardCharsets.UTF_8);
-            Type type = new TypeToken<BookContent>() {}.getType();
-            BookContent cached = new Gson().fromJson(json, type);
+        if (!cacheFile.exists() || cacheFile.length() == 0) return null;
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(new FileInputStream(cacheFile), StandardCharsets.UTF_8), 32768)) {
+            BookContent cached = GSON.fromJson(reader, BookContent.class);
             if (cached != null
                     && cached.getChapters() != null
                     && !cached.getChapters().isEmpty()
@@ -101,22 +118,62 @@ public final class ReaderContentCache {
     public void saveToDiskAsync(int bookId, BookContent content) {
         if (content == null || hasEmptyApiStubChapters(content)) return;
         putInMemory(bookId, content);
-        AppExecutors.getInstance().io().execute(() -> saveToDiskSync(bookId, content));
+        if (hasDiskCache(bookId)) return;
+        diskWriteExecutor.execute(() -> {
+            if (!hasDiskCache(bookId)) {
+                saveToDiskSync(bookId, content);
+            }
+        });
     }
 
     public void saveToDiskSync(int bookId, BookContent content) {
         if (content == null || hasEmptyApiStubChapters(content)) return;
         putInMemory(bookId, content);
-        try {
-            if (!cacheDir.exists()) {
-                //noinspection ResultOfMethodCallIgnored
-                cacheDir.mkdirs();
+        synchronized (diskIoLock) {
+            File tmpFile = null;
+            try {
+                if (!cacheDir.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    cacheDir.mkdirs();
+                }
+                File cacheFile = getCacheFile(bookId);
+                tmpFile = new File(cacheDir, ".tmp_" + cacheFile.getName());
+                try (BufferedWriter writer = new BufferedWriter(
+                        new OutputStreamWriter(new FileOutputStream(tmpFile), StandardCharsets.UTF_8), 32768)) {
+                    GSON.toJson(content, writer);
+                }
+                if (cacheFile.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    cacheFile.delete();
+                }
+                if (!tmpFile.renameTo(cacheFile)) {
+                    Log.w(TAG, "Failed to rename cache temp file for book " + bookId);
+                    //noinspection ResultOfMethodCallIgnored
+                    tmpFile.delete();
+                }
+            } catch (IOException e) {
+                if (tmpFile != null && tmpFile.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    tmpFile.delete();
+                }
+                Log.w(TAG, "Failed to cache BookContent: " + e.getMessage());
             }
-            File cacheFile = getCacheFile(bookId);
-            String json = new Gson().toJson(content);
-            Files.write(cacheFile.toPath(), json.getBytes(StandardCharsets.UTF_8));
-        } catch (IOException e) {
-            Log.w(TAG, "Failed to cache BookContent: " + e.getMessage());
+        }
+    }
+
+    public void invalidate(int bookId) {
+        synchronized (memoryCache) {
+            memoryCache.remove(bookId);
+        }
+        synchronized (diskIoLock) {
+            try {
+                File cacheFile = getCacheFile(bookId);
+                if (cacheFile.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    cacheFile.delete();
+                }
+            } catch (Exception ignored) {
+            }
         }
     }
 

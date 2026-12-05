@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Trạm đọc</string>
+    <string name="app_name">Reading Books</string>
     <string name="nav_home">Home</string>
     <string name="nav_library">Library</string>
     <string name="nav_profile">Profile</string>

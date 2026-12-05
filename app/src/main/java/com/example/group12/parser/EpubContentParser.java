@@ -11,6 +11,8 @@ import com.example.group12.model.Sentence;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
+import org.jsoup.nodes.Node;
+import org.jsoup.nodes.TextNode;
 import org.jsoup.parser.Parser;
 import org.jsoup.select.Elements;
 
@@ -25,6 +27,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -37,6 +43,15 @@ import java.util.regex.Pattern;
 public class EpubContentParser {
 
     private static final String TAG = "EpubContentParser";
+    private static final int FRONT_MATTER_MAX_CHARS = 65536;
+    private static final ExecutorService CHAPTER_PARSE_POOL = Executors.newFixedThreadPool(
+            Math.min(4, Math.max(2, Runtime.getRuntime().availableProcessors() - 1)),
+            r -> {
+                Thread t = new Thread(r, "epub-chapter-parse");
+                t.setDaemon(true);
+                return t;
+            }
+    );
 
     public static BookContent parse(File epubFile, int bookId) {
         File defaultAssetDir = null;
@@ -51,6 +66,18 @@ public class EpubContentParser {
             return null;
         }
         try (EpubArchiveReader archive = new EpubArchiveReader(epubFile)) {
+            return extractMetadataOnly(archive, assetOutputDir);
+        } catch (IOException e) {
+            safeLogWarn("extractMetadataOnly failed: " + e.getMessage());
+            return null;
+        }
+    }
+
+    public static EpubMetadata extractMetadataOnly(EpubArchiveReader archive, File assetOutputDir) {
+        if (archive == null) {
+            return null;
+        }
+        try {
             String opfPath = findOpfPath(archive);
             if (opfPath == null || opfPath.isEmpty()) return null;
             String opfDir = EpubArchiveReader.getParentDirectory(opfPath);
@@ -111,65 +138,62 @@ public class EpubContentParser {
             content.setCoverImagePath(metadata.getCoverPath());
             content.setGenres(metadata.getSubjects());
 
-            // 4. Parse Spine Resources (with #fragment splitting when multiple TOC entries share one XHTML)
-            List<Chapter> chapters = new ArrayList<>();
-            int chapterOrdinal = 1;
-            int chapterIdx = 0;
-
-            for (String archivePath : spineArchivePaths) {
-                String html = archive.readEntryText(archivePath);
-                if (html == null || html.trim().isEmpty()) continue;
-
-                Document doc = Jsoup.parse(html);
-                String chapterDir = EpubArchiveReader.getParentDirectory(archivePath);
-
-                List<EpubNavigation.NavPoint> matchingNavPoints = navigation.findAllByBaseHref(archivePath);
-                boolean inNavToc = !matchingNavPoints.isEmpty();
-
-                EpubSectionClassifier.SectionType sectionType = EpubSectionClassifier.classify(
-                        archivePath, doc, navigation, true, inNavToc
-                );
-
-                // Skip non-reading sections like pure cover page or pure TOC page
-                if (sectionType == EpubSectionClassifier.SectionType.COVER
-                        || sectionType == EpubSectionClassifier.SectionType.TABLE_OF_CONTENTS) {
-                    continue;
+            // 4. Parse Spine Resources (parallelized across CPU cores for large EPUBs)
+            int spineCount = spineArchivePaths.size();
+            SpineParseOutcome[] outcomes = new SpineParseOutcome[spineCount];
+            if (spineCount < 4) {
+                for (int i = 0; i < spineCount; i++) {
+                    outcomes[i] = parseSingleSpineItem(archive, spineArchivePaths.get(i), navigation, imageMap);
                 }
-
-                // Check if this XHTML contains multiple distinct #fragment TOC targets
-                List<EpubNavigation.NavPoint> fragmentNavPoints = collectDistinctFragmentNavPoints(matchingNavPoints, doc);
-                if (fragmentNavPoints.size() >= 2) {
-                    List<Chapter> splitChapters = splitDocumentByFragments(
-                            doc, fragmentNavPoints, archivePath, chapterDir, imageMap, chapterIdx
-                    );
-                    if (!splitChapters.isEmpty()) {
-                        for (Chapter splitChapter : splitChapters) {
-                            splitChapter.setChapterIndex(chapterIdx++);
-                            chapters.add(splitChapter);
-                            chapterOrdinal++;
+            } else {
+                // Warm O(1) navigation index before concurrent spine reads
+                navigation.findByHref("");
+                int workers = 4;
+                AtomicInteger nextIdx = new AtomicInteger(0);
+                List<Future<?>> futures = new ArrayList<>(workers);
+                for (int w = 0; w < workers; w++) {
+                    futures.add(CHAPTER_PARSE_POOL.submit(() -> {
+                        int idx;
+                        while ((idx = nextIdx.getAndIncrement()) < spineCount) {
+                            outcomes[idx] = parseSingleSpineItem(archive, spineArchivePaths.get(idx), navigation, imageMap);
                         }
-                        continue;
+                    }));
+                }
+                for (Future<?> f : futures) {
+                    try {
+                        f.get();
+                    } catch (Exception e) {
+                        safeLogWarn("Parallel spine parse warning: " + e.getMessage());
                     }
                 }
+            }
 
-                String chapterTitle = extractChapterTitle(doc, navigation, archivePath, sectionType, chapterOrdinal);
-                int chapterDepth = (!matchingNavPoints.isEmpty()) ? matchingNavPoints.get(0).getDepth() : 0;
-
-                List<Paragraph> paragraphs = parseParagraphs(doc.body(), chapterIdx, archivePath, chapterDir, imageMap);
-                if (paragraphs.isEmpty()) continue;
-
-                Chapter chapter = new Chapter();
-                chapter.setChapterIndex(chapterIdx);
-                chapter.setTitle(chapterTitle);
-                chapter.setDepth(chapterDepth);
-                chapter.setSourceArchivePath(archivePath);
-                chapter.setParagraphs(paragraphs);
-
-                chapters.add(chapter);
-                chapterIdx++;
-
-                if (sectionType == EpubSectionClassifier.SectionType.CHAPTER) {
-                    chapterOrdinal++;
+            List<Chapter> chapters = new ArrayList<>(spineCount);
+            int chapterOrdinal = 1;
+            int chapterIdx = 0;
+            for (int i = 0; i < spineCount; i++) {
+                SpineParseOutcome outcome = outcomes[i];
+                if (outcome == null) continue;
+                if (outcome.splitChapters != null) {
+                    for (Chapter splitChapter : outcome.splitChapters) {
+                        if (splitChapter.getTitle() == null || splitChapter.getTitle().isEmpty()) {
+                            splitChapter.setTitle("Chương " + (chapterIdx + 1));
+                        }
+                        assignChapterAndParagraphIds(splitChapter, chapterIdx);
+                        chapters.add(splitChapter);
+                        chapterIdx++;
+                        chapterOrdinal++;
+                    }
+                } else if (outcome.singleChapter != null) {
+                    if (outcome.usedDefaultOrdinalTitle) {
+                        outcome.singleChapter.setTitle("Chương " + chapterOrdinal);
+                    }
+                    assignChapterAndParagraphIds(outcome.singleChapter, chapterIdx);
+                    chapters.add(outcome.singleChapter);
+                    chapterIdx++;
+                    if (outcome.sectionType == EpubSectionClassifier.SectionType.CHAPTER) {
+                        chapterOrdinal++;
+                    }
                 }
             }
 
@@ -180,6 +204,96 @@ public class EpubContentParser {
         }
 
         return content;
+    }
+
+    private static class SpineParseOutcome {
+        final List<Chapter> splitChapters;
+        final Chapter singleChapter;
+        final EpubSectionClassifier.SectionType sectionType;
+        final boolean usedDefaultOrdinalTitle;
+
+        SpineParseOutcome(List<Chapter> splitChapters) {
+            this.splitChapters = splitChapters;
+            this.singleChapter = null;
+            this.sectionType = EpubSectionClassifier.SectionType.CHAPTER;
+            this.usedDefaultOrdinalTitle = false;
+        }
+
+        SpineParseOutcome(Chapter singleChapter, EpubSectionClassifier.SectionType sectionType, boolean usedDefaultOrdinalTitle) {
+            this.splitChapters = null;
+            this.singleChapter = singleChapter;
+            this.sectionType = sectionType;
+            this.usedDefaultOrdinalTitle = usedDefaultOrdinalTitle;
+        }
+    }
+
+    private static SpineParseOutcome parseSingleSpineItem(
+            EpubArchiveReader archive,
+            String archivePath,
+            EpubNavigation navigation,
+            Map<String, String> imageMap
+    ) {
+        try {
+            String html = archive.readEntryText(archivePath);
+            if (html == null || html.trim().isEmpty()) return null;
+
+            Document doc = Jsoup.parse(html);
+            String chapterDir = EpubArchiveReader.getParentDirectory(archivePath);
+
+            List<EpubNavigation.NavPoint> matchingNavPoints = navigation.findAllByBaseHref(archivePath);
+            boolean inNavToc = !matchingNavPoints.isEmpty();
+
+            EpubSectionClassifier.SectionType sectionType = EpubSectionClassifier.classify(
+                    archivePath, doc, navigation, true, inNavToc
+            );
+
+            // Skip non-reading sections like pure cover page or pure TOC page
+            if (sectionType == EpubSectionClassifier.SectionType.COVER
+                    || sectionType == EpubSectionClassifier.SectionType.TABLE_OF_CONTENTS) {
+                return null;
+            }
+
+            // Check if this XHTML contains multiple distinct #fragment TOC targets
+            List<EpubNavigation.NavPoint> fragmentNavPoints = collectDistinctFragmentNavPoints(matchingNavPoints, doc);
+            if (fragmentNavPoints.size() >= 2) {
+                List<Chapter> splitChapters = splitDocumentByFragments(
+                        doc, fragmentNavPoints, archivePath, chapterDir, imageMap, 0
+                );
+                if (!splitChapters.isEmpty()) {
+                    return new SpineParseOutcome(splitChapters);
+                }
+            }
+
+            String explicitTitle = extractExplicitChapterTitle(doc, navigation, archivePath, sectionType);
+            boolean usedDefaultOrdinalTitle = (explicitTitle == null);
+            int chapterDepth = (!matchingNavPoints.isEmpty()) ? matchingNavPoints.get(0).getDepth() : 0;
+
+            List<Paragraph> paragraphs = parseParagraphs(doc.body(), 0, archivePath, chapterDir, imageMap);
+            if (paragraphs.isEmpty()) return null;
+
+            Chapter chapter = new Chapter();
+            chapter.setChapterIndex(0);
+            chapter.setTitle(explicitTitle != null ? explicitTitle : "");
+            chapter.setDepth(chapterDepth);
+            chapter.setSourceArchivePath(archivePath);
+            chapter.setParagraphs(paragraphs);
+
+            return new SpineParseOutcome(chapter, sectionType, usedDefaultOrdinalTitle);
+        } catch (IOException e) {
+            safeLogWarn("Error reading spine entry " + archivePath + ": " + e.getMessage());
+            return null;
+        }
+    }
+
+    private static void assignChapterAndParagraphIds(Chapter chapter, int chapterIdx) {
+        chapter.setChapterIndex(chapterIdx);
+        List<Paragraph> paragraphs = chapter.getParagraphs();
+        if (paragraphs == null) return;
+        String prefix = "chap_" + chapterIdx + "_para_";
+        for (int p = 0; p < paragraphs.size(); p++) {
+            Paragraph para = paragraphs.get(p);
+            para.setParagraphId(prefix + para.getParagraphIndex());
+        }
     }
 
     private static class ManifestItem {
@@ -406,13 +520,17 @@ public class EpubContentParser {
     ) {
         List<EpubNavigation.NavPoint> valid = new ArrayList<>();
         Set<String> seenFragments = new HashSet<>();
+        Map<String, Element> namedMap = null;
         for (EpubNavigation.NavPoint np : navPoints) {
             String frag = np.getFragment();
             if (frag.isEmpty()) continue;
             if (seenFragments.contains(frag)) continue;
             Element target = doc.getElementById(frag);
             if (target == null) {
-                target = doc.selectFirst("[name='" + escapeCssAttr(frag) + "']");
+                if (namedMap == null) {
+                    namedMap = buildNamedElementsMap(doc);
+                }
+                target = namedMap.get(frag);
             }
             if (target != null) {
                 seenFragments.add(frag);
@@ -420,6 +538,18 @@ public class EpubContentParser {
             }
         }
         return valid;
+    }
+
+    private static Map<String, Element> buildNamedElementsMap(Document doc) {
+        Map<String, Element> map = new HashMap<>();
+        if (doc == null) return map;
+        for (Element el : doc.select("[name]")) {
+            String name = el.attr("name");
+            if (!name.isEmpty()) {
+                map.putIfAbsent(name, el);
+            }
+        }
+        return map;
     }
 
     private static List<Chapter> splitDocumentByFragments(
@@ -437,10 +567,31 @@ public class EpubContentParser {
                 HtmlParagraphNormalizer.collectCandidates(doc.body(), false);
         if (orderedCandidates.isEmpty()) return result;
 
+        Map<String, Integer> anchorToCandidateIdx = new HashMap<>(orderedCandidates.size());
+        for (int i = 0; i < orderedCandidates.size(); i++) {
+            for (String anchorId : orderedCandidates.get(i).anchorIds) {
+                anchorToCandidateIdx.putIfAbsent(anchorId, i);
+            }
+        }
+        Map<String, Element> lazyNamedMap = null;
+
         List<int[]> anchorPositions = new ArrayList<>(); // [candidateIndex, navPointIndex]
         for (int i = 0; i < fragmentNavPoints.size(); i++) {
             String frag = fragmentNavPoints.get(i).getFragment();
-            int candPos = findCandidatePositionForAnchor(orderedCandidates, frag, doc);
+            Integer mapped = anchorToCandidateIdx.get(frag);
+            int candPos;
+            if (mapped != null) {
+                candPos = mapped;
+            } else {
+                Element anchorEl = doc.getElementById(frag);
+                if (anchorEl == null) {
+                    if (lazyNamedMap == null) {
+                        lazyNamedMap = buildNamedElementsMap(doc);
+                    }
+                    anchorEl = lazyNamedMap.get(frag);
+                }
+                candPos = findCandidatePositionByAnchorText(orderedCandidates, anchorEl);
+            }
             if (candPos >= 0) {
                 anchorPositions.add(new int[]{candPos, i});
             }
@@ -473,7 +624,7 @@ public class EpubContentParser {
 
             Chapter chapter = new Chapter();
             chapter.setChapterIndex(curChapIdx);
-            chapter.setTitle(!np.getLabel().isEmpty() ? np.getLabel() : ("Chương " + (curChapIdx + 1)));
+            chapter.setTitle(!np.getLabel().isEmpty() ? np.getLabel() : "");
             chapter.setDepth(np.getDepth());
             chapter.setSourceArchivePath(archivePath);
             chapter.setParagraphs(paragraphs);
@@ -484,20 +635,10 @@ public class EpubContentParser {
         return result;
     }
 
-    private static int findCandidatePositionForAnchor(
+    private static int findCandidatePositionByAnchorText(
             List<HtmlParagraphNormalizer.BlockCandidate> candidates,
-            String frag,
-            Document doc
+            Element anchorEl
     ) {
-        for (int i = 0; i < candidates.size(); i++) {
-            if (candidates.get(i).anchorIds.contains(frag)) {
-                return i;
-            }
-        }
-        Element anchorEl = doc.getElementById(frag);
-        if (anchorEl == null) {
-            anchorEl = doc.selectFirst("[name='" + escapeCssAttr(frag) + "']");
-        }
         if (anchorEl != null) {
             String anchorText = anchorEl.text().trim();
             if (!anchorText.isEmpty()) {
@@ -509,10 +650,6 @@ public class EpubContentParser {
             }
         }
         return -1;
-    }
-
-    private static String escapeCssAttr(String value) {
-        return value.replace("\\", "\\\\").replace("'", "\\'");
     }
 
     // === Metadata & Cover Resolution ===
@@ -649,6 +786,9 @@ public class EpubContentParser {
             for (String docPath : frontDocs) {
                 String html = archive.readEntryText(docPath);
                 if (html == null || html.trim().isEmpty()) continue;
+                if (html.length() > FRONT_MATTER_MAX_CHARS) {
+                    html = html.substring(0, FRONT_MATTER_MAX_CHARS);
+                }
                 Document doc = Jsoup.parse(html);
 
                 if (metadata.getTitle().isEmpty() && titleCandidateDocs.contains(docPath)) {
@@ -687,10 +827,7 @@ public class EpubContentParser {
             if (!el.children().select("p, li, div").isEmpty()) {
                 continue;
             }
-            String[] lines = el.html().split("(?i)<br\\s*/?>");
-            for (String rawLine : lines) {
-                String line = Jsoup.parse(rawLine).text().trim();
-                if (line.isEmpty()) continue;
+            for (String line : extractBrLines(el)) {
                 Matcher m = GENRE_LINE_PATTERN.matcher(line);
                 if (m.matches()) {
                     metadata.addSubjects(parseGenreTokens(m.group(1)));
@@ -705,10 +842,7 @@ public class EpubContentParser {
             if (!el.children().select("p, li, div").isEmpty()) {
                 continue;
             }
-            String[] lines = el.html().split("(?i)<br\\s*/?>");
-            for (String rawLine : lines) {
-                String line = Jsoup.parse(rawLine).text().trim();
-                if (line.isEmpty()) continue;
+            for (String line : extractBrLines(el)) {
                 Matcher m = AUTHOR_LINE_PATTERN.matcher(line);
                 if (m.matches()) {
                     String rawGroup = m.group(1);
@@ -720,6 +854,60 @@ public class EpubContentParser {
             }
         }
         return null;
+    }
+
+    private static List<String> extractBrLines(Element el) {
+        List<String> lines = new ArrayList<>();
+        if (el == null) return lines;
+        StringBuilder current = new StringBuilder();
+        collectBrLines(el, current, lines);
+        String tail = normalizeWhitespaceTrim(current.toString());
+        if (!tail.isEmpty()) {
+            lines.add(tail);
+        }
+        return lines;
+    }
+
+    private static void collectBrLines(Node node, StringBuilder current, List<String> lines) {
+        for (Node child : node.childNodes()) {
+            if (child instanceof TextNode) {
+                current.append(((TextNode) child).getWholeText());
+            } else if (child instanceof Element) {
+                Element childEl = (Element) child;
+                if ("br".equalsIgnoreCase(childEl.tagName())) {
+                    String line = normalizeWhitespaceTrim(current.toString());
+                    if (!line.isEmpty()) {
+                        lines.add(line);
+                    }
+                    current.setLength(0);
+                } else {
+                    collectBrLines(childEl, current, lines);
+                }
+            }
+        }
+    }
+
+    private static String normalizeWhitespaceTrim(String raw) {
+        if (raw == null || raw.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder(raw.length());
+        boolean lastWasSpace = true;
+        for (int i = 0; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            if (c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f') {
+                if (!lastWasSpace) {
+                    sb.append(' ');
+                    lastWasSpace = true;
+                }
+            } else {
+                sb.append(c);
+                lastWasSpace = false;
+            }
+        }
+        int len = sb.length();
+        if (len > 0 && sb.charAt(len - 1) == ' ') {
+            sb.setLength(len - 1);
+        }
+        return sb.toString();
     }
 
     private static void resolveCoverImage(
@@ -780,6 +968,9 @@ public class EpubContentParser {
                 String firstPath = spineArchivePaths.get(0);
                 String html = archive.readEntryText(firstPath);
                 if (html != null) {
+                    if (html.length() > FRONT_MATTER_MAX_CHARS) {
+                        html = html.substring(0, FRONT_MATTER_MAX_CHARS);
+                    }
                     Document doc = Jsoup.parse(html);
                     String firstDir = EpubArchiveReader.getParentDirectory(firstPath);
                     Element img = doc.selectFirst("img[src], image[xlink\\:href], image[href]");
@@ -812,12 +1003,11 @@ public class EpubContentParser {
 
     // === Chapter Title & Paragraph Extraction (with Inline Rich-Text Spans) ===
 
-    private static String extractChapterTitle(
+    private static String extractExplicitChapterTitle(
             Document doc,
             EpubNavigation navigation,
             String archivePath,
-            EpubSectionClassifier.SectionType sectionType,
-            int chapterOrdinal
+            EpubSectionClassifier.SectionType sectionType
     ) {
         if (navigation != null) {
             EpubNavigation.NavPoint np = navigation.findByHref(archivePath);
@@ -847,7 +1037,7 @@ public class EpubContentParser {
             return "Sau lời bạt";
         }
 
-        return "Chương " + chapterOrdinal;
+        return null;
     }
 
     private static List<Paragraph> parseParagraphs(

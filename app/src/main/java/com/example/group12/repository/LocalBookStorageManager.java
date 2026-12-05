@@ -11,8 +11,9 @@ import com.example.group12.R;
 import com.example.group12.db.AppDatabase;
 import com.example.group12.db.dao.BookDao;
 import com.example.group12.db.entity.BookEntity;
-import com.example.group12.model.BookContent;
+import com.example.group12.parser.EpubArchiveReader;
 import com.example.group12.parser.EpubContentParser;
+import com.example.group12.parser.EpubMetadata;
 import com.example.group12.util.LanguageManager;
 
 import java.io.File;
@@ -21,9 +22,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
-import java.util.Enumeration;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipFile;
 
 /**
  * Manages app-private storage and validation for locally imported EPUB files.
@@ -33,6 +31,7 @@ import java.util.zip.ZipFile;
 public class LocalBookStorageManager {
 
     private static final String TAG = "LocalBookStorageManager";
+    private static final int IO_BUFFER_SIZE = 65536;
     private final Context context;
     private final BookDao bookDao;
 
@@ -46,12 +45,19 @@ public class LocalBookStorageManager {
         public boolean isDuplicate;
         public String errorMessage;
         public BookEntity bookEntity;
+        public EpubMetadata extractedMetadata;
 
         public ImportResult(boolean success, boolean isDuplicate, String errorMessage, BookEntity bookEntity) {
+            this(success, isDuplicate, errorMessage, bookEntity, null);
+        }
+
+        public ImportResult(boolean success, boolean isDuplicate, String errorMessage,
+                            BookEntity bookEntity, EpubMetadata extractedMetadata) {
             this.success = success;
             this.isDuplicate = isDuplicate;
             this.errorMessage = errorMessage;
             this.bookEntity = bookEntity;
+            this.extractedMetadata = extractedMetadata;
         }
     }
 
@@ -89,15 +95,21 @@ public class LocalBookStorageManager {
     private ImportResult importEpubFromInputStream(InputStream inputStream, String originalFilename) {
         Context loc = LanguageManager.getLocalizedContext(this.context);
         File tempFile = null;
+        File bookDir = null;
         try {
-            // 1. Stream copy into temporary file & compute SHA-256 hash
-            tempFile = File.createTempFile("import_", ".epub", context.getCacheDir());
+            File booksRootDir = new File(context.getFilesDir(), "books");
+            if (!booksRootDir.exists() && !booksRootDir.mkdirs()) {
+                throw new IOException(loc.getString(R.string.local_epub_mkdir_err));
+            }
+
+            // 1. Stream copy directly into target filesystem staging file & compute SHA-256 hash
+            tempFile = File.createTempFile(".tmp_import_", ".epub", booksRootDir);
             MessageDigest md = MessageDigest.getInstance("SHA-256");
 
             try (DigestInputStream dis = new DigestInputStream(inputStream, md);
                  FileOutputStream fos = new FileOutputStream(tempFile)) {
 
-                byte[] buffer = new byte[8192];
+                byte[] buffer = new byte[IO_BUFFER_SIZE];
                 int read;
                 while ((read = dis.read(buffer)) != -1) {
                     fos.write(buffer, 0, read);
@@ -118,33 +130,44 @@ public class LocalBookStorageManager {
                 return new ImportResult(true, true, loc.getString(R.string.local_epub_duplicate), existingBook);
             }
 
-            // 3. Validate EPUB Archive (ZIP integrity & Zip Slip security)
-            validateEpubArchive(tempFile, loc);
-
-            // 4. Generate internal unique Local Book ID (negative integer range)
+            // 3. Generate internal unique Local Book ID (negative integer range)
             int localBookId = (int) -(System.currentTimeMillis() % 100000000L);
-
-            // 5. Move temp file to permanent private storage: filesDir/books/<bookId>/source.epub
-            File bookDir = new File(context.getFilesDir(), "books/" + localBookId);
-            if (!bookDir.exists() && !bookDir.mkdirs()) {
+            if (localBookId >= 0) {
+                localBookId = -1;
+            }
+            bookDir = new File(booksRootDir, String.valueOf(localBookId));
+            while (bookDir.exists()) {
+                localBookId--;
+                bookDir = new File(booksRootDir, String.valueOf(localBookId));
+            }
+            if (!bookDir.mkdirs()) {
                 throw new IOException(loc.getString(R.string.local_epub_mkdir_err));
             }
 
+            // 4. Single-pass Zip-Slip / container validation + lightweight metadata & cover extraction
+            File assetsDir = new File(bookDir, "assets");
+            EpubMetadata metadata;
+            try (EpubArchiveReader archive = new EpubArchiveReader(tempFile)) {
+                if (archive.hasUnsafeEntry()) {
+                    throw new IOException(loc.getString(R.string.local_epub_zip_slip));
+                }
+                if (!archive.hasContainerXml()) {
+                    throw new IOException(loc.getString(R.string.local_epub_no_container));
+                }
+                metadata = EpubContentParser.extractMetadataOnly(archive, assetsDir);
+            }
+
+            // 5. Atomic rename inside filesDir/books/<bookId>/source.epub (same FS)
             File targetFile = new File(bookDir, "source.epub");
             if (!tempFile.renameTo(targetFile)) {
-                // Fallback copy if rename across filesystems fails
                 copyFile(tempFile, targetFile);
                 tempFile.delete();
             }
 
-            // 6. Parse EPUB metadata, cover & content (extracting assets to private book directory)
-            File assetsDir = new File(bookDir, "assets");
-            BookContent parsedContent = EpubContentParser.parse(targetFile, localBookId, assetsDir);
-
-            // 7. Create & Persist Local BookEntity
+            // 6. Create & Persist Local BookEntity
             BookEntity bookEntity = new BookEntity();
             bookEntity.setBookId(localBookId);
-            String parsedTitle = parsedContent != null ? parsedContent.getTitle() : null;
+            String parsedTitle = metadata != null ? metadata.getTitle() : null;
             String fallbackName = originalFilename != null
                     ? originalFilename.replaceFirst("(?i)\\.epub$", "").trim()
                     : loc.getString(R.string.local_epub_default_title);
@@ -152,11 +175,11 @@ public class LocalBookStorageManager {
                 parsedTitle = fallbackName;
             }
             bookEntity.setTitle(parsedTitle);
-            String parsedAuthor = parsedContent != null ? parsedContent.getAuthor() : null;
+            String parsedAuthor = metadata != null ? metadata.getAuthor() : null;
             bookEntity.setAuthor(EpubContentParser.isUsableAuthor(parsedAuthor)
                     ? parsedAuthor.trim()
                     : loc.getString(R.string.local_epub_unknown_author));
-            String joinedGenres = parsedContent != null ? parsedContent.getJoinedGenres() : "";
+            String joinedGenres = metadata != null ? metadata.getJoinedSubjects() : "";
             if (!joinedGenres.isEmpty()) {
                 bookEntity.setCategoryName(joinedGenres);
             }
@@ -166,8 +189,8 @@ public class LocalBookStorageManager {
             bookEntity.setEpubOriginalName(originalFilename);
             bookEntity.setEpubStoragePath(targetFile.getAbsolutePath());
             bookEntity.setEpubSizeBytes(targetFile.length());
-            if (parsedContent != null && parsedContent.getCoverImagePath() != null && !parsedContent.getCoverImagePath().isEmpty()) {
-                bookEntity.setCoverImagePath(parsedContent.getCoverImagePath());
+            if (metadata != null && metadata.getCoverPath() != null && !metadata.getCoverPath().isEmpty()) {
+                bookEntity.setCoverImagePath(metadata.getCoverPath());
             }
             bookEntity.setParsedStatus("PARSED");
             bookEntity.setLastUpdated(System.currentTimeMillis());
@@ -175,12 +198,15 @@ public class LocalBookStorageManager {
             bookDao.insertBook(bookEntity);
 
             Log.i(TAG, "Successfully imported local EPUB: " + bookEntity.getTitle() + " (ID: " + localBookId + ")");
-            return new ImportResult(true, false, null, bookEntity);
+            return new ImportResult(true, false, null, bookEntity, metadata);
 
         } catch (Exception e) {
             Log.e(TAG, "Local EPUB import failed: " + e.getMessage(), e);
             if (tempFile != null && tempFile.exists()) {
                 tempFile.delete();
+            }
+            if (bookDir != null && bookDir.exists()) {
+                deleteRecursively(bookDir);
             }
             return new ImportResult(false, false, loc.getString(R.string.local_epub_read_err, e.getMessage()), null);
         }
@@ -195,6 +221,7 @@ public class LocalBookStorageManager {
                 if (bookDir.exists()) {
                     deleteRecursively(bookDir);
                 }
+                com.example.group12.ui.reader.ReaderContentCache.getInstance(context).invalidate(bookId);
                 bookDao.deleteBook(bookId);
                 return true;
             }
@@ -202,29 +229,6 @@ public class LocalBookStorageManager {
             Log.e(TAG, "Error deleting local book " + bookId + ": " + e.getMessage());
         }
         return false;
-    }
-
-    private void validateEpubArchive(File file, Context loc) throws IOException {
-        try (ZipFile zip = new ZipFile(file)) {
-            boolean hasContainer = false;
-            Enumeration<? extends ZipEntry> entries = zip.entries();
-            while (entries.hasMoreElements()) {
-                ZipEntry entry = entries.nextElement();
-                String name = entry.getName();
-
-                // Security check against Zip Slip path traversal
-                if (name.contains("..")) {
-                    throw new IOException(loc.getString(R.string.local_epub_zip_slip));
-                }
-                if ("META-INF/container.xml".equalsIgnoreCase(name)) {
-                    hasContainer = true;
-                }
-            }
-
-            if (!hasContainer) {
-                throw new IOException(loc.getString(R.string.local_epub_no_container));
-            }
-        }
     }
 
     private String getFileNameFromUri(Uri uri) {
@@ -252,7 +256,7 @@ public class LocalBookStorageManager {
     private void copyFile(File src, File dst) throws IOException {
         try (InputStream in = new java.io.FileInputStream(src);
              FileOutputStream out = new FileOutputStream(dst)) {
-            byte[] buf = new byte[8192];
+            byte[] buf = new byte[IO_BUFFER_SIZE];
             int len;
             while ((len = in.read(buf)) > 0) {
                 out.write(buf, 0, len);

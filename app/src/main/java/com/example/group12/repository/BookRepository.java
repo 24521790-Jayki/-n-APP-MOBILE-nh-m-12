@@ -22,6 +22,7 @@ import com.example.group12.db.entity.ReadingSession;
 import com.example.group12.model.BookContent;
 import com.example.group12.parser.EpubContentParser;
 import com.example.group12.parser.EpubMetadata;
+import com.example.group12.ui.reader.ReaderContentCache;
 import com.example.group12.util.BookCoverHelper;
 import com.example.group12.util.LanguageManager;
 
@@ -36,7 +37,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import okhttp3.ResponseBody;
 import retrofit2.Call;
@@ -54,9 +57,16 @@ public class BookRepository {
     private final BookDao bookDao;
     private final Context context;
     private final ExecutorService executor;
+    private final ExecutorService prewarmExecutor = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "epub-prewarm");
+        t.setPriority(Thread.NORM_PRIORITY - 1);
+        t.setDaemon(true);
+        return t;
+    });
     private final BooksApi booksApi;
     private final LocalBookStorageManager localBookStorageManager;
     private final Map<Integer, List<DownloadCallback>> inFlightDownloads = new HashMap<>();
+    private final ConcurrentHashMap<Integer, Object> bookParseLocks = new ConcurrentHashMap<>();
 
     public interface DownloadCallback {
         void onSuccess(File file);
@@ -167,6 +177,7 @@ public class BookRepository {
     public void importLocalEpub(Uri uri, ImportCallback callback) {
         executor.execute(() -> {
             LocalBookStorageManager.ImportResult result = localBookStorageManager.importEpubFromUri(uri);
+            onLocalBookImported(result);
             if (callback != null) {
                 callback.onResult(result);
             }
@@ -177,10 +188,32 @@ public class BookRepository {
         executor.execute(() -> {
             LocalBookStorageManager.ImportResult result =
                     localBookStorageManager.importEpubFromFile(sourceFile, originalFilename);
+            onLocalBookImported(result);
             if (callback != null) {
                 callback.onResult(result);
             }
         });
+    }
+
+    private void onLocalBookImported(LocalBookStorageManager.ImportResult result) {
+        if (result == null || !result.success || result.bookEntity == null) {
+            return;
+        }
+        int bookId = result.bookEntity.getBookId();
+        if (!result.isDuplicate || getCachedMetadata(bookId) == null) {
+            if (result.extractedMetadata != null) {
+                cacheMetadata(bookId, result.extractedMetadata);
+            } else {
+                persistMetadata(
+                        bookId,
+                        result.bookEntity.getTitle() != null ? result.bookEntity.getTitle() : "",
+                        result.bookEntity.getAuthor() != null ? result.bookEntity.getAuthor() : "",
+                        result.bookEntity.getCategoryName() != null ? result.bookEntity.getCategoryName() : "",
+                        result.bookEntity.getCoverImagePath() != null ? result.bookEntity.getCoverImagePath() : ""
+                );
+            }
+        }
+        prewarmBookContentAsync(bookId);
     }
 
     public void saveBookMetadata(BookEntity book) {
@@ -378,7 +411,7 @@ public class BookRepository {
         File tempFile = File.createTempFile("epub_" + bookId + "_", ".tmp", parentDir);
 
         try (FileOutputStream fos = new FileOutputStream(tempFile)) {
-            byte[] buffer = new byte[8192];
+            byte[] buffer = new byte[65536];
             int bytesRead;
             while ((bytesRead = inputStream.read(buffer)) != -1) {
                 fos.write(buffer, 0, bytesRead);
@@ -746,7 +779,62 @@ public class BookRepository {
         return sorted;
     }
 
+    private Object getBookParseLock(int bookId) {
+        return bookParseLocks.computeIfAbsent(bookId, id -> new Object());
+    }
+
+    public void prewarmBookContentAsync(int bookId) {
+        if (bookId == 0) return;
+        prewarmExecutor.execute(() -> {
+            try {
+                ReaderContentCache cache = ReaderContentCache.getInstance(context);
+                if (cache.getFromMemory(bookId) != null || cache.hasDiskCache(bookId)) {
+                    return;
+                }
+                BookContent parsedForDisk = null;
+                synchronized (getBookParseLock(bookId)) {
+                    if (cache.getFromMemory(bookId) != null || cache.hasDiskCache(bookId)) {
+                        return;
+                    }
+                    BookContent content = parseEpubInternal(bookId);
+                    if (content != null && !ReaderContentCache.hasEmptyApiStubChapters(content)) {
+                        cache.putInMemory(bookId, content);
+                        parsedForDisk = content;
+                    }
+                }
+                if (parsedForDisk != null) {
+                    cache.saveToDiskSync(bookId, parsedForDisk);
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "Background prewarm failed for book " + bookId + ": " + e.getMessage());
+            }
+        });
+    }
+
     public BookContent parseEpub(int bookId) {
+        ReaderContentCache cache = ReaderContentCache.getInstance(context);
+        BookContent memCached = cache.getFromMemory(bookId);
+        if (memCached != null && !ReaderContentCache.hasEmptyApiStubChapters(memCached)) {
+            return memCached;
+        }
+        synchronized (getBookParseLock(bookId)) {
+            memCached = cache.getFromMemory(bookId);
+            if (memCached != null && !ReaderContentCache.hasEmptyApiStubChapters(memCached)) {
+                return memCached;
+            }
+            BookContent diskCached = cache.getFromDisk(bookId);
+            if (diskCached != null) {
+                return diskCached;
+            }
+            BookContent content = parseEpubInternal(bookId);
+            if (content != null && !ReaderContentCache.hasEmptyApiStubChapters(content)) {
+                cache.putInMemory(bookId, content);
+            }
+            return content;
+        }
+    }
+
+    private BookContent parseEpubInternal(int bookId) {
         File epubFile = getEpubFile(bookId);
         if (!epubFile.exists()) {
             return null;
@@ -764,5 +852,6 @@ public class BookRepository {
         if (file.exists()) {
             file.delete();
         }
+        ReaderContentCache.getInstance(context).invalidate(bookId);
     }
 }

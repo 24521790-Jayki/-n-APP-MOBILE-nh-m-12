@@ -10,8 +10,10 @@ import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -35,6 +37,7 @@ import com.example.group12.databinding.BottomSheetBookOptionsBinding;
 import com.example.group12.db.AppDatabase;
 import com.example.group12.db.entity.BookEntity;
 import com.example.group12.repository.BookRepository;
+import com.example.group12.ui.reader.ReaderContentCache;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
@@ -58,6 +61,8 @@ public class LibraryActivity extends BaseActivity {
     private ActivityLibraryBinding binding;
     private BookAdapter bookAdapter;
     private SharedPreferences libraryPrefs;
+    private AlertDialog importProgressDialog;
+    private final List<Book> lastServerBooks = new ArrayList<>();
 
     private final ActivityResultLauncher<Intent> settingsLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
@@ -228,21 +233,70 @@ public class LibraryActivity extends BaseActivity {
     }
 
     private void importLocalEpub(Uri uri) {
-        Toast.makeText(this, getString(R.string.library_importing_book), Toast.LENGTH_SHORT).show();
+        showImportProgressDialog();
         BookRepository.getInstance(this).importLocalEpub(uri, result -> {
             runOnUiThread(() -> {
+                dismissImportProgressDialog();
+                if (isFinishing() || isDestroyed()) return;
                 if (result.success) {
                     if (result.isDuplicate) {
                         Toast.makeText(LibraryActivity.this, getString(R.string.library_import_duplicate), Toast.LENGTH_LONG).show();
                     } else {
                         Toast.makeText(LibraryActivity.this, getString(R.string.library_import_success, result.bookEntity.getTitle()), Toast.LENGTH_LONG).show();
                     }
-                    fetchBooks();
+                    synchronized (lastServerBooks) {
+                        loadLocalBooksAndRender(new ArrayList<>(lastServerBooks));
+                    }
                 } else {
                     Toast.makeText(LibraryActivity.this, getString(R.string.library_import_error, result.errorMessage), Toast.LENGTH_LONG).show();
                 }
             });
         });
+    }
+
+    private void showImportProgressDialog() {
+        dismissImportProgressDialog();
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        int pad = dp(20);
+        row.setPadding(pad, pad, pad, pad);
+
+        ProgressBar pb = new ProgressBar(this);
+        row.addView(pb);
+
+        TextView msg = new TextView(this);
+        msg.setText(getString(R.string.library_importing_book));
+        msg.setTextSize(15);
+        msg.setTextColor(Color.parseColor("#111827"));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        lp.setMarginStart(dp(16));
+        row.addView(msg, lp);
+
+        importProgressDialog = new AlertDialog.Builder(this)
+                .setView(row)
+                .setCancelable(false)
+                .create();
+        importProgressDialog.show();
+    }
+
+    private void dismissImportProgressDialog() {
+        if (importProgressDialog != null && importProgressDialog.isShowing()) {
+            try {
+                importProgressDialog.dismiss();
+            } catch (Exception ignored) {
+            }
+        }
+        importProgressDialog = null;
+    }
+
+    @Override
+    protected void onDestroy() {
+        dismissImportProgressDialog();
+        super.onDestroy();
     }
 
     private void applyLibraryPreferences() {
@@ -538,13 +592,16 @@ public class LibraryActivity extends BaseActivity {
             db.readingProgressDao().delete(bookId);
             File bookDir = new File(getFilesDir(), "books/" + bookId);
             deleteRecursive(bookDir);
+            ReaderContentCache.getInstance(getApplicationContext()).invalidate(bookId);
             getSharedPreferences("epub_prefs", Context.MODE_PRIVATE)
                     .edit().remove("epub_downloaded_" + bookId).apply();
             getSharedPreferences("favorite_books_prefs", Context.MODE_PRIVATE)
                     .edit().remove("fav_" + bookId).apply();
             runOnUiThread(() -> {
                 Toast.makeText(LibraryActivity.this, getString(R.string.library_local_deleted), Toast.LENGTH_SHORT).show();
-                fetchBooks();
+                synchronized (lastServerBooks) {
+                    loadLocalBooksAndRender(new ArrayList<>(lastServerBooks));
+                }
             });
         });
     }
@@ -691,12 +748,18 @@ public class LibraryActivity extends BaseActivity {
                     if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
                         combinedBooks.addAll(response.body().getData());
                     }
+                    synchronized (lastServerBooks) {
+                        lastServerBooks.clear();
+                        lastServerBooks.addAll(combinedBooks);
+                    }
                     loadLocalBooksAndRender(combinedBooks);
                 }
 
                 @Override
                 public void onFailure(Call<BooksResponse> call, Throwable t) {
-                    loadLocalBooksAndRender(new ArrayList<>());
+                    synchronized (lastServerBooks) {
+                        loadLocalBooksAndRender(new ArrayList<>(lastServerBooks));
+                    }
                 }
             });
         } else {

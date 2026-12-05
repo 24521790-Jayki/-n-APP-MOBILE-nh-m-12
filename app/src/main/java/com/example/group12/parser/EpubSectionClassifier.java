@@ -2,6 +2,8 @@ package com.example.group12.parser;
 
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
+import org.jsoup.nodes.Node;
+import org.jsoup.nodes.TextNode;
 import org.jsoup.select.Elements;
 
 import java.util.Locale;
@@ -37,8 +39,10 @@ public class EpubSectionClassifier {
         if (doc == null) return SectionType.UNKNOWN;
 
         String lowerHref = href != null ? href.toLowerCase(Locale.ROOT) : "";
-        String bodyText = doc.body() != null ? doc.body().text().trim() : "";
-        String titleText = doc.selectFirst("title") != null ? doc.selectFirst("title").text().trim() : "";
+        boolean isPotentialTitlePage = lowerHref.contains("intro")
+                || lowerHref.contains("title")
+                || lowerHref.contains("split_000");
+        String bodyPreview = extractTextPreview(doc.body(), isPotentialTitlePage ? 2048 : 350);
 
         // 1. Cover page check (match cover token on filename boundary, never inside words like "discover")
         int lastSlash = lowerHref.lastIndexOf('/');
@@ -47,23 +51,30 @@ public class EpubSectionClassifier {
         String fileName = dotIdx > 0 ? baseName.substring(0, dotIdx) : baseName;
         boolean isCoverFileName = fileName.equals("cover")
                 || fileName.matches("^(?:cover[-_]?page|page[-_]?cover|book[-_]?cover|front[-_]?cover|cover[-_]?\\d+|title[-_]?cover)$");
-        boolean hasExplicitCoverImg = doc.selectFirst("img[src~=(?i)(?:^|/)cover[^/]*\\.]") != null;
-        boolean hasChapterHeading = false;
-        for (Element h : doc.select("h1, h2, h3")) {
-            String ht = h.text().trim().toLowerCase(Locale.ROOT);
-            if (ht.contains("chương") || ht.contains("chapter")
-                    || ht.contains("prologue") || ht.contains("epilogue")) {
-                hasChapterHeading = true;
-                break;
+
+        Elements headings = doc.select("h1, h2, h3, p.heading, p.title");
+        if ((isCoverFileName || (bodyPreview.length() < 100
+                && doc.selectFirst("img[src~=(?i)(?:^|/)cover[^/]*\\.]") != null))
+                && bodyPreview.length() < 100) {
+            boolean hasChapterHeading = false;
+            for (Element h : headings) {
+                String tag = h.normalName();
+                if (!("h1".equals(tag) || "h2".equals(tag) || "h3".equals(tag))) continue;
+                String ht = h.text().trim().toLowerCase(Locale.ROOT);
+                if (ht.contains("chương") || ht.contains("chapter")
+                        || ht.contains("prologue") || ht.contains("epilogue")) {
+                    hasChapterHeading = true;
+                    break;
+                }
             }
-        }
-        if ((isCoverFileName || hasExplicitCoverImg) && !hasChapterHeading && bodyText.length() < 100) {
-            return SectionType.COVER;
+            if (!hasChapterHeading) {
+                return SectionType.COVER;
+            }
         }
 
         // 2. Navigation / TOC check
         if (lowerHref.contains("nav") || lowerHref.contains("toc")) {
-            if (isTocDocument(doc)) {
+            if (isTocDocument(doc, headings, bodyPreview)) {
                 return SectionType.TABLE_OF_CONTENTS;
             }
         }
@@ -86,20 +97,18 @@ public class EpubSectionClassifier {
         }
 
         // 3. Title page / Front matter check
-        if (lowerHref.contains("intro") || lowerHref.contains("title") || lowerHref.contains("split_000")) {
-            if (bodyText.contains("Tác giả") || bodyText.contains("Bản dịch")
-                    || bodyText.contains("Chuyển sang Epub") || bodyText.contains("Epub bởi")
-                    || bodyText.contains("Người dịch") || bodyText.contains("Thể loại")) {
-                // If it contains intro/preface content
-                if (bodyText.contains("Thư gửi từ") || bodyText.contains("Lời nói đầu") || bodyText.contains("Giới thiệu")) {
+        if (isPotentialTitlePage) {
+            if (bodyPreview.contains("Tác giả") || bodyPreview.contains("Bản dịch")
+                    || bodyPreview.contains("Chuyển sang Epub") || bodyPreview.contains("Epub bởi")
+                    || bodyPreview.contains("Người dịch") || bodyPreview.contains("Thể loại")) {
+                if (bodyPreview.contains("Thư gửi từ") || bodyPreview.contains("Lời nói đầu") || bodyPreview.contains("Giới thiệu")) {
                     return SectionType.INTRODUCTION;
                 }
                 return SectionType.TITLE_PAGE;
             }
         }
 
-        // 4. Inspect Heading elements (h1, h2, h3, or first p)
-        Elements headings = doc.select("h1, h2, h3, p.heading, p.title");
+        // 4. Inspect Heading elements (h1, h2, h3, or p.heading / p.title)
         for (Element h : headings) {
             String hText = h.text().trim().toLowerCase(Locale.ROOT);
             if (hText.contains("sau lời bạt") || hText.contains("lời bạt") || hText.contains("epilogue") || hText.contains("afterword")) {
@@ -118,20 +127,48 @@ public class EpubSectionClassifier {
 
         // 5. Unlisted spine content check
         if (inSpine && !inNavToc) {
-            if (bodyText.length() > 200) {
+            if (bodyPreview.length() > 200) {
                 return SectionType.UNLISTED_SPINE_CONTENT;
             }
         }
 
         // Default: If it has substantial narrative text, classify as CHAPTER
-        if (bodyText.length() > 300) {
+        if (bodyPreview.length() > 300) {
             return SectionType.CHAPTER;
         }
 
         return SectionType.UNKNOWN;
     }
 
-    private static boolean isTocDocument(Document doc) {
+    private static String extractTextPreview(Element root, int maxChars) {
+        if (root == null || maxChars <= 0) return "";
+        StringBuilder sb = new StringBuilder(Math.min(maxChars, 256));
+        collectTextPreview(root, sb, maxChars);
+        return sb.toString().trim();
+    }
+
+    private static void collectTextPreview(Node node, StringBuilder sb, int maxChars) {
+        if (sb.length() >= maxChars) return;
+        for (Node child : node.childNodes()) {
+            if (child instanceof TextNode) {
+                String t = ((TextNode) child).getWholeText().trim();
+                if (!t.isEmpty()) {
+                    if (sb.length() > 0) sb.append(' ');
+                    int remaining = maxChars - sb.length();
+                    if (t.length() >= remaining) {
+                        sb.append(t, 0, remaining);
+                        return;
+                    }
+                    sb.append(t);
+                }
+            } else if (child instanceof Element) {
+                collectTextPreview(child, sb, maxChars);
+                if (sb.length() >= maxChars) return;
+            }
+        }
+    }
+
+    private static boolean isTocDocument(Document doc, Elements headings, String bodyPreview) {
         if (doc == null || doc.body() == null) return false;
 
         // 1. Explicit HTML5 nav TOC tag
@@ -140,18 +177,19 @@ public class EpubSectionClassifier {
         }
 
         // 2. Check headings for TOC keyword
-        Elements headings = doc.select("h1, h2, h3, p.title, p.heading");
-        for (Element h : headings) {
-            String ht = h.text().toLowerCase(Locale.ROOT).trim();
-            if (ht.contains("mục lục") || ht.contains("table of contents") || ht.equals("contents") || ht.equals("toc")) {
-                return true;
+        if (headings != null) {
+            for (Element h : headings) {
+                String ht = h.text().toLowerCase(Locale.ROOT).trim();
+                if (ht.contains("mục lục") || ht.contains("table of contents") || ht.equals("contents") || ht.equals("toc")) {
+                    return true;
+                }
             }
         }
 
         // 3. Only classify as TOC if links dominate the page and page contains "mục lục" / "contents"
         Elements links = doc.select("a[href]");
         Elements ps = doc.select("p");
-        String text = doc.body().text().toLowerCase(Locale.ROOT);
+        String text = bodyPreview != null ? bodyPreview.toLowerCase(Locale.ROOT) : "";
         if (links.size() >= 10 && ps.size() > 0 && links.size() >= ps.size() * 2) {
             if (text.contains("mục lục") || text.contains("contents") || text.contains("chương")) {
                 return true;

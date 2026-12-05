@@ -11,10 +11,13 @@ import java.io.InputStream;
 import java.net.URLDecoder;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.Enumeration;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
@@ -31,9 +34,13 @@ public class EpubArchiveReader implements Closeable {
     private static final Pattern HTML_CHARSET_PATTERN =
             Pattern.compile("charset\\s*=\\s*[\"']?([A-Za-z0-9._-]+)", Pattern.CASE_INSENSITIVE);
 
+    private static final int IO_BUFFER_SIZE = 65536;
+
     private final ZipFile zipFile;
     private final Map<String, ZipEntry> exactEntryMap = new HashMap<>();
     private final Map<String, ZipEntry> lowerEntryMap = new HashMap<>();
+    private boolean unsafeEntryDetected = false;
+    private boolean hasContainerXml = false;
 
     public EpubArchiveReader(File epubFile) throws IOException {
         this.zipFile = new ZipFile(epubFile);
@@ -44,14 +51,28 @@ public class EpubArchiveReader implements Closeable {
         Enumeration<? extends ZipEntry> entries = zipFile.entries();
         while (entries.hasMoreElements()) {
             ZipEntry entry = entries.nextElement();
-            if (entry.isDirectory()) continue;
             String rawName = entry.getName();
-            if (isUnsafePath(rawName)) continue;
+            if (isUnsafePath(rawName)) {
+                unsafeEntryDetected = true;
+                continue;
+            }
+            if (entry.isDirectory()) continue;
             String normalized = normalizeArchivePath(rawName);
+            if ("META-INF/container.xml".equalsIgnoreCase(normalized)) {
+                hasContainerXml = true;
+            }
             exactEntryMap.put(rawName, entry);
             exactEntryMap.put(normalized, entry);
             lowerEntryMap.put(normalized.toLowerCase(Locale.ROOT), entry);
         }
+    }
+
+    public boolean hasUnsafeEntry() {
+        return unsafeEntryDetected;
+    }
+
+    public boolean hasContainerXml() {
+        return hasContainerXml;
     }
 
     public static boolean isUnsafePath(String path) {
@@ -153,9 +174,13 @@ public class EpubArchiveReader implements Closeable {
 
     public byte[] readEntryBytes(ZipEntry entry) throws IOException {
         if (entry == null) return null;
-        try (InputStream is = zipFile.getInputStream(entry);
+        InputStream stream;
+        synchronized (zipFile) {
+            stream = zipFile.getInputStream(entry);
+        }
+        try (InputStream is = stream;
              ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-            byte[] buffer = new byte[8192];
+            byte[] buffer = new byte[IO_BUFFER_SIZE];
             int read;
             while ((read = is.read(buffer)) != -1) {
                 baos.write(buffer, 0, read);
@@ -206,7 +231,12 @@ public class EpubArchiveReader implements Closeable {
             return declared;
         }
 
-        // 3. Statistical detection via juniversalchardet
+        // 3. Fast UTF-8 validity check before invoking UniversalDetector
+        if (isValidUtf8(bytes)) {
+            return StandardCharsets.UTF_8;
+        }
+
+        // 4. Statistical detection via juniversalchardet for legacy encodings
         try {
             UniversalDetector detector = new UniversalDetector(null);
             detector.handleData(bytes, 0, Math.min(bytes.length, 65536));
@@ -220,6 +250,42 @@ public class EpubArchiveReader implements Closeable {
         }
 
         return StandardCharsets.UTF_8;
+    }
+
+    private static boolean isValidUtf8(byte[] bytes) {
+        int i = 0;
+        int len = bytes.length;
+        while (i < len) {
+            int b0 = bytes[i] & 0xFF;
+            if (b0 <= 0x7F) {
+                i++;
+            } else if ((b0 & 0xE0) == 0xC0) {
+                if (i + 1 >= len) return false;
+                int b1 = bytes[i + 1] & 0xFF;
+                if ((b1 & 0xC0) != 0x80 || b0 < 0xC2) return false;
+                i += 2;
+            } else if ((b0 & 0xF0) == 0xE0) {
+                if (i + 2 >= len) return false;
+                int b1 = bytes[i + 1] & 0xFF;
+                int b2 = bytes[i + 2] & 0xFF;
+                if ((b1 & 0xC0) != 0x80 || (b2 & 0xC0) != 0x80) return false;
+                if (b0 == 0xE0 && b1 < 0xA0) return false;
+                if (b0 == 0xED && b1 >= 0xA0) return false;
+                i += 3;
+            } else if ((b0 & 0xF8) == 0xF0) {
+                if (i + 3 >= len) return false;
+                int b1 = bytes[i + 1] & 0xFF;
+                int b2 = bytes[i + 2] & 0xFF;
+                int b3 = bytes[i + 3] & 0xFF;
+                if ((b1 & 0xC0) != 0x80 || (b2 & 0xC0) != 0x80 || (b3 & 0xC0) != 0x80) return false;
+                if (b0 == 0xF0 && b1 < 0x90) return false;
+                if (b0 > 0xF4 || (b0 == 0xF4 && b1 > 0x8F)) return false;
+                i += 4;
+            } else {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static Charset extractDeclaredCharset(String header) {
@@ -252,12 +318,9 @@ public class EpubArchiveReader implements Closeable {
             targetDir.mkdirs();
         }
 
-        String canonicalTargetDir;
-        try {
-            canonicalTargetDir = targetDir.getCanonicalPath();
-        } catch (IOException e) {
-            return imageMap;
-        }
+        Path targetRootPath = targetDir.toPath().toAbsolutePath().normalize();
+        Set<File> createdDirs = new HashSet<>();
+        byte[] buf = new byte[IO_BUFFER_SIZE];
 
         Enumeration<? extends ZipEntry> entries = zipFile.entries();
         while (entries.hasMoreElements()) {
@@ -270,14 +333,14 @@ public class EpubArchiveReader implements Closeable {
             if (!isImageFile(lower)) continue;
 
             String normalized = normalizeArchivePath(rawName);
-            File outFile = new File(targetDir, normalized);
+            Path outPath = targetRootPath.resolve(normalized).normalize();
+            if (!outPath.startsWith(targetRootPath)) {
+                continue; // Zip-Slip defense
+            }
+            File outFile = outPath.toFile();
             try {
-                String canonicalOut = outFile.getCanonicalPath();
-                if (!canonicalOut.startsWith(canonicalTargetDir + File.separator)) {
-                    continue; // Zip-Slip defense
-                }
                 File parent = outFile.getParentFile();
-                if (parent != null && !parent.exists()) {
+                if (parent != null && createdDirs.add(parent) && !parent.exists()) {
                     parent.mkdirs();
                 }
 
@@ -285,7 +348,6 @@ public class EpubArchiveReader implements Closeable {
                 if (!outFile.exists() || (expectedSize >= 0 && outFile.length() != expectedSize)) {
                     try (InputStream is = zipFile.getInputStream(entry);
                          FileOutputStream fos = new FileOutputStream(outFile)) {
-                        byte[] buf = new byte[8192];
                         int len;
                         while ((len = is.read(buf)) != -1) {
                             fos.write(buf, 0, len);
@@ -324,7 +386,7 @@ public class EpubArchiveReader implements Closeable {
             }
             try (InputStream is = zipFile.getInputStream(entry);
                  FileOutputStream fos = new FileOutputStream(destFile)) {
-                byte[] buf = new byte[8192];
+                byte[] buf = new byte[IO_BUFFER_SIZE];
                 int len;
                 while ((len = is.read(buf)) != -1) {
                     fos.write(buf, 0, len);

@@ -95,24 +95,52 @@ final class HtmlParagraphNormalizer {
     static List<Sentence> splitSentences(String text) {
         List<Sentence> sentences = new ArrayList<>();
         if (text == null || text.isEmpty()) return sentences;
-        Matcher matcher = SENTENCE_PATTERN.matcher(text);
+        int len = text.length();
         int sentIdx = 0;
+        int i = 0;
 
-        while (matcher.find()) {
-            String raw = matcher.group();
-            String sentText = raw.trim();
-            if (sentText.isEmpty()) continue;
-
-            int leadingTrim = 0;
-            while (leadingTrim < raw.length() && Character.isWhitespace(raw.charAt(leadingTrim))) {
-                leadingTrim++;
+        while (i < len) {
+            while (i < len && isSentenceDelimiterOrNewline(text.charAt(i))) {
+                i++;
             }
-            int start = matcher.start() + leadingTrim;
-            int end = start + sentText.length();
+            if (i >= len) break;
 
-            sentences.add(new Sentence(sentIdx++, sentText, start, end));
+            int matchStart = i;
+            while (i < len && !isSentenceDelimiterOrNewline(text.charAt(i))) {
+                i++;
+            }
+            if (i < len && isSentencePunct(text.charAt(i))) {
+                while (i < len && isSentencePunct(text.charAt(i))) {
+                    i++;
+                }
+                while (i < len && isClosingSentenceTrail(text.charAt(i))) {
+                    i++;
+                }
+            }
+            int matchEnd = i;
+
+            int start = matchStart;
+            while (start < matchEnd && Character.isWhitespace(text.charAt(start))) {
+                start++;
+            }
+            int end = matchEnd;
+            while (end > start && Character.isWhitespace(text.charAt(end - 1))) {
+                end--;
+            }
+            if (end > start) {
+                sentences.add(new Sentence(sentIdx++, text.substring(start, end), start, end));
+            }
         }
         return sentences;
+    }
+
+    private static boolean isSentenceDelimiterOrNewline(char c) {
+        return c == '.' || c == '!' || c == '?' || c == '…' || c == '\n';
+    }
+
+    private static boolean isClosingSentenceTrail(char c) {
+        return c == '"' || c == '\'' || c == '”' || c == '’' || c == '»'
+                || c == '」' || c == '』' || c == ')' || c == ']';
     }
 
     private static void walkContainer(
@@ -142,7 +170,7 @@ final class HtmlParagraphNormalizer {
             if (!(child instanceof Element)) continue;
 
             Element el = (Element) child;
-            String tag = el.tagName().toLowerCase(Locale.ROOT);
+            String tag = el.normalName();
             if (NON_RENDERABLE_TAGS.contains(tag) || isHiddenByStyle(el)) {
                 continue;
             }
@@ -232,7 +260,7 @@ final class HtmlParagraphNormalizer {
                 continue;
             }
 
-            if (CONTAINER_TAGS.contains(tag) || hasBlockChildOrImage(el)) {
+            if (CONTAINER_TAGS.contains(tag)) {
                 flushInlineBuffer(inlineBuffer, container, nextQuote, nextPre, splitSingleLineBreaks, prefixHolder, pendingAnchors, out);
                 walkContainer(el, nextQuote, nextPre, splitSingleLineBreaks, prefixHolder[0], pendingAnchors, out);
                 prefixHolder[0] = null;
@@ -241,7 +269,19 @@ final class HtmlParagraphNormalizer {
 
             if (LEAF_OR_MIXED_BLOCK_TAGS.contains(tag)) {
                 flushInlineBuffer(inlineBuffer, container, nextQuote, nextPre, splitSingleLineBreaks, prefixHolder, pendingAnchors, out);
-                emitElementAsLeaf(el, nextQuote, nextPre, splitSingleLineBreaks, prefixHolder, pendingAnchors, out);
+                if (hasBlockChildOrImage(el)) {
+                    walkContainer(el, nextQuote, nextPre, splitSingleLineBreaks, prefixHolder[0], pendingAnchors, out);
+                    prefixHolder[0] = null;
+                } else {
+                    emitElementAsLeaf(el, nextQuote, nextPre, splitSingleLineBreaks, prefixHolder, pendingAnchors, out);
+                }
+                continue;
+            }
+
+            if (hasBlockChildOrImage(el)) {
+                flushInlineBuffer(inlineBuffer, container, nextQuote, nextPre, splitSingleLineBreaks, prefixHolder, pendingAnchors, out);
+                walkContainer(el, nextQuote, nextPre, splitSingleLineBreaks, prefixHolder[0], pendingAnchors, out);
+                prefixHolder[0] = null;
                 continue;
             }
 
@@ -307,7 +347,7 @@ final class HtmlParagraphNormalizer {
                     Node n = directNodes.get(i);
                     if (n instanceof Element) {
                         Element nel = (Element) n;
-                        String nTag = nel.tagName().toLowerCase(Locale.ROOT);
+                        String nTag = nel.normalName();
                         if (NON_RENDERABLE_TAGS.contains(nTag) || isHiddenByStyle(nel)) continue;
                         collectAnchorId(nel, pendingAnchors);
                         if ("hr".equals(nTag)) {
@@ -685,10 +725,11 @@ final class HtmlParagraphNormalizer {
     }
 
     private static boolean hasBlockChildOrImage(Element el) {
+        if (el == null || el.childNodeSize() == 0) return false;
         for (Node child : el.childNodes()) {
             if (child instanceof Element) {
                 Element cel = (Element) child;
-                String tag = cel.tagName().toLowerCase(Locale.ROOT);
+                String tag = cel.normalName();
                 if (ALL_BLOCK_TAGS.contains(tag) || hasBlockChildOrImage(cel)) {
                     return true;
                 }
@@ -832,7 +873,7 @@ final class HtmlParagraphNormalizer {
             }
         } else if (node instanceof Element) {
             Element el = (Element) node;
-            String tag = el.tagName().toLowerCase(Locale.ROOT);
+            String tag = el.normalName();
             if (NON_RENDERABLE_TAGS.contains(tag) || "svg".equals(tag) || isHiddenByStyle(el)) {
                 return;
             }

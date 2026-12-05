@@ -1,8 +1,11 @@
 package com.example.group12.parser;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Representation of EPUB Navigation (from EPUB 3 nav.xhtml or nested EPUB 2 NCX),
@@ -54,9 +57,16 @@ public class EpubNavigation {
     }
 
     private final List<NavPoint> navPoints = new ArrayList<>();
+    private Map<String, List<NavPoint>> pathIndex;
+    private Map<String, List<NavPoint>> fileNameIndex;
+    private int indexedRootSize = -1;
 
     public List<NavPoint> getNavPoints() { return navPoints; }
-    public void addNavPoint(NavPoint navPoint) { navPoints.add(navPoint); }
+    public synchronized void addNavPoint(NavPoint navPoint) {
+        navPoints.add(navPoint);
+        pathIndex = null;
+        fileNameIndex = null;
+    }
     public boolean isEmpty() { return navPoints.isEmpty(); }
 
     /**
@@ -77,6 +87,27 @@ public class EpubNavigation {
         }
     }
 
+    private synchronized void ensureIndex() {
+        if (pathIndex != null && fileNameIndex != null && indexedRootSize == navPoints.size()) {
+            return;
+        }
+        Map<String, List<NavPoint>> newPathIndex = new HashMap<>();
+        Map<String, List<NavPoint>> newFileIndex = new HashMap<>();
+        for (NavPoint np : flatten()) {
+            String npBase = normalizeComparablePath(np.getBaseHref());
+            if (!npBase.isEmpty()) {
+                newPathIndex.computeIfAbsent(npBase, k -> new ArrayList<>()).add(np);
+                String fileName = fileNameOf(npBase);
+                if (!fileName.isEmpty()) {
+                    newFileIndex.computeIfAbsent(fileName, k -> new ArrayList<>()).add(np);
+                }
+            }
+        }
+        this.pathIndex = newPathIndex;
+        this.fileNameIndex = newFileIndex;
+        this.indexedRootSize = navPoints.size();
+    }
+
     /**
      * Finds the first matching NavPoint by archive path or filename (ignoring fragment).
      */
@@ -89,30 +120,23 @@ public class EpubNavigation {
      * Finds all NavPoints targeting the same XHTML document (useful for fragment-based chapter splitting).
      */
     public List<NavPoint> findAllByBaseHref(String targetHref) {
-        List<NavPoint> matches = new ArrayList<>();
-        if (targetHref == null || targetHref.isEmpty()) return matches;
+        if (targetHref == null || targetHref.isEmpty()) return Collections.emptyList();
 
+        ensureIndex();
         String normTarget = normalizeComparablePath(targetHref);
+        List<NavPoint> exact = pathIndex.get(normTarget);
+        if (exact != null && !exact.isEmpty()) {
+            return exact;
+        }
+
         String targetFileName = fileNameOf(normTarget);
-
-        List<NavPoint> all = flatten();
-        // Prefer exact normalized path match first
-        for (NavPoint np : all) {
-            String npBase = normalizeComparablePath(np.getBaseHref());
-            if (npBase.equalsIgnoreCase(normTarget)) {
-                matches.add(np);
+        if (!targetFileName.isEmpty()) {
+            List<NavPoint> byName = fileNameIndex.get(targetFileName);
+            if (byName != null && !byName.isEmpty()) {
+                return byName;
             }
         }
-        if (!matches.isEmpty()) return matches;
-
-        // Fallback: filename-only match when OPF/NCX relative base differs
-        for (NavPoint np : all) {
-            String npFile = fileNameOf(normalizeComparablePath(np.getBaseHref()));
-            if (!targetFileName.isEmpty() && npFile.equalsIgnoreCase(targetFileName)) {
-                matches.add(np);
-            }
-        }
-        return matches;
+        return Collections.emptyList();
     }
 
     private static String normalizeComparablePath(String href) {
