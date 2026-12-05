@@ -74,7 +74,7 @@ public class AudioSearchResultsActivity extends AppCompatActivity {
                                 String title = b.getTitle() != null ? b.getTitle() : "Không tiêu đề";
                                 String author = b.getAuthor() != null && !b.getAuthor().trim().isEmpty() ? b.getAuthor() : "Khuyết danh";
                                 String initial = title.trim().isEmpty() ? "AS" : title.trim().substring(0, Math.min(2, title.trim().length())).toUpperCase(Locale.getDefault());
-                                audioBooks.add(new SearchResultItem(b.getBookID(), title, author, "Sách nói", "4.9", "(Đã cập nhật)", initial));
+                                audioBooks.add(new SearchResultItem(b.getBookID(), title, author, "Sách nói", initial));
                             }
                         }
                     }

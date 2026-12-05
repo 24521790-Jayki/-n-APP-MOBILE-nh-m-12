@@ -125,42 +125,17 @@
                 android:textColor="#64748B"
                 android:textSize="12sp" />
 
-            <!-- Đánh giá & Ngôn ngữ -->
-            <LinearLayout
+            <!-- Ngôn ngữ -->
+            <TextView
+                android:id="@+id/tvBookLanguage"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
-                    android:src="@drawable/ic_star"
-                    app:tint="#F59E0B" />
-
-                <TextView
-                    android:id="@+id/tvBookRating"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
-                    android:text="4.8"
-                    android:textColor="#0F172A"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvBookLanguage"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="• Tiếng Việt"
-                    android:textColor="#9CA3AF"
-                    android:textSize="11sp" />
-            </LinearLayout>
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Tiếng Việt"
+                android:textColor="#9CA3AF"
+                android:textSize="11sp" />
         </LinearLayout>
 
         <!-- Nút Bookmark -->

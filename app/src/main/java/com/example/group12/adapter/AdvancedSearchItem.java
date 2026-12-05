@@ -7,19 +7,18 @@ public class AdvancedSearchItem {
     private final String category;
     private final String serverCategory;
     private final String status;
-    private final String rating;
     private final String language;
     private final String initial;
     private final String coverPath;
     private final String description;
     private final String epubStoragePath;
 
-    public AdvancedSearchItem(String title, String author, String category, String status, String rating, String language, String initial) {
-        this(-1, title, author, category, null, status, rating, language, initial, null, null, null);
+    public AdvancedSearchItem(String title, String author, String category, String status, String language, String initial) {
+        this(-1, title, author, category, null, status, language, initial, null, null, null);
     }
 
-    public AdvancedSearchItem(int bookId, String title, String author, String category, String status, String rating, String language, String initial) {
-        this(bookId, title, author, category, null, status, rating, language, initial, null, null, null);
+    public AdvancedSearchItem(int bookId, String title, String author, String category, String status, String language, String initial) {
+        this(bookId, title, author, category, null, status, language, initial, null, null, null);
     }
 
     public AdvancedSearchItem(
@@ -29,7 +28,6 @@ public class AdvancedSearchItem {
             String category,
             String serverCategory,
             String status,
-            String rating,
             String language,
             String initial,
             String coverPath,
@@ -42,7 +40,6 @@ public class AdvancedSearchItem {
         this.category = category;
         this.serverCategory = serverCategory;
         this.status = status;
-        this.rating = rating;
         this.language = language;
         this.initial = initial;
         this.coverPath = coverPath;
@@ -56,7 +53,6 @@ public class AdvancedSearchItem {
     public String getCategory() { return category; }
     public String getServerCategory() { return serverCategory; }
     public String getStatus() { return status; }
-    public String getRating() { return rating; }
     public String getLanguage() { return language; }
     public String getInitial() { return initial; }
     public String getCoverPath() { return coverPath; }

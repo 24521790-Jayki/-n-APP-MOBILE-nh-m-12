@@ -51,8 +51,6 @@ public class SearchResultAdapter extends RecyclerView.Adapter<SearchResultAdapte
         holder.tvBookTitle.setText(item.getTitle());
         holder.tvBookAuthor.setText(item.getAuthor());
         holder.tvBookTag.setText(item.getTag());
-        holder.tvBookRating.setText(item.getRating());
-        holder.tvBookReviews.setText(item.getReviews());
         holder.tvBookCoverInitial.setText(item.getInitial());
 
         Object coverModel = BookCoverHelper.resolveGlideModel(item.getCoverPath());
@@ -80,7 +78,7 @@ public class SearchResultAdapter extends RecyclerView.Adapter<SearchResultAdapte
     }
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
-        TextView tvBookTitle, tvBookAuthor, tvBookTag, tvBookRating, tvBookReviews, tvBookCoverInitial;
+        TextView tvBookTitle, tvBookAuthor, tvBookTag, tvBookCoverInitial;
         ImageView ivBookCover, btnBookmark;
 
         public ViewHolder(@NonNull View itemView) {
@@ -88,8 +86,6 @@ public class SearchResultAdapter extends RecyclerView.Adapter<SearchResultAdapte
             tvBookTitle = itemView.findViewById(R.id.tvBookTitle);
             tvBookAuthor = itemView.findViewById(R.id.tvBookAuthor);
             tvBookTag = itemView.findViewById(R.id.tvBookTag);
-            tvBookRating = itemView.findViewById(R.id.tvBookRating);
-            tvBookReviews = itemView.findViewById(R.id.tvBookReviews);
             tvBookCoverInitial = itemView.findViewById(R.id.tvBookCoverInitial);
             ivBookCover = itemView.findViewById(R.id.ivBookCover);
             btnBookmark = itemView.findViewById(R.id.btnBookmark);

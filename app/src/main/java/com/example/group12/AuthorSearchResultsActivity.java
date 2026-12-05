@@ -77,7 +77,7 @@ public class AuthorSearchResultsActivity extends AppCompatActivity {
                                 String author = b.getAuthor() != null && !b.getAuthor().trim().isEmpty() ? b.getAuthor() : "Khuyết danh";
                                 if (seenAuthors.add(author)) {
                                     String initial = author.trim().isEmpty() ? "TG" : author.trim().substring(0, Math.min(2, author.trim().length())).toUpperCase(Locale.getDefault());
-                                    authorsBooks.add(new SearchResultItem(b.getBookID(), author + " (Tác giả)", author, "Tác giả", "4.9", "(Đã cập nhật)", initial));
+                                    authorsBooks.add(new SearchResultItem(b.getBookID(), author + " (Tác giả)", author, "Tác giả", initial));
                                 }
                             }
                         }

@@ -43,7 +43,6 @@ public class AdvancedSearchResultsActivity extends AppCompatActivity {
     private final List<String> selectedCategories = new ArrayList<>();
     private String sortBy = "Liên quan nhất";
     private String status = "Tất cả";
-    private String ratingFilter = "Mọi đánh giá";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -69,7 +68,6 @@ public class AdvancedSearchResultsActivity extends AppCompatActivity {
         ArrayList<String> incomingCategories = getIntent().getStringArrayListExtra("categories");
         String incomingSortBy = getIntent().getStringExtra("sort_by");
         String incomingStatus = getIntent().getStringExtra("status");
-        String incomingRating = getIntent().getStringExtra("rating");
 
         if (incomingQuery != null) query = incomingQuery;
         if (incomingCategories != null && !incomingCategories.isEmpty()) {
@@ -88,7 +86,6 @@ public class AdvancedSearchResultsActivity extends AppCompatActivity {
         }
         if (incomingSortBy != null) sortBy = incomingSortBy;
         if (incomingStatus != null && !incomingStatus.isEmpty()) status = incomingStatus;
-        if (incomingRating != null && !incomingRating.isEmpty()) ratingFilter = incomingRating;
 
         String summary = "Từ khóa: \"" + (query.isEmpty() ? "Tất cả" : query) + "\"" +
                 " • Thể loại: " + category +
@@ -177,7 +174,6 @@ public class AdvancedSearchResultsActivity extends AppCompatActivity {
                             catName,
                             b.getServerCategoryName(),
                             "Đã hoàn thành",
-                            "4.8",
                             "Tiếng Việt",
                             initial,
                             b.getCoverImagePath(),
@@ -212,7 +208,6 @@ public class AdvancedSearchResultsActivity extends AppCompatActivity {
                             catName,
                             null,
                             "Đã hoàn thành",
-                            "4.8",
                             "Tiếng Việt",
                             buildInitial(title),
                             coverPath,
@@ -226,7 +221,7 @@ public class AdvancedSearchResultsActivity extends AppCompatActivity {
                 if (isFinishing() || isDestroyed()) return;
                 allItems.clear();
                 allItems.addAll(built);
-                filterAdvancedResults(query, selectedCategories, status, ratingFilter, sortBy);
+                filterAdvancedResults(query, selectedCategories, status, sortBy);
             });
         });
     }
@@ -268,25 +263,10 @@ public class AdvancedSearchResultsActivity extends AppCompatActivity {
         return true;
     }
 
-    private boolean matchesRating(String itemRating, String filter) {
-        if (filter == null || filter.isEmpty() || "Mọi đánh giá".equals(filter)) {
-            return true;
-        }
-        double minScore = 0.0;
-        if (filter.contains("4+")) minScore = 4.0;
-        else if (filter.contains("3+")) minScore = 3.0;
-        try {
-            return Double.parseDouble(itemRating) >= minScore;
-        } catch (Exception e) {
-            return true;
-        }
-    }
-
     private void filterAdvancedResults(
             String q,
             List<String> genres,
             String st,
-            String rating,
             String sort
     ) {
         List<AdvancedSearchItem> matched = new ArrayList<>();
@@ -301,17 +281,14 @@ public class AdvancedSearchResultsActivity extends AppCompatActivity {
 
             boolean matchesCategory = matchesAllGenres(item.getCategory(), item.getServerCategory(), genres);
             boolean matchesStatus = "Tất cả".equals(st) || item.getStatus().equalsIgnoreCase(st);
-            boolean matchesRating = matchesRating(item.getRating(), rating);
 
-            if (matchesQuery && matchesCategory && matchesStatus && matchesRating) {
+            if (matchesQuery && matchesCategory && matchesStatus) {
                 matched.add(item);
             }
         }
 
         if ("Mới cập nhật".equals(sort) || "Lượt xem nhiều".equals(sort)) {
             matched.sort((a, b) -> Integer.compare(b.getBookId(), a.getBookId()));
-        } else if ("Đánh giá cao".equals(sort)) {
-            matched.sort((a, b) -> b.getRating().compareToIgnoreCase(a.getRating()));
         } else if (!lowerQuery.isEmpty()) {
             matched.sort((a, b) -> {
                 boolean aTitle = a.getTitle().toLowerCase(Locale.getDefault()).contains(lowerQuery);

@@ -260,21 +260,6 @@
                         app:chipStrokeWidth="1dp" />
 
                     <com.google.android.material.chip.Chip
-                        android:id="@+id/chipSortRating"
-                        android:layout_width="wrap_content"
-                        android:layout_height="36dp"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:text="Đánh giá cao"
-                        android:textColor="#4B5563"
-                        android:textSize="12sp"
-                        app:chipBackgroundColor="#FFFFFF"
-                        app:chipCornerRadius="18dp"
-                        app:chipIconEnabled="false"
-                        app:chipStrokeColor="#E5E7EB"
-                        app:chipStrokeWidth="1dp" />
-
-                    <com.google.android.material.chip.Chip
                         android:id="@+id/chipSortViews"
                         android:layout_width="wrap_content"
                         android:layout_height="36dp"
@@ -361,81 +346,6 @@
                         app:chipStrokeColor="#E5E7EB"
                         app:chipStrokeWidth="1dp" />
                 </com.google.android.material.chip.ChipGroup>
-            </LinearLayout>
-
-            <!-- Khối 5: Đánh giá tối thiểu -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="20dp"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="8dp"
-                    android:text="Đánh giá từ"
-                    android:textColor="#111827"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:weightSum="3">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnRating4"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="40dp"
-                        android:layout_marginEnd="4dp"
-                        android:layout_weight="1"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:text="⭐ 4+"
-                        android:textAllCaps="false"
-                        android:textColor="#4B5563"
-                        android:textSize="12sp"
-                        app:cornerRadius="12dp"
-                        app:strokeColor="#E5E7EB"
-                        app:strokeWidth="1dp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnRating3"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="40dp"
-                        android:layout_marginHorizontal="4dp"
-                        android:layout_weight="1"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:text="⭐ 3+"
-                        android:textAllCaps="false"
-                        android:textColor="#4B5563"
-                        android:textSize="12sp"
-                        app:cornerRadius="12dp"
-                        app:strokeColor="#E5E7EB"
-                        app:strokeWidth="1dp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnRatingAll"
-                        android:layout_width="0dp"
-                        android:layout_height="40dp"
-                        android:layout_marginStart="4dp"
-                        android:layout_weight="1"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:text="Mọi đánh giá"
-                        android:textAllCaps="false"
-                        android:textColor="#2563EB"
-                        android:textSize="12sp"
-                        app:backgroundTint="#DBEAFE"
-                        app:cornerRadius="12dp"
-                        app:elevation="0dp"
-                        app:strokeWidth="0dp" />
-                </LinearLayout>
             </LinearLayout>
 
         </LinearLayout>

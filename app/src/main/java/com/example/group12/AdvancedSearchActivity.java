@@ -19,7 +19,6 @@ import com.example.group12.api.SessionManager;
 import com.example.group12.databinding.ActivityAdvancedSearchBinding;
 import com.example.group12.repository.BookRepository;
 import com.example.group12.util.AppExecutors;
-import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
 
 import java.util.ArrayList;
@@ -43,7 +42,6 @@ public class AdvancedSearchActivity extends AppCompatActivity {
 
     private String selectedSort = "Liên quan nhất";
     private String selectedStatus = "Tất cả";
-    private String selectedRating = "Mọi đánh giá";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -54,7 +52,6 @@ public class AdvancedSearchActivity extends AppCompatActivity {
         if (savedInstanceState != null) {
             selectedSort = savedInstanceState.getString("selectedSort", "Liên quan nhất");
             selectedStatus = savedInstanceState.getString("selectedStatus", "Tất cả");
-            selectedRating = savedInstanceState.getString("selectedRating", "Mọi đánh giá");
             ArrayList<String> savedGenres = savedInstanceState.getStringArrayList("selectedGenres");
             if (savedGenres != null) {
                 selectedGenres.addAll(savedGenres);
@@ -95,7 +92,6 @@ public class AdvancedSearchActivity extends AppCompatActivity {
 
         setupSortChips();
         setupStatusChips();
-        setupRatingButtons();
 
         binding.btnReset.setOnClickListener(v -> resetFilters());
         binding.btnApplyFilter.setOnClickListener(v -> applyFilters());
@@ -112,14 +108,12 @@ public class AdvancedSearchActivity extends AppCompatActivity {
         super.onSaveInstanceState(outState);
         outState.putString("selectedSort", selectedSort);
         outState.putString("selectedStatus", selectedStatus);
-        outState.putString("selectedRating", selectedRating);
         outState.putStringArrayList("selectedGenres", new ArrayList<>(selectedGenres));
     }
 
     private void setupSortChips() {
         binding.chipSortRelevant.setOnClickListener(v -> selectSort("Liên quan nhất"));
         binding.chipSortUpdated.setOnClickListener(v -> selectSort("Mới cập nhật"));
-        binding.chipSortRating.setOnClickListener(v -> selectSort("Đánh giá cao"));
         binding.chipSortViews.setOnClickListener(v -> selectSort("Lượt xem nhiều"));
         updateSortChipStyles();
     }
@@ -132,7 +126,6 @@ public class AdvancedSearchActivity extends AppCompatActivity {
     private void updateSortChipStyles() {
         setChipStyle(binding.chipSortRelevant, "Liên quan nhất".equals(selectedSort));
         setChipStyle(binding.chipSortUpdated, "Mới cập nhật".equals(selectedSort));
-        setChipStyle(binding.chipSortRating, "Đánh giá cao".equals(selectedSort));
         setChipStyle(binding.chipSortViews, "Lượt xem nhiều".equals(selectedSort));
     }
 
@@ -170,39 +163,6 @@ public class AdvancedSearchActivity extends AppCompatActivity {
         }
     }
 
-    private void setupRatingButtons() {
-        binding.btnRating4.setOnClickListener(v -> selectRating("⭐ 4+"));
-        binding.btnRating3.setOnClickListener(v -> selectRating("⭐ 3+"));
-        binding.btnRatingAll.setOnClickListener(v -> selectRating("Mọi đánh giá"));
-        updateRatingButtonStyles();
-    }
-
-    private void selectRating(String rating) {
-        selectedRating = rating;
-        updateRatingButtonStyles();
-    }
-
-    private void updateRatingButtonStyles() {
-        setRatingButtonStyle(binding.btnRating4, "⭐ 4+".equals(selectedRating));
-        setRatingButtonStyle(binding.btnRating3, "⭐ 3+".equals(selectedRating));
-        setRatingButtonStyle(binding.btnRatingAll, "Mọi đánh giá".equals(selectedRating));
-    }
-
-    private void setRatingButtonStyle(MaterialButton button, boolean isActive) {
-        if (button == null) return;
-        if (isActive) {
-            button.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#DBEAFE")));
-            button.setTextColor(Color.parseColor("#2563EB"));
-            button.setStrokeColor(ColorStateList.valueOf(Color.parseColor("#2563EB")));
-            button.setStrokeWidth(1);
-        } else {
-            button.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
-            button.setTextColor(Color.parseColor("#4B5563"));
-            button.setStrokeColor(ColorStateList.valueOf(Color.parseColor("#E5E7EB")));
-            button.setStrokeWidth(1);
-        }
-    }
-
     private void resetFilters() {
         if (binding.edtKeyword != null) {
             binding.edtKeyword.setText("");
@@ -215,11 +175,9 @@ public class AdvancedSearchActivity extends AppCompatActivity {
 
         selectedSort = "Liên quan nhất";
         selectedStatus = "Tất cả";
-        selectedRating = "Mọi đánh giá";
 
         updateSortChipStyles();
         updateStatusChipStyles();
-        updateRatingButtonStyles();
 
         Toast.makeText(this, "Đã đặt lại bộ lọc", Toast.LENGTH_SHORT).show();
     }
@@ -245,7 +203,6 @@ public class AdvancedSearchActivity extends AppCompatActivity {
         intent.putStringArrayListExtra("categories", genresToSend);
         intent.putExtra("sort_by", selectedSort);
         intent.putExtra("status", selectedStatus);
-        intent.putExtra("rating", selectedRating);
         startActivity(intent);
     }
 

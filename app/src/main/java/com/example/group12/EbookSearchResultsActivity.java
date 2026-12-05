@@ -75,7 +75,7 @@ public class EbookSearchResultsActivity extends AppCompatActivity {
                                 String title = b.getTitle() != null ? b.getTitle() : "Không tiêu đề";
                                 String author = b.getAuthor() != null && !b.getAuthor().trim().isEmpty() ? b.getAuthor() : "Khuyết danh";
                                 String initial = title.trim().isEmpty() ? "EB" : title.trim().substring(0, Math.min(2, title.trim().length())).toUpperCase(Locale.getDefault());
-                                ebooks.add(new SearchResultItem(b.getBookID(), title, author, "E-Book", "4.8", "(Đã cập nhật)", initial));
+                                ebooks.add(new SearchResultItem(b.getBookID(), title, author, "E-Book", initial));
                             }
                         }
                     }

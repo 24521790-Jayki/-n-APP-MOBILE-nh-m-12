@@ -276,7 +276,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
-                            android:text="⭐ 4.8 · 📥 1.2k lượt tải · 🎧 Có Audio"
+                            android:text="📥 1.2k lượt tải · 🎧 Có Audio"
                             android:textColor="#D97706"
                             android:textSize="11sp"
                             android:textStyle="bold" />
@@ -403,7 +403,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
-                            android:text="⭐ 4.9 · 📥 3.4k lượt tải · 📖 Sách điện tử"
+                            android:text="📥 3.4k lượt tải · 📖 Sách điện tử"
                             android:textColor="#D97706"
                             android:textSize="11sp"
                             android:textStyle="bold" />
@@ -530,7 +530,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
-                            android:text="⭐ 4.7 · 📥 850 lượt tải"
+                            android:text="📥 850 lượt tải"
                             android:textColor="#D97706"
                             android:textSize="11sp"
                             android:textStyle="bold" />

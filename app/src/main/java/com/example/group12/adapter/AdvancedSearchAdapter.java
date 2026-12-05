@@ -52,8 +52,7 @@ public class AdvancedSearchAdapter extends RecyclerView.Adapter<AdvancedSearchAd
         holder.tvBookAuthor.setText(item.getAuthor());
         holder.tvBookCategory.setText(item.getCategory());
         holder.tvBookStatus.setText(item.getStatus());
-        holder.tvBookRating.setText(item.getRating());
-        holder.tvBookLanguage.setText("• " + item.getLanguage());
+        holder.tvBookLanguage.setText(item.getLanguage());
         holder.tvBookCoverInitial.setText(item.getInitial());
 
         Object coverModel = BookCoverHelper.resolveGlideModel(item.getCoverPath());
@@ -81,7 +80,7 @@ public class AdvancedSearchAdapter extends RecyclerView.Adapter<AdvancedSearchAd
     }
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
-        TextView tvBookTitle, tvBookAuthor, tvBookCategory, tvBookStatus, tvBookRating, tvBookLanguage, tvBookCoverInitial;
+        TextView tvBookTitle, tvBookAuthor, tvBookCategory, tvBookStatus, tvBookLanguage, tvBookCoverInitial;
         ImageView ivBookCover, btnBookmark;
 
         public ViewHolder(@NonNull View itemView) {
@@ -90,7 +89,6 @@ public class AdvancedSearchAdapter extends RecyclerView.Adapter<AdvancedSearchAd
             tvBookAuthor = itemView.findViewById(R.id.tvBookAuthor);
             tvBookCategory = itemView.findViewById(R.id.tvBookCategory);
             tvBookStatus = itemView.findViewById(R.id.tvBookStatus);
-            tvBookRating = itemView.findViewById(R.id.tvBookRating);
             tvBookLanguage = itemView.findViewById(R.id.tvBookLanguage);
             tvBookCoverInitial = itemView.findViewById(R.id.tvBookCoverInitial);
             ivBookCover = itemView.findViewById(R.id.ivBookCover);
