@@ -40,8 +40,11 @@ import com.example.group12.util.LanguageManager;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
 /**
  * RecyclerView adapter for EPUB paragraphs.
@@ -152,13 +155,49 @@ public class ReaderParagraphAdapter
     }
 
     public void setOverlayState(boolean active, boolean showOriginal, @Nullable Map<Integer, String> translations) {
-        this.overlayActive = active;
-        this.overlayShowOriginal = showOriginal;
-        this.translatedParagraphs.clear();
-        if (translations != null) {
-            this.translatedParagraphs.putAll(translations);
+        boolean canDiffUpdate = this.overlayActive == active
+                && this.overlayShowOriginal == showOriginal
+                && active
+                && !showOriginal
+                && translations != null
+                && !translations.isEmpty();
+
+        if (!canDiffUpdate) {
+            this.overlayActive = active;
+            this.overlayShowOriginal = showOriginal;
+            this.translatedParagraphs.clear();
+            if (translations != null) {
+                this.translatedParagraphs.putAll(translations);
+            }
+            notifyDataSetChanged();
+            return;
         }
-        notifyDataSetChanged();
+
+        Set<Integer> changedIndices = new HashSet<>();
+        for (Map.Entry<Integer, String> entry : translations.entrySet()) {
+            Integer idx = entry.getKey();
+            if (idx == null || idx < 0 || idx >= paragraphs.size()) continue;
+            if (!Objects.equals(this.translatedParagraphs.get(idx), entry.getValue())) {
+                changedIndices.add(idx);
+            }
+        }
+        for (Integer oldIdx : this.translatedParagraphs.keySet()) {
+            if (oldIdx != null && oldIdx >= 0 && oldIdx < paragraphs.size()
+                    && !translations.containsKey(oldIdx)) {
+                changedIndices.add(oldIdx);
+            }
+        }
+
+        this.translatedParagraphs.clear();
+        this.translatedParagraphs.putAll(translations);
+
+        if (changedIndices.size() >= Math.max(1, paragraphs.size() / 2)) {
+            notifyDataSetChanged();
+        } else {
+            for (Integer idx : changedIndices) {
+                notifyItemChanged(idx);
+            }
+        }
     }
 
     public void updateSingleOverlayTranslation(int paragraphIndex, String translatedText) {

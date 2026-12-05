@@ -28,6 +28,7 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -586,6 +587,9 @@ public class ReaderActivity extends BaseActivity
                 TextPaginator.PageItem page = pageAdapter.getPage(position);
                 if (page != null) {
                     currentParagraphIndex = Math.max(0, page.startParagraphIndex);
+                    if (isOverlayEnabled && isOverlayTranslating && overlayTranslator != null) {
+                        overlayTranslator.updateAnchor(currentParagraphIndex);
+                    }
                     int totalPages = Math.max(1, pageAdapter.getItemCount());
                     updatePaginatedProgressUi(position, totalPages);
                     updateBookmarkTopIcon();
@@ -1074,11 +1078,22 @@ public class ReaderActivity extends BaseActivity
                     overlayTranslatedCount,
                     Math.max(1, overlayTotalCount)));
         } else if (lastOverlayError != null) {
+            String reason = resolveOverlayErrorReason(lastOverlayError);
             if (overlayTranslatedCount > 0) {
-                binding.txtOverlayStatus.setText(getString(
-                        R.string.reader_overlay_partial_error,
-                        overlayTranslatedCount,
-                        Math.max(1, overlayTotalCount)));
+                if (reason != null) {
+                    binding.txtOverlayStatus.setText(getString(
+                            R.string.reader_overlay_partial_error_reason,
+                            overlayTranslatedCount,
+                            Math.max(1, overlayTotalCount),
+                            reason));
+                } else {
+                    binding.txtOverlayStatus.setText(getString(
+                            R.string.reader_overlay_partial_error,
+                            overlayTranslatedCount,
+                            Math.max(1, overlayTotalCount)));
+                }
+            } else if (reason != null) {
+                binding.txtOverlayStatus.setText(getString(R.string.reader_overlay_failed_reason, reason));
             } else {
                 binding.txtOverlayStatus.setText(R.string.reader_overlay_failed);
             }
@@ -1087,6 +1102,23 @@ public class ReaderActivity extends BaseActivity
                     ? lastOverlayEngine
                     : "Auto";
             binding.txtOverlayStatus.setText(getString(R.string.reader_overlay_done, engineDisplay, targetUpper));
+        }
+    }
+
+    @Nullable
+    private String resolveOverlayErrorReason(@Nullable String rawError) {
+        String kind = ChapterOverlayTranslator.classifyErrorKind(rawError);
+        switch (kind) {
+            case ChapterOverlayTranslator.ERR_KIND_RATE_LIMIT:
+                return getString(R.string.reader_overlay_reason_rate_limit);
+            case ChapterOverlayTranslator.ERR_KIND_TIMEOUT:
+                return getString(R.string.reader_overlay_reason_timeout);
+            case ChapterOverlayTranslator.ERR_KIND_NETWORK:
+                return getString(R.string.reader_overlay_reason_network);
+            case ChapterOverlayTranslator.ERR_KIND_AUTH:
+                return getString(R.string.reader_overlay_reason_auth);
+            default:
+                return null;
         }
     }
 
@@ -2049,6 +2081,9 @@ public class ReaderActivity extends BaseActivity
         if (firstVisible == RecyclerView.NO_POSITION) return;
 
         currentParagraphIndex = Math.max(0, Math.min(firstVisible, totalParas - 1));
+        if (isOverlayEnabled && isOverlayTranslating && overlayTranslator != null) {
+            overlayTranslator.updateAnchor(currentParagraphIndex);
+        }
         int chapterPercent = totalParas > 1
                 ? Math.round(((float) currentParagraphIndex / (totalParas - 1)) * 100f)
                 : 0;

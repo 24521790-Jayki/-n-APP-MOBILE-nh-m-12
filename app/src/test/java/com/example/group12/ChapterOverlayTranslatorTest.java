@@ -399,4 +399,267 @@ public class ChapterOverlayTranslatorTest {
         releaseFirst.countDown();
         translator.shutdown();
     }
+
+    @Test
+    public void translateChapter_aiCircuitBreakerSkipsAiAfterAuthError() throws Exception {
+        AtomicInteger aiCalls = new AtomicInteger(0);
+        AtomicInteger googleCalls = new AtomicInteger(0);
+
+        GenerativeEngine authFailAi = new GenerativeEngine() {
+            @Override
+            public String name() {
+                return "OpenRouter";
+            }
+
+            @Override
+            public String translate(String text, String from, String to, String apiKey) throws Exception {
+                aiCalls.incrementAndGet();
+                throw new Exception("HTTP 401: Unauthorized");
+            }
+
+            @Override
+            public String ask(String prompt, String apiKey) {
+                return "";
+            }
+        };
+
+        TranslatorEngine fallbackGoogle = new TranslatorEngine() {
+            @Override
+            public String name() {
+                return "Google Translate";
+            }
+
+            @Override
+            public String translate(String text, String from, String to, String apiKey) {
+                googleCalls.incrementAndGet();
+                return "GG:" + text;
+            }
+        };
+
+        ChapterOverlayTranslator translator = new ChapterOverlayTranslator(
+                Arrays.asList(authFailAi, fallbackGoogle), null, "sk-bad", () -> 1_000_000L);
+
+        List<Paragraph> paras = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            paras.add(new Paragraph("p" + i, i, "Para " + i, Collections.emptyList()));
+        }
+
+        CountDownLatch latch = new CountDownLatch(1);
+        translator.translateChapter(1, 0, paras, "en", 0, new ChapterOverlayTranslator.Listener() {
+            @Override
+            public void onProgress(int completedCount, int totalCount, Map<Integer, String> translations, String engineName) {
+            }
+
+            @Override
+            public void onCompleted(Map<Integer, String> translations, String engineName) {
+                latch.countDown();
+            }
+
+            @Override
+            public void onPartialOrError(int completedCount, int totalCount, Map<Integer, String> translations, String error) {
+                latch.countDown();
+            }
+        });
+
+        assertTrue(latch.await(5, TimeUnit.SECONDS));
+        assertTrue(translator.isAiInCooldown());
+        // Only the first batch hit AI (throwing on its first item) before circuit breaker tripped; second batch skipped AI
+        assertEquals(1, aiCalls.get());
+        assertEquals(8, googleCalls.get());
+
+        translator.resetAiCircuitBreaker();
+        assertFalse(translator.isAiInCooldown());
+        translator.shutdown();
+    }
+
+    @Test
+    public void translateChapter_aiCircuitBreakerTripsAfterTwoGenericFailures() throws Exception {
+        AtomicInteger aiCalls = new AtomicInteger(0);
+        AtomicInteger googleCalls = new AtomicInteger(0);
+
+        GenerativeEngine failingAi = new GenerativeEngine() {
+            @Override
+            public String name() {
+                return "OpenRouter";
+            }
+
+            @Override
+            public String translate(String text, String from, String to, String apiKey) throws Exception {
+                aiCalls.incrementAndGet();
+                throw new Exception("HTTP 500");
+            }
+
+            @Override
+            public String ask(String prompt, String apiKey) {
+                return "";
+            }
+        };
+
+        TranslatorEngine fallbackGoogle = new TranslatorEngine() {
+            @Override
+            public String name() {
+                return "Google Translate";
+            }
+
+            @Override
+            public String translate(String text, String from, String to, String apiKey) {
+                googleCalls.incrementAndGet();
+                return "GG:" + text;
+            }
+        };
+
+        ChapterOverlayTranslator translator = new ChapterOverlayTranslator(
+                Arrays.asList(failingAi, fallbackGoogle), null, "sk-test", () -> 1_000_000L);
+
+        // 12 items -> batch 1 (3 items), batch 2 (6 items), batch 3 (3 items)
+        List<Paragraph> paras = new ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            paras.add(new Paragraph("p" + i, i, "Para " + i, Collections.emptyList()));
+        }
+
+        CountDownLatch latch = new CountDownLatch(1);
+        translator.translateChapter(1, 0, paras, "en", 0, new ChapterOverlayTranslator.Listener() {
+            @Override
+            public void onProgress(int completedCount, int totalCount, Map<Integer, String> translations, String engineName) {
+            }
+
+            @Override
+            public void onCompleted(Map<Integer, String> translations, String engineName) {
+                latch.countDown();
+            }
+
+            @Override
+            public void onPartialOrError(int completedCount, int totalCount, Map<Integer, String> translations, String error) {
+                latch.countDown();
+            }
+        });
+
+        assertTrue(latch.await(5, TimeUnit.SECONDS));
+        assertTrue(translator.isAiInCooldown());
+        // Batch 1 failed (1st failure), Batch 2 failed (2nd failure -> trips cooldown), Batch 3 skipped AI
+        assertEquals(2, aiCalls.get());
+        assertEquals(12, googleCalls.get());
+        translator.shutdown();
+    }
+
+    @Test
+    public void translateChapter_failsFastAfterTwoConsecutiveBatchFailures() throws Exception {
+        AtomicInteger attempts = new AtomicInteger(0);
+        TranslatorEngine failingEngine = new TranslatorEngine() {
+            @Override
+            public String name() {
+                return "Google Translate";
+            }
+
+            @Override
+            public String translate(String text, String from, String to, String apiKey) throws Exception {
+                attempts.incrementAndGet();
+                throw new Exception("HTTP 429");
+            }
+        };
+
+        ChapterOverlayTranslator translator = new ChapterOverlayTranslator(
+                Collections.singletonList(failingEngine), null, "");
+
+        List<Paragraph> paras = new ArrayList<>();
+        for (int i = 0; i < 20; i++) {
+            paras.add(new Paragraph("p" + i, i, "Para " + i, Collections.emptyList()));
+        }
+
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicReference<String> errorRef = new AtomicReference<>();
+        translator.translateChapter(1, 0, paras, "en", 0, new ChapterOverlayTranslator.Listener() {
+            @Override
+            public void onProgress(int completedCount, int totalCount, Map<Integer, String> translations, String engineName) {
+            }
+
+            @Override
+            public void onCompleted(Map<Integer, String> translations, String engineName) {
+                latch.countDown();
+            }
+
+            @Override
+            public void onPartialOrError(int completedCount, int totalCount, Map<Integer, String> translations, String error) {
+                errorRef.set(error);
+                latch.countDown();
+            }
+        });
+
+        assertTrue(latch.await(5, TimeUnit.SECONDS));
+        assertEquals("HTTP 429", errorRef.get());
+        // Batch 1 (3 items, fails on first item) + Batch 2 (6 items, fails on first item) -> stops at 2 attempts
+        assertEquals(2, attempts.get());
+        translator.shutdown();
+    }
+
+    @Test
+    public void translateChapter_usesSmallFirstBatchAndDynamicAnchorReprioritization() throws Exception {
+        List<String> order = new CopyOnWriteArrayList<>();
+        List<Integer> progressCounts = new CopyOnWriteArrayList<>();
+
+        TranslatorEngine mockEngine = new TranslatorEngine() {
+            @Override
+            public String name() {
+                return "Google Translate";
+            }
+
+            @Override
+            public String translate(String text, String from, String to, String apiKey) {
+                order.add(text);
+                return "T:" + text;
+            }
+        };
+
+        ChapterOverlayTranslator translator = new ChapterOverlayTranslator(
+                Collections.singletonList(mockEngine), null, "");
+
+        List<Paragraph> paras = new ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            paras.add(new Paragraph("p" + i, i, "Para " + i, Collections.emptyList()));
+        }
+
+        CountDownLatch latch = new CountDownLatch(1);
+        translator.translateChapter(1, 0, paras, "en", 0, new ChapterOverlayTranslator.Listener() {
+            @Override
+            public void onProgress(int completedCount, int totalCount, Map<Integer, String> translations, String engineName) {
+                progressCounts.add(completedCount);
+                if (completedCount == ChapterOverlayTranslator.FIRST_BATCH_SIZE) {
+                    // User jumped to bottom of chapter right after first paint!
+                    translator.updateAnchor(11);
+                }
+            }
+
+            @Override
+            public void onCompleted(Map<Integer, String> translations, String engineName) {
+                latch.countDown();
+            }
+
+            @Override
+            public void onPartialOrError(int completedCount, int totalCount, Map<Integer, String> translations, String error) {
+                latch.countDown();
+            }
+        });
+
+        assertTrue(latch.await(5, TimeUnit.SECONDS));
+        assertFalse(progressCounts.isEmpty());
+        assertEquals(Integer.valueOf(ChapterOverlayTranslator.FIRST_BATCH_SIZE), progressCounts.get(0));
+        // First 3 items from anchor 0 -> Para 0, 1, 2
+        assertEquals(Arrays.asList("Para 0", "Para 1", "Para 2"), order.subList(0, 3));
+        // Next batch of 6 items reprioritized to anchor 11 -> starts at Para 11 downwards
+        assertEquals("Para 11", order.get(3));
+        assertTrue(order.subList(3, 9).containsAll(
+                Arrays.asList("Para 11", "Para 10", "Para 9", "Para 8", "Para 7", "Para 6")));
+
+        translator.shutdown();
+    }
+
+    @Test
+    public void classifyErrorKind_recognizesStandardFailureCategories() {
+        assertEquals(ChapterOverlayTranslator.ERR_KIND_AUTH, ChapterOverlayTranslator.classifyErrorKind("HTTP 401: invalid key"));
+        assertEquals(ChapterOverlayTranslator.ERR_KIND_AUTH, ChapterOverlayTranslator.classifyErrorKind("HTTP 403"));
+        assertEquals(ChapterOverlayTranslator.ERR_KIND_RATE_LIMIT, ChapterOverlayTranslator.classifyErrorKind("HTTP 429"));
+        assertEquals(ChapterOverlayTranslator.ERR_KIND_TIMEOUT, ChapterOverlayTranslator.classifyErrorKind("SocketTimeoutException: Read timed out"));
+        assertEquals(ChapterOverlayTranslator.ERR_KIND_NETWORK, ChapterOverlayTranslator.classifyErrorKind("UnknownHostException: openrouter.ai"));
+        assertEquals(ChapterOverlayTranslator.ERR_KIND_OTHER, ChapterOverlayTranslator.classifyErrorKind("Unexpected JSON"));
+    }
 }

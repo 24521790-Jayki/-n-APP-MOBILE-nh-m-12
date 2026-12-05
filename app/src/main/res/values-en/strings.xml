@@ -783,7 +783,13 @@
     <string name="reader_overlay_done_cached">Translated from cache (%1$s)</string>
     <string name="reader_overlay_original_mode">Viewing original (%1$s)</string>
     <string name="reader_overlay_partial_error">Partially translated %1$d/%2$d · Tap to retry</string>
+    <string name="reader_overlay_partial_error_reason">Partially translated %1$d/%2$d (%3$s) · Tap to retry</string>
     <string name="reader_overlay_failed">Translation failed · Tap to retry</string>
+    <string name="reader_overlay_failed_reason">Translation failed (%1$s) · Tap to retry</string>
+    <string name="reader_overlay_reason_rate_limit">Rate limit (429)</string>
+    <string name="reader_overlay_reason_timeout">Timeout</string>
+    <string name="reader_overlay_reason_network">Network error</string>
+    <string name="reader_overlay_reason_auth">API key error</string>
     <string name="reader_overlay_toggle_original">Original</string>
     <string name="reader_overlay_toggle_translated">Translated</string>
     <string name="reader_overlay_pick_target_title">Select translation language</string>

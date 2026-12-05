@@ -783,7 +783,13 @@
     <string name="reader_overlay_done_cached">Đã dịch từ bộ nhớ đệm (%1$s)</string>
     <string name="reader_overlay_original_mode">Đang xem bản gốc (%1$s)</string>
     <string name="reader_overlay_partial_error">Dịch dở dang %1$d/%2$d · Chạm để thử lại</string>
+    <string name="reader_overlay_partial_error_reason">Dịch dở dang %1$d/%2$d (%3$s) · Chạm để thử lại</string>
     <string name="reader_overlay_failed">Không thể dịch · Chạm để thử lại</string>
+    <string name="reader_overlay_failed_reason">Không thể dịch (%1$s) · Chạm để thử lại</string>
+    <string name="reader_overlay_reason_rate_limit">Quá giới hạn (429)</string>
+    <string name="reader_overlay_reason_timeout">Hết thời gian chờ</string>
+    <string name="reader_overlay_reason_network">Lỗi mạng</string>
+    <string name="reader_overlay_reason_auth">Lỗi API key</string>
     <string name="reader_overlay_toggle_original">Xem bản gốc</string>
     <string name="reader_overlay_toggle_translated">Xem bản dịch</string>
     <string name="reader_overlay_pick_target_title">Chọn ngôn ngữ dịch</string>

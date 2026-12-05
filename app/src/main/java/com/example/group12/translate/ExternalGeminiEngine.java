@@ -156,28 +156,67 @@ public class ExternalGeminiEngine implements GenerativeEngine {
         return message.getString("content").trim();
     }
 
+    private static final int CONNECT_TIMEOUT_MS = 8000;
+    private static final int READ_TIMEOUT_MS = 15000;
+
     private String httpPost(String url, String jsonBody, String authHeader) throws Exception {
+        if (Thread.currentThread().isInterrupted()) {
+            throw new InterruptedException("Cancelled");
+        }
         HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
-        conn.setRequestMethod("POST");
-        conn.setConnectTimeout(10000);
-        conn.setReadTimeout(30000);
-        conn.setDoOutput(true);
-        conn.setRequestProperty("Content-Type", "application/json");
-        if (authHeader != null) conn.setRequestProperty("Authorization", authHeader);
-        conn.setRequestProperty("HTTP-Referer", "https://tramdoc.app");
-        conn.setRequestProperty("X-Title", "Tram Doc");
-        try (OutputStream os = conn.getOutputStream()) {
-            os.write(jsonBody.getBytes(StandardCharsets.UTF_8));
+        try {
+            conn.setRequestMethod("POST");
+            conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
+            conn.setReadTimeout(READ_TIMEOUT_MS);
+            conn.setDoOutput(true);
+            conn.setRequestProperty("Content-Type", "application/json");
+            if (authHeader != null) conn.setRequestProperty("Authorization", authHeader);
+            conn.setRequestProperty("HTTP-Referer", "https://tramdoc.app");
+            conn.setRequestProperty("X-Title", "Tram Doc");
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(jsonBody.getBytes(StandardCharsets.UTF_8));
+            }
+            if (Thread.currentThread().isInterrupted()) {
+                throw new InterruptedException("Cancelled");
+            }
+            int code = conn.getResponseCode();
+            if (code != 200) {
+                String errSnippet = readErrorSnippet(conn);
+                throw new Exception(errSnippet.isEmpty() ? ("HTTP " + code) : ("HTTP " + code + ": " + errSnippet));
+            }
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader br = new BufferedReader(
+                    new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = br.readLine()) != null) {
+                    if (Thread.currentThread().isInterrupted()) {
+                        throw new InterruptedException("Cancelled");
+                    }
+                    sb.append(line);
+                }
+            }
+            return sb.toString();
+        } finally {
+            conn.disconnect();
         }
-        int code = conn.getResponseCode();
-        if (code != 200) throw new Exception("HTTP " + code);
-        StringBuilder sb = new StringBuilder();
-        try (BufferedReader br = new BufferedReader(
-                new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
-            String line;
-            while ((line = br.readLine()) != null) sb.append(line);
+    }
+
+    private String readErrorSnippet(HttpURLConnection conn) {
+        try {
+            if (conn.getErrorStream() == null) return "";
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader br = new BufferedReader(
+                    new InputStreamReader(conn.getErrorStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = br.readLine()) != null && sb.length() < 200) {
+                    sb.append(line).append(' ');
+                }
+            }
+            String res = sb.toString().trim();
+            return res.length() > 200 ? res.substring(0, 200) : res;
+        } catch (Exception ignored) {
+            return "";
         }
-        return sb.toString();
     }
 
     private String langName(String code) {

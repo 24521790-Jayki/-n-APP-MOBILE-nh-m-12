@@ -21,27 +21,44 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 /**
  * Orchestrates in-place chapter overlay translation:
  * - Auto-detects source language ("auto").
  * - Prioritizes AI API (ExternalGeminiEngine / GenerativeEngine when non-empty API key exists),
+ *   with a circuit breaker cooldown on auth/quota/rate-limit/repeated failures,
  *   falling back automatically to GoogleTranslateEngine.
- * - Loads/saves paragraph translations in Room keyed by (bookId, chapterIndex, targetLang, paragraphIndex)
- *   and validates content with SHA-256 so stale cache is automatically refreshed.
- * - Translates outward from anchorParagraphIndex in chunks of 6 for immediate viewport responsiveness.
+ * - Fails fast on repeated total failures instead of spinning through every remaining batch.
+ * - Uses small initial batch (3) + dynamic viewport priority re-anchoring via updateAnchor()
+ *   for fast first paint and responsive scrolling.
  */
 public class ChapterOverlayTranslator {
 
     private static final String TAG = "ChapterOverlayTrans";
-    private static final int BATCH_SIZE = 6;
+    public static final int FIRST_BATCH_SIZE = 3;
+    public static final int BATCH_SIZE = 6;
+    private static final int VIEWPORT_PREFETCH_RADIUS = 15;
+    private static final long BACKGROUND_PACING_MS = 120L;
+    private static final long AI_COOLDOWN_AUTH_MS = 5 * 60_000L;
+    private static final long AI_COOLDOWN_TRANSIENT_MS = 3 * 60_000L;
+    private static final int MAX_CONSECUTIVE_AI_FAILURES = 2;
+    private static final int MAX_CONSECUTIVE_TOTAL_FAILURES = 2;
+
+    public static final String ERR_KIND_AUTH = "auth";
+    public static final String ERR_KIND_RATE_LIMIT = "rate_limit";
+    public static final String ERR_KIND_TIMEOUT = "timeout";
+    public static final String ERR_KIND_NETWORK = "network";
+    public static final String ERR_KIND_OTHER = "other";
 
     public interface Listener {
         void onProgress(int completedCount, int totalCount, Map<Integer, String> translations, String engineName);
@@ -68,6 +85,7 @@ public class ChapterOverlayTranslator {
     @Nullable
     private final TranslatedParagraphDao dao;
     private final Supplier<String> apiKeySupplier;
+    private final LongSupplier timeMillisSupplier;
     private final ExecutorService executor = Executors.newCachedThreadPool(r -> {
         Thread t = new Thread(r, "ChapterOverlayTrans");
         t.setDaemon(true);
@@ -75,6 +93,9 @@ public class ChapterOverlayTranslator {
     });
     private final Executor callbackExecutor;
     private final AtomicInteger generation = new AtomicInteger(0);
+    private final AtomicInteger dynamicAnchor = new AtomicInteger(0);
+    private final AtomicLong aiCooldownUntilMs = new AtomicLong(0L);
+    private final AtomicInteger consecutiveAiFailures = new AtomicInteger(0);
     @Nullable
     private volatile Future<?> activeChapterFuture;
 
@@ -85,6 +106,7 @@ public class ChapterOverlayTranslator {
         this.engines.add(new ExternalGeminiEngine(appCtx));
         this.engines.add(new GoogleTranslateEngine());
         this.apiKeySupplier = () -> repo.getApiKey(appCtx);
+        this.timeMillisSupplier = System::currentTimeMillis;
         Handler mainHandler = new Handler(Looper.getMainLooper());
         this.callbackExecutor = mainHandler::post;
     }
@@ -101,13 +123,36 @@ public class ChapterOverlayTranslator {
             @Nullable TranslatedParagraphDao injectedDao,
             @Nullable String apiKey
     ) {
+        this(injectedEngines, injectedDao, apiKey, System::currentTimeMillis);
+    }
+
+    public ChapterOverlayTranslator(
+            List<TranslatorEngine> injectedEngines,
+            @Nullable TranslatedParagraphDao injectedDao,
+            @Nullable String apiKey,
+            @NonNull LongSupplier timeMillisSupplier
+    ) {
         if (injectedEngines != null) {
             this.engines.addAll(injectedEngines);
         }
         this.dao = injectedDao;
         final String key = apiKey != null ? apiKey : "";
         this.apiKeySupplier = () -> key;
+        this.timeMillisSupplier = timeMillisSupplier;
         this.callbackExecutor = Runnable::run;
+    }
+
+    public void updateAnchor(int paragraphIndex) {
+        dynamicAnchor.set(Math.max(0, paragraphIndex));
+    }
+
+    public boolean isAiInCooldown() {
+        return timeMillisSupplier.getAsLong() < aiCooldownUntilMs.get();
+    }
+
+    public void resetAiCircuitBreaker() {
+        aiCooldownUntilMs.set(0L);
+        consecutiveAiFailures.set(0);
     }
 
     public void cancel() {
@@ -137,6 +182,7 @@ public class ChapterOverlayTranslator {
         if (prev != null) {
             prev.cancel(true);
         }
+        dynamicAnchor.set(Math.max(0, anchorParagraphIndex));
         final String resolvedTarget = (targetLang == null || targetLang.trim().isEmpty()) ? "en" : targetLang.trim();
         final List<Paragraph> safeParas = paragraphs != null ? new ArrayList<>(paragraphs) : Collections.emptyList();
 
@@ -195,19 +241,12 @@ public class ChapterOverlayTranslator {
 
             if (generation.get() != gen) return;
 
-            List<Integer> missingIndices = new ArrayList<>();
+            List<Integer> remaining = new ArrayList<>();
             for (int idx : translatableIndices) {
                 if (!resultMap.containsKey(idx)) {
-                    missingIndices.add(idx);
+                    remaining.add(idx);
                 }
             }
-
-            // Sort outward from currently visible / anchor paragraph
-            final int anchor = Math.max(0, anchorParagraphIndex);
-            missingIndices.sort(
-                    Comparator.comparingInt((Integer idx) -> Math.abs(idx - anchor))
-                            .thenComparingInt(idx -> idx)
-            );
 
             final String cachedEngineSnapshot = primaryEngine;
             if (!resultMap.isEmpty()) {
@@ -220,7 +259,7 @@ public class ChapterOverlayTranslator {
                 });
             }
 
-            if (missingIndices.isEmpty()) {
+            if (remaining.isEmpty()) {
                 final Map<Integer, String> doneMap = new HashMap<>(resultMap);
                 postCallback(() -> {
                     if (generation.get() == gen && listener != null) {
@@ -230,16 +269,40 @@ public class ChapterOverlayTranslator {
                 return;
             }
 
-            // 2. Translate missing paragraphs in outward chunks
+            // 2. Translate missing paragraphs dynamically outward from current viewport anchor
             String apiKey = apiKeySupplier.get();
             String lastError = null;
             String latestEngine = primaryEngine;
+            boolean isFirstBatch = true;
+            int consecutiveTotalFailures = 0;
 
-            for (int offset = 0; offset < missingIndices.size(); offset += BATCH_SIZE) {
-                if (generation.get() != gen) return;
+            while (!remaining.isEmpty()) {
+                if (generation.get() != gen || Thread.currentThread().isInterrupted()) return;
 
-                int end = Math.min(offset + BATCH_SIZE, missingIndices.size());
-                List<Integer> batchIndices = missingIndices.subList(offset, end);
+                final int currentAnchor = dynamicAnchor.get();
+                remaining.sort(
+                        Comparator.comparingInt((Integer idx) -> Math.abs(idx - currentAnchor))
+                                .thenComparingInt(idx -> idx)
+                );
+
+                int targetBatchSize = isFirstBatch ? FIRST_BATCH_SIZE : BATCH_SIZE;
+                int count = Math.min(targetBatchSize, remaining.size());
+                List<Integer> batchIndices = new ArrayList<>(remaining.subList(0, count));
+                remaining.subList(0, count).clear();
+
+                // Light pacing on distant background prefetch batches to avoid HTTP 429
+                boolean isDistantPrefetch = !isFirstBatch
+                        && Math.abs(batchIndices.get(0) - currentAnchor) > VIEWPORT_PREFETCH_RADIUS;
+                isFirstBatch = false;
+                if (isDistantPrefetch) {
+                    try {
+                        Thread.sleep(BACKGROUND_PACING_MS);
+                    } catch (InterruptedException ie) {
+                        return;
+                    }
+                    if (generation.get() != gen) return;
+                }
+
                 List<String> batchTexts = new ArrayList<>(batchIndices.size());
                 for (int idx : batchIndices) {
                     batchTexts.add(safeParas.get(idx).getFullText());
@@ -249,6 +312,7 @@ public class ChapterOverlayTranslator {
                     BatchResult batchResult = translateChunkWithPriority(batchTexts, resolvedTarget, apiKey);
                     if (generation.get() != gen || Thread.currentThread().isInterrupted()) return;
 
+                    consecutiveTotalFailures = 0;
                     latestEngine = batchResult.engineName;
                     List<TranslatedParagraphEntity> toPersist = new ArrayList<>(batchIndices.size());
                     long now = System.currentTimeMillis();
@@ -283,9 +347,17 @@ public class ChapterOverlayTranslator {
                         }
                     });
                 } catch (Exception ex) {
-                    if (generation.get() != gen || Thread.currentThread().isInterrupted()) return;
+                    if (generation.get() != gen || Thread.currentThread().isInterrupted()
+                            || ex instanceof InterruptedException) {
+                        return;
+                    }
                     logWarn("Batch translation failed: " + ex.getMessage());
                     lastError = ex.getMessage() != null ? ex.getMessage() : "Translation failed";
+                    consecutiveTotalFailures++;
+                    if (consecutiveTotalFailures >= MAX_CONSECUTIVE_TOTAL_FAILURES) {
+                        logWarn("Stopping chapter translation early after " + consecutiveTotalFailures + " consecutive failures");
+                        break;
+                    }
                 }
             }
 
@@ -353,9 +425,10 @@ public class ChapterOverlayTranslator {
     private BatchResult translateChunkWithPriority(List<String> texts, String targetLang, String apiKey) throws Exception {
         boolean hasApiKey = apiKey != null && !apiKey.trim().isEmpty();
         Exception lastEx = null;
+        long now = timeMillisSupplier.getAsLong();
 
-        // 1. Prioritize AI API engines first when API key is configured
-        if (hasApiKey) {
+        // 1. Prioritize AI API engines first when API key is configured and circuit breaker is closed
+        if (hasApiKey && now >= aiCooldownUntilMs.get()) {
             for (TranslatorEngine engine : engines) {
                 if (Thread.currentThread().isInterrupted()) {
                     throw new InterruptedException("Translation cancelled");
@@ -364,13 +437,16 @@ public class ChapterOverlayTranslator {
                 try {
                     List<String> out = invokeEngineBatch(engine, texts, "auto", targetLang, apiKey.trim());
                     if (out.size() == texts.size()) {
+                        consecutiveAiFailures.set(0);
+                        aiCooldownUntilMs.set(0L);
                         return new BatchResult(out, engine.name());
                     }
                 } catch (Exception ex) {
-                    if (Thread.currentThread().isInterrupted()) {
+                    if (Thread.currentThread().isInterrupted() || ex instanceof InterruptedException) {
                         throw ex;
                     }
                     lastEx = ex;
+                    recordAiFailure(ex.getMessage(), now);
                     logWarn(engine.name() + " batch failed, falling back: " + ex.getMessage());
                 }
             }
@@ -388,7 +464,7 @@ public class ChapterOverlayTranslator {
                     return new BatchResult(out, engine.name());
                 }
             } catch (Exception ex) {
-                if (Thread.currentThread().isInterrupted()) {
+                if (Thread.currentThread().isInterrupted() || ex instanceof InterruptedException) {
                     throw ex;
                 }
                 lastEx = ex;
@@ -400,6 +476,46 @@ public class ChapterOverlayTranslator {
             throw lastEx;
         }
         throw new Exception("No translation engine available");
+    }
+
+    private void recordAiFailure(@Nullable String message, long now) {
+        String kind = classifyErrorKind(message);
+        if (ERR_KIND_AUTH.equals(kind)) {
+            aiCooldownUntilMs.set(now + AI_COOLDOWN_AUTH_MS);
+            consecutiveAiFailures.set(MAX_CONSECUTIVE_AI_FAILURES);
+        } else if (ERR_KIND_RATE_LIMIT.equals(kind) || ERR_KIND_TIMEOUT.equals(kind)) {
+            aiCooldownUntilMs.set(now + AI_COOLDOWN_TRANSIENT_MS);
+            consecutiveAiFailures.set(MAX_CONSECUTIVE_AI_FAILURES);
+        } else {
+            int count = consecutiveAiFailures.incrementAndGet();
+            if (count >= MAX_CONSECUTIVE_AI_FAILURES) {
+                aiCooldownUntilMs.set(now + AI_COOLDOWN_TRANSIENT_MS);
+            }
+        }
+    }
+
+    @NonNull
+    public static String classifyErrorKind(@Nullable String errorMessage) {
+        if (errorMessage == null || errorMessage.trim().isEmpty()) {
+            return ERR_KIND_OTHER;
+        }
+        String lower = errorMessage.toLowerCase(Locale.ROOT);
+        if (lower.contains("401") || lower.contains("402") || lower.contains("403")
+                || lower.contains("api key") || lower.contains("unauthorized")
+                || lower.contains("forbidden") || lower.contains("insufficient")) {
+            return ERR_KIND_AUTH;
+        }
+        if (lower.contains("429") || lower.contains("rate limit") || lower.contains("too many requests")) {
+            return ERR_KIND_RATE_LIMIT;
+        }
+        if (lower.contains("timeout") || lower.contains("timed out")) {
+            return ERR_KIND_TIMEOUT;
+        }
+        if (lower.contains("unknownhost") || lower.contains("connect")
+                || lower.contains("network") || lower.contains("socket") || lower.contains("ssl")) {
+            return ERR_KIND_NETWORK;
+        }
+        return ERR_KIND_OTHER;
     }
 
     private List<String> invokeEngineBatch(
@@ -417,6 +533,9 @@ public class ChapterOverlayTranslator {
         }
         List<String> out = new ArrayList<>(texts.size());
         for (String text : texts) {
+            if (Thread.currentThread().isInterrupted()) {
+                throw new InterruptedException("Translation cancelled");
+            }
             String translated = engine.translate(text, from, to, apiKey);
             if (translated == null || translated.trim().isEmpty()) {
                 throw new Exception("Empty translation from " + engine.name());

@@ -8,7 +8,6 @@ import android.view.View;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.group12.api.ApiClient;
 import com.example.group12.db.entity.BookEntity;
@@ -20,8 +19,8 @@ import com.example.group12.databinding.ActivityBookDetailBinding;
 import com.example.group12.model.BookChaptersResponse;
 import com.example.group12.model.Chapter;
 import com.example.group12.util.AppExecutors;
+import com.example.group12.util.BaseActivity;
 import com.example.group12.util.BookCoverHelper;
-import com.example.group12.util.WindowInsetsHelper;
 
 import java.util.List;
 
@@ -29,7 +28,7 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-public class BookDetailActivity extends AppCompatActivity {
+public class BookDetailActivity extends BaseActivity {
 
     private ActivityBookDetailBinding binding;
     private boolean isFavorite = false;
@@ -46,8 +45,7 @@ public class BookDetailActivity extends AppCompatActivity {
         binding = ActivityBookDetailBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        WindowInsetsHelper.applyStandardInsets(
-                this,
+        applyStandardInsets(
                 binding.getRoot(),
                 binding.topBar,
                 binding.nestedScrollView,
