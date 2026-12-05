@@ -78,7 +78,7 @@
                     android:paddingTop="2dp"
                     android:paddingEnd="6dp"
                     android:paddingBottom="2dp"
-                    android:text="Văn học"
+                    android:text="@string/book_placeholder_category"
                     android:textColor="#2563EB"
                     android:textSize="10sp"
                     android:textStyle="bold" />
@@ -94,7 +94,7 @@
                     android:paddingTop="2dp"
                     android:paddingEnd="6dp"
                     android:paddingBottom="2dp"
-                    android:text="Đã hoàn thành"
+                    android:text="@string/adv_search_status_completed"
                     android:textColor="#16A34A"
                     android:textSize="10sp"
                     android:textStyle="bold" />
@@ -108,7 +108,7 @@
                 android:layout_marginTop="6dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Tên sách"
+                android:text="@string/book_placeholder_title"
                 android:textColor="#0F172A"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -121,7 +121,7 @@
                 android:layout_marginTop="2dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Tác giả"
+                android:text="@string/book_placeholder_author"
                 android:textColor="#64748B"
                 android:textSize="12sp" />
 
@@ -133,7 +133,7 @@
                 android:layout_marginTop="8dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Tiếng Việt"
+                android:text="@string/language_option_vi"
                 android:textColor="#9CA3AF"
                 android:textSize="11sp" />
         </LinearLayout>

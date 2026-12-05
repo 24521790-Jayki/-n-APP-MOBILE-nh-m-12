@@ -221,7 +221,7 @@ public class AudioPlayerActivity extends BaseActivity
             TtsMediaSessionService svc = TtsMediaSessionService.getInstance();
             if (svc == null) {
                 startService(new Intent(this, TtsMediaSessionService.class));
-                Toast.makeText(this, "Đang khởi động trình phát...", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.audio_player_starting_player), Toast.LENGTH_SHORT).show();
                 return;
             }
             if (bookContent != null) {
@@ -313,7 +313,7 @@ public class AudioPlayerActivity extends BaseActivity
         binding.dockTranscript.setVisibility(View.GONE);
         binding.progressTts.setVisibility(View.GONE);
         binding.seekBarAudio.setVisibility(View.VISIBLE);
-        binding.tvHeaderSubtitle.setText("FILE AUDIO NGOẠI TUYẾN");
+        binding.tvHeaderSubtitle.setText(getString(R.string.audio_player_header_offline));
         selectCenterTab(TAB_COVER);
 
         startService(new Intent(this, AudiobookPlaybackService.class));
@@ -325,7 +325,7 @@ public class AudioPlayerActivity extends BaseActivity
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (entity == null) {
-                    Toast.makeText(this, "Không tìm thấy file audio", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, getString(R.string.audio_player_not_found), Toast.LENGTH_SHORT).show();
                     finish();
                     return;
                 }
@@ -338,14 +338,14 @@ public class AudioPlayerActivity extends BaseActivity
                 binding.tvAudioBookAuthor.setText(
                         entity.getAuthor() != null && !entity.getAuthor().trim().isEmpty()
                                 ? entity.getAuthor()
-                                : "File âm thanh"
+                                : getString(R.string.audio_lib_audio_file_author)
                 );
                 String fmt = entity.getFormat() != null && !entity.getFormat().isEmpty()
                         ? entity.getFormat().toUpperCase(Locale.ROOT)
                         : "AUDIO";
-                binding.tvVoiceName.setText("Định dạng: " + fmt);
+                binding.tvVoiceName.setText(getString(R.string.audio_player_format_prefix, fmt));
                 binding.tvHeaderChapter.setText(entity.getTitle());
-                binding.tvChapterTitle.setText("Tệp âm thanh thiết bị");
+                binding.tvChapterTitle.setText(getString(R.string.audio_player_device_file));
                 binding.tvDockSpeed.setText(String.format(Locale.US, "%.2gx", entity.getPlaybackSpeed()));
 
                 AudiobookPlaybackService svc = AudiobookPlaybackService.getInstance();
@@ -393,7 +393,9 @@ public class AudioPlayerActivity extends BaseActivity
             if (!state.isActive && audiobookEntity == null) return;
 
             binding.btnPlayPause.setImageResource(state.isPlaying ? R.drawable.ic_pause : R.drawable.ic_play);
-            binding.tvAudioStatus.setText(state.isPlaying ? "Đang phát file âm thanh" : "Đã tạm dừng");
+            binding.tvAudioStatus.setText(getString(state.isPlaying
+                    ? R.string.audio_player_playing_audio
+                    : R.string.audio_player_paused_audio));
             binding.tvDockSpeed.setText(String.format(Locale.US, "%.2gx", state.speed));
 
             long duration = Math.max(1L, state.durationMs);
@@ -431,7 +433,7 @@ public class AudioPlayerActivity extends BaseActivity
         binding.dockTranscript.setVisibility(View.VISIBLE);
         binding.progressTts.setVisibility(View.VISIBLE);
         binding.seekBarAudio.setVisibility(View.GONE);
-        binding.tvHeaderSubtitle.setText("ĐANG PHÁT SÁCH NÓI TTS");
+        binding.tvHeaderSubtitle.setText(getString(R.string.audio_player_header_tts));
         selectCenterTab(currentTab);
 
         startService(new Intent(this, TtsMediaSessionService.class));
@@ -577,14 +579,14 @@ public class AudioPlayerActivity extends BaseActivity
                     }
                 }
                 binding.tvTranscriptLoading.setVisibility(View.GONE);
-                Toast.makeText(AudioPlayerActivity.this, "Không thể tải danh sách chương", Toast.LENGTH_SHORT).show();
+                Toast.makeText(AudioPlayerActivity.this, getString(R.string.audio_player_load_chaps_err), Toast.LENGTH_SHORT).show();
             }
 
             @Override
             public void onFailure(@NonNull Call<BookChaptersResponse> call, @NonNull Throwable t) {
                 if (isFinishing() || isDestroyed()) return;
                 binding.tvTranscriptLoading.setVisibility(View.GONE);
-                Toast.makeText(AudioPlayerActivity.this, "Lỗi kết nối: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+                Toast.makeText(AudioPlayerActivity.this, getString(R.string.audio_player_conn_err, t.getMessage()), Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -610,7 +612,7 @@ public class AudioPlayerActivity extends BaseActivity
                 Chapter chap = new Chapter();
                 chap.setChapterIndex(i);
                 String t = (src != null && src.getTitle() != null && !src.getTitle().trim().isEmpty())
-                        ? src.getTitle().trim() : ("Chương " + (i + 1));
+                        ? src.getTitle().trim() : getString(R.string.audio_chapter_format, i + 1);
                 chap.setTitle(t);
                 chapters.add(chap);
             }
@@ -645,7 +647,7 @@ public class AudioPlayerActivity extends BaseActivity
 
     private void loadApiChapterContent(int chapterNumber, boolean startPlayingAfterLoad) {
         binding.tvTranscriptLoading.setVisibility(View.VISIBLE);
-        binding.tvAudioStatus.setText("Đang tải nội dung Chương " + chapterNumber + "...");
+        binding.tvAudioStatus.setText(getString(R.string.audio_player_loading_chap_num, chapterNumber));
         ApiClient.getApiService().getChapterContent(currentBookId, chapterNumber).enqueue(new Callback<ChapterContentResponse>() {
             @Override
             public void onResponse(@NonNull Call<ChapterContentResponse> call, @NonNull Response<ChapterContentResponse> response) {
@@ -656,7 +658,7 @@ public class AudioPlayerActivity extends BaseActivity
                         int targetIdx = Math.max(0, chapterNumber - 1);
                         String title = binding.tvAudioBookTitle.getText() != null
                                 ? binding.tvAudioBookTitle.getText().toString() : "";
-                        BookContent parsed = ApiChapterParser.parseChapter(currentBookId, title, targetIdx, data);
+                        BookContent parsed = ApiChapterParser.parseChapter(AudioPlayerActivity.this, currentBookId, title, targetIdx, data);
                         Chapter parsedChapter = (parsed.getChapters() != null && !parsed.getChapters().isEmpty())
                                 ? parsed.getChapters().get(0) : null;
                         runOnUiThread(() -> {
@@ -666,7 +668,7 @@ public class AudioPlayerActivity extends BaseActivity
                                 while (bookContent.getChapters().size() <= targetIdx) {
                                     Chapter empty = new Chapter();
                                     empty.setChapterIndex(bookContent.getChapters().size());
-                                    empty.setTitle("Chương " + (bookContent.getChapters().size() + 1));
+                                    empty.setTitle(getString(R.string.audio_chapter_format, bookContent.getChapters().size() + 1));
                                     bookContent.getChapters().add(empty);
                                 }
                                 parsedChapter.setChapterIndex(targetIdx);
@@ -693,7 +695,7 @@ public class AudioPlayerActivity extends BaseActivity
                     });
                 } else {
                     binding.tvTranscriptLoading.setVisibility(View.GONE);
-                    binding.tvAudioStatus.setText("Không có nội dung chương");
+                    binding.tvAudioStatus.setText(getString(R.string.audio_player_no_chap_content));
                 }
             }
 
@@ -702,7 +704,7 @@ public class AudioPlayerActivity extends BaseActivity
                 if (isFinishing() || isDestroyed()) return;
                 binding.tvTranscriptLoading.setVisibility(View.GONE);
                 Log.e(TAG, "Loi tai noi dung chuong: " + t.getMessage());
-                Toast.makeText(AudioPlayerActivity.this, "Lỗi tải nội dung chương", Toast.LENGTH_SHORT).show();
+                Toast.makeText(AudioPlayerActivity.this, getString(R.string.audio_player_load_chap_err), Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -710,11 +712,11 @@ public class AudioPlayerActivity extends BaseActivity
     private void switchToTtsChapter(int targetChapterIndex, int targetParaIndex, boolean autoPlay) {
         if (bookContent == null || bookContent.getChapters() == null) return;
         if (targetChapterIndex < 0) {
-            Toast.makeText(this, "Đây là chương đầu tiên!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.reader_first_chapter_toast), Toast.LENGTH_SHORT).show();
             return;
         }
         if (targetChapterIndex >= bookContent.getChapters().size()) {
-            Toast.makeText(this, "Đây là chương cuối cùng!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.reader_last_chapter_toast), Toast.LENGTH_SHORT).show();
             return;
         }
         currentChapterIndex = targetChapterIndex;
@@ -765,7 +767,7 @@ public class AudioPlayerActivity extends BaseActivity
 
             int totalParas = Math.max(1, pos.totalParagraphs);
             updateTtsProgressBar(pos.paragraphIndex, totalParas);
-            binding.tvAudioStatus.setText("Đang phát Đoạn " + (pos.paragraphIndex + 1) + " / " + totalParas);
+            binding.tvAudioStatus.setText(getString(R.string.audio_player_playing_para_total, pos.paragraphIndex + 1, totalParas));
 
             int adapterPos = transcriptAdapter.setActiveParagraphIndex(pos.paragraphIndex);
             if (adapterPos >= 0 && currentTab == TAB_TRANSCRIPT) {
@@ -779,16 +781,16 @@ public class AudioPlayerActivity extends BaseActivity
             boolean playing = Boolean.TRUE.equals(isPlaying);
             binding.btnPlayPause.setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
             if (playing) {
-                binding.tvAudioStatus.setText("Đang phát Đoạn " + (currentParaIndex + 1));
+                binding.tvAudioStatus.setText(getString(R.string.audio_player_playing_para, currentParaIndex + 1));
             } else {
-                binding.tvAudioStatus.setText("Đã tạm dừng ở Đoạn " + (currentParaIndex + 1));
+                binding.tvAudioStatus.setText(getString(R.string.audio_player_paused_para, currentParaIndex + 1));
             }
         });
 
         TtsMediaSessionService.getLoadingChapterStateLive().observe(this, loading -> {
             if (isAudioFileMode) return;
             if (Boolean.TRUE.equals(loading)) {
-                binding.tvAudioStatus.setText("Đang tải chương tiếp theo...");
+                binding.tvAudioStatus.setText(getString(R.string.audio_player_loading_next_chap));
             }
         });
 
@@ -809,7 +811,7 @@ public class AudioPlayerActivity extends BaseActivity
                 ? Math.min(100, Math.max(0, Math.round(((float) paraIdx / (safeTotal - 1)) * 100f)))
                 : 100;
         binding.progressTts.setProgress(percent);
-        binding.tvTimeElapsed.setText("Đoạn " + (paraIdx + 1) + " / " + safeTotal);
+        binding.tvTimeElapsed.setText(getString(R.string.audio_player_para_progress, paraIdx + 1, safeTotal));
         binding.tvTimeRemaining.setText(percent + "%");
     }
 
@@ -822,7 +824,7 @@ public class AudioPlayerActivity extends BaseActivity
             AudiobookPlaybackService svc = AudiobookPlaybackService.getInstance();
             if (svc == null) {
                 startService(new Intent(this, AudiobookPlaybackService.class));
-                Toast.makeText(this, "Đang khởi tạo trình phát audio...", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.audio_player_init_player), Toast.LENGTH_SHORT).show();
                 return;
             }
             if (svc.hasActiveMedia()) {
@@ -855,7 +857,7 @@ public class AudioPlayerActivity extends BaseActivity
                     svc.startReading();
                 }
             } else {
-                Toast.makeText(this, "Đang tải nội dung chương...", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.audio_player_transcript_loading_short), Toast.LENGTH_SHORT).show();
             }
         }
     }
@@ -947,7 +949,7 @@ public class AudioPlayerActivity extends BaseActivity
         } else {
             favPrefs.edit().putBoolean("fav_" + currentBookId, isFavorite).apply();
         }
-        Toast.makeText(this, isFavorite ? "Đã thêm vào Yêu thích" : "Đã bỏ khỏi Yêu thích", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, getString(isFavorite ? R.string.audio_player_fav_added : R.string.audio_player_fav_removed), Toast.LENGTH_SHORT).show();
     }
 
     private void updateFavoriteIcon() {
@@ -963,10 +965,10 @@ public class AudioPlayerActivity extends BaseActivity
     private void showMoreOptionsMenu(View anchor) {
         PopupMenu menu = new PopupMenu(this, anchor);
         if (!isAudioFileMode) {
-            menu.getMenu().add(0, 1, 0, "Cài đặt giọng đọc & Phát âm");
-            menu.getMenu().add(0, 2, 1, "Chuyển sang đọc sách chữ");
+            menu.getMenu().add(0, 1, 0, getString(R.string.audio_player_menu_voice));
+            menu.getMenu().add(0, 2, 1, getString(R.string.audio_player_switch_text));
         }
-        menu.getMenu().add(0, 3, 2, "Dừng phát hoàn toàn");
+        menu.getMenu().add(0, 3, 2, getString(R.string.audio_player_menu_stop));
         menu.setOnMenuItemClickListener(item -> {
             int id = item.getItemId();
             if (id == 1) {
@@ -983,7 +985,7 @@ public class AudioPlayerActivity extends BaseActivity
                     TtsMediaSessionService svc = TtsMediaSessionService.getInstance();
                     if (svc != null) svc.stopAndClearSession();
                 }
-                Toast.makeText(this, "Đã dừng phát hoàn toàn", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.audio_player_stopped), Toast.LENGTH_SHORT).show();
                 finish();
                 return true;
             }
@@ -993,10 +995,10 @@ public class AudioPlayerActivity extends BaseActivity
     }
 
     private void showQuickSpeedDialog() {
-        final String[] labels = {"0.75x", "1.0x (Chuẩn)", "1.25x", "1.5x", "1.75x", "2.0x"};
+        final String[] labels = {"0.75x", getString(R.string.audio_player_speed_normal), "1.25x", "1.5x", "1.75x", "2.0x"};
         final float[] values = {0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f};
         new MaterialAlertDialogBuilder(this)
-                .setTitle("Chọn tốc độ phát")
+                .setTitle(getString(R.string.audio_player_speed_title))
                 .setItems(labels, (d, which) -> applyPlaybackSpeed(values[which]))
                 .show();
     }
@@ -1013,9 +1015,16 @@ public class AudioPlayerActivity extends BaseActivity
     }
 
     private void showTimerMenu() {
-        String[] options = {"Tắt hẹn giờ", "15 phút", "30 phút", "45 phút", "60 phút", "Tùy chỉnh..."};
+        String[] options = {
+                getString(R.string.sleep_timer_off),
+                getString(R.string.audio_player_timer_15m),
+                getString(R.string.audio_player_timer_30m),
+                getString(R.string.audio_player_timer_45m),
+                getString(R.string.audio_player_timer_60m),
+                getString(R.string.audio_player_timer_custom)
+        };
         new MaterialAlertDialogBuilder(this)
-                .setTitle("Hẹn giờ tắt tự động")
+                .setTitle(getString(R.string.audio_player_timer_title))
                 .setItems(options, (dialog, which) -> {
                     switch (which) {
                         case 0:
@@ -1045,28 +1054,28 @@ public class AudioPlayerActivity extends BaseActivity
     private void showCustomTimerInputDialog() {
         EditText edt = new EditText(this);
         edt.setInputType(InputType.TYPE_CLASS_NUMBER);
-        edt.setHint("Nhập số phút (1 - 480)");
+        edt.setHint(getString(R.string.audio_player_timer_custom_hint));
         int pad = Math.round(18 * getResources().getDisplayMetrics().density);
         LinearLayout box = new LinearLayout(this);
         box.setPadding(pad, pad / 2, pad, 0);
         box.addView(edt, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         new MaterialAlertDialogBuilder(this)
-                .setTitle("Hẹn giờ tắt tùy chỉnh")
+                .setTitle(getString(R.string.tts_timer_custom_title))
                 .setView(box)
-                .setPositiveButton("Đặt", (d, w) -> {
+                .setPositiveButton(getString(R.string.audio_player_timer_set_btn), (d, w) -> {
                     try {
                         int mins = Integer.parseInt(edt.getText().toString().trim());
                         if (mins > 0 && mins <= 480) {
                             applySleepTimer(mins);
                         } else {
-                            Toast.makeText(this, "Vui lòng nhập từ 1 đến 480 phút", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(this, getString(R.string.tts_timer_range_err), Toast.LENGTH_SHORT).show();
                         }
                     } catch (NumberFormatException e) {
-                        Toast.makeText(this, "Số phút không hợp lệ", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, getString(R.string.tts_timer_invalid_err), Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton("Hủy", null)
+                .setNegativeButton(getString(R.string.btn_cancel), null)
                 .show();
     }
 
@@ -1086,7 +1095,9 @@ public class AudioPlayerActivity extends BaseActivity
         }
         Toast.makeText(
                 this,
-                minutes <= 0 ? "Đã tắt hẹn giờ" : "Đã hẹn giờ tắt sau " + minutes + " phút",
+                minutes <= 0
+                        ? getString(R.string.tts_timer_off_toast)
+                        : getString(R.string.audio_player_timer_set_toast, minutes),
                 Toast.LENGTH_SHORT
         ).show();
     }
@@ -1100,7 +1111,7 @@ public class AudioPlayerActivity extends BaseActivity
             binding.tvDockTimer.setText(String.format(Locale.US, "%02d:%02d", mins, secs));
             binding.tvDockTimer.setTextColor(Color.parseColor("#7C3AED"));
         } else {
-            binding.tvDockTimer.setText("Hẹn giờ");
+            binding.tvDockTimer.setText(getString(R.string.audio_player_dock_timer));
             binding.tvDockTimer.setTextColor(Color.parseColor("#1E293B"));
         }
     }
@@ -1138,7 +1149,7 @@ public class AudioPlayerActivity extends BaseActivity
             ttsService.setVoice(voice);
         }
         if (voice != null) {
-            binding.tvVoiceName.setText("Giọng: " + TtsEngineHelper.formatVoiceDisplayName(this, voice, 0));
+            binding.tvVoiceName.setText(getString(R.string.audio_player_voice_prefix, TtsEngineHelper.formatVoiceDisplayName(this, voice, 0)));
         }
     }
 
@@ -1153,7 +1164,7 @@ public class AudioPlayerActivity extends BaseActivity
                 refreshVoiceChipLabel();
             }
         }, 600L);
-        Toast.makeText(this, "Đã chuyển Engine TTS", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, getString(R.string.audio_player_tts_engine_switched), Toast.LENGTH_SHORT).show();
     }
 
     private void refreshVoiceChipLabel() {
@@ -1172,25 +1183,26 @@ public class AudioPlayerActivity extends BaseActivity
             if (targetName != null) {
                 for (int i = 0; i < voices.size(); i++) {
                     if (targetName.equals(voices.get(i).getName())) {
-                        binding.tvVoiceName.setText("Giọng: " + TtsEngineHelper.formatVoiceDisplayName(this, voices.get(i), i));
+                        binding.tvVoiceName.setText(getString(R.string.audio_player_voice_prefix, TtsEngineHelper.formatVoiceDisplayName(this, voices.get(i), i)));
                         return;
                     }
                 }
             }
         }
-        binding.tvVoiceName.setText("Giọng đọc: AI Tiếng Việt");
+        binding.tvVoiceName.setText(getString(R.string.audio_player_voice_default));
     }
 
     private void updateChapterUi(int chapterIdx) {
-        String chapterTitleStr = "Chương " + (chapterIdx + 1);
+        String chapterTitleStr = getString(R.string.audio_chapter_format, chapterIdx + 1);
         if (bookContent != null && bookContent.getChapters() != null && chapterIdx < bookContent.getChapters().size()) {
             Chapter chap = bookContent.getChapters().get(chapterIdx);
             if (chap.getTitle() != null && !chap.getTitle().trim().isEmpty()) {
                 chapterTitleStr = chap.getTitle().trim();
             }
         }
-        String totalSuffix = totalChapters > 0 ? (" / " + totalChapters) : "";
-        binding.tvHeaderChapter.setText("Chương " + (chapterIdx + 1) + totalSuffix);
+        binding.tvHeaderChapter.setText(totalChapters > 0
+                ? getString(R.string.audio_chapter_header_total, chapterIdx + 1, totalChapters)
+                : getString(R.string.audio_chapter_format, chapterIdx + 1));
         binding.tvChapterTitle.setText(chapterTitleStr);
     }
 

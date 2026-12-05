@@ -25,8 +25,10 @@ import com.example.group12.api.UsersApi;
 import com.example.group12.databinding.ActivityProfileBinding;
 import com.example.group12.LibraryActivity;
 import com.example.group12.util.BaseActivity;
+import com.example.group12.util.LanguageManager;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.Calendar;
 import java.util.List;
@@ -67,6 +69,12 @@ public class ProfileActivity extends BaseActivity {
 
         // Load today's reading time
         loadTodayReadingTime();
+
+        // Hiển thị ngôn ngữ hiện tại
+        updateLanguageDisplay();
+
+        // Chọn ngôn ngữ
+        binding.cardLanguage.setOnClickListener(v -> showLanguagePickerDialog());
 
         // Sách đã tải lên
         binding.cardUploadedBooks.setOnClickListener(v -> {
@@ -184,7 +192,7 @@ public class ProfileActivity extends BaseActivity {
                         .putString("reader_font", savedFont)
                         .apply();
 
-                Toast.makeText(ProfileActivity.this, "Đã lưu cài đặt đọc sách", Toast.LENGTH_SHORT).show();
+                Toast.makeText(ProfileActivity.this, getString(R.string.profile_reading_settings_saved), Toast.LENGTH_SHORT).show();
                 sheetDialog.dismiss();
             });
         });
@@ -237,7 +245,38 @@ public class ProfileActivity extends BaseActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        updateLanguageDisplay();
         refreshRealProfileCounts();
+    }
+
+    private void updateLanguageDisplay() {
+        String currentLang = LanguageManager.getCurrentLanguage(this);
+        binding.tvCurrentLanguage.setText(LanguageManager.getDisplayName(currentLang));
+    }
+
+    private void showLanguagePickerDialog() {
+        String[] labels = {
+                getString(R.string.language_option_vi),
+                getString(R.string.language_option_en)
+        };
+        String[] codes = {
+                LanguageManager.LANG_VI,
+                LanguageManager.LANG_EN
+        };
+        String currentCode = LanguageManager.getCurrentLanguage(this);
+        int checkedItem = LanguageManager.LANG_EN.equals(currentCode) ? 1 : 0;
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.language_dialog_title)
+                .setSingleChoiceItems(labels, checkedItem, (dialog, which) -> {
+                    dialog.dismiss();
+                    String chosenCode = codes[which];
+                    if (!chosenCode.equals(currentCode)) {
+                        LanguageManager.setLanguage(ProfileActivity.this, chosenCode);
+                    }
+                })
+                .setNegativeButton(R.string.btn_cancel, null)
+                .show();
     }
 
     private void refreshRealProfileCounts() {
@@ -280,7 +319,7 @@ public class ProfileActivity extends BaseActivity {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 binding.tvOfflineSummary.setText(
-                        totalOfflineBooks + " sách · " + totalOfflineAudios + " audio");
+                        getString(R.string.profile_offline_summary, totalOfflineBooks, totalOfflineAudios));
             });
         });
 
@@ -290,7 +329,7 @@ public class ProfileActivity extends BaseActivity {
                         this, sessionManager.getUserId());
         String token = sessionManager.getToken();
         if (token == null || token.trim().isEmpty() || uploadedIds.isEmpty()) {
-            binding.tvUploadedApprovedBadge.setText("Đã duyệt: 0");
+            binding.tvUploadedApprovedBadge.setText(getString(R.string.profile_uploaded_approved, 0));
             binding.tvUploadedPendingBadge.setVisibility(View.GONE);
             return;
         }
@@ -314,14 +353,15 @@ public class ProfileActivity extends BaseActivity {
                         }
                     }
                 }
-                binding.tvUploadedApprovedBadge.setText("Đã duyệt: " + approved);
+                binding.tvUploadedApprovedBadge.setText(getString(R.string.profile_uploaded_approved, approved));
                 binding.tvUploadedPendingBadge.setVisibility(View.GONE);
             }
 
             @Override
             public void onFailure(Call<com.example.group12.api.BooksResponse> call, Throwable t) {
                 if (isFinishing() || isDestroyed()) return;
-                binding.tvUploadedApprovedBadge.setText("Đã duyệt: " + uploadedIds.size());
+                binding.tvUploadedApprovedBadge.setText(
+                        getString(R.string.profile_uploaded_approved, uploadedIds.size()));
                 binding.tvUploadedPendingBadge.setVisibility(View.GONE);
             }
         });
@@ -354,7 +394,7 @@ public class ProfileActivity extends BaseActivity {
         if (userId <= 0 || token == null || token.isEmpty()) {
             Toast.makeText(
                     this,
-                    "Vui lòng đăng nhập lại.",
+                    getString(R.string.profile_relogin_required),
                     Toast.LENGTH_SHORT
             ).show();
             return;
@@ -387,19 +427,19 @@ public class ProfileActivity extends BaseActivity {
                         } else if (response.code() == 401) {
                             Toast.makeText(
                                     ProfileActivity.this,
-                                    "Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.",
+                                    getString(R.string.profile_session_expired),
                                     Toast.LENGTH_LONG
                             ).show();
                         } else if (response.code() == 403) {
                             Toast.makeText(
                                     ProfileActivity.this,
-                                    "Bạn không có quyền xem hồ sơ này.",
+                                    getString(R.string.profile_forbidden),
                                     Toast.LENGTH_SHORT
                             ).show();
                         } else {
                             Toast.makeText(
                                     ProfileActivity.this,
-                                    "Không thể tải thông tin hồ sơ.",
+                                    getString(R.string.profile_load_failed),
                                     Toast.LENGTH_SHORT
                             ).show();
                         }
@@ -416,7 +456,7 @@ public class ProfileActivity extends BaseActivity {
 
                         Toast.makeText(
                                 ProfileActivity.this,
-                                "Không thể kết nối Backend: " + t.getMessage(),
+                                getString(R.string.profile_connect_failed, t.getMessage()),
                                 Toast.LENGTH_LONG
                         ).show();
                     }
@@ -433,23 +473,23 @@ public class ProfileActivity extends BaseActivity {
     }
 
     private String formatDuration(long durationMs) {
-        if (durationMs <= 0) return "0 phút";
-        
+        if (durationMs <= 0) return getString(R.string.duration_zero_min);
+
         long hours = durationMs / (1000 * 60 * 60);
         long minutes = (durationMs / (1000 * 60)) % 60;
-        
+
         if (hours > 0) {
-            return hours + " giờ " + minutes + " phút";
+            return getString(R.string.duration_hours_minutes, hours, minutes);
         } else {
-            return minutes + " phút";
+            return getString(R.string.duration_minutes, minutes);
         }
     }
 
     private void displayRole(String role) {
         if ("admin".equalsIgnoreCase(role)) {
-            binding.tvUserRole.setText("Quản trị viên");
+            binding.tvUserRole.setText(R.string.role_admin);
         } else {
-            binding.tvUserRole.setText("Độc giả");
+            binding.tvUserRole.setText(R.string.role_reader);
         }
     }
 

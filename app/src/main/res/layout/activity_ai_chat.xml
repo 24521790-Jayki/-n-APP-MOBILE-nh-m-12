@@ -48,7 +48,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Hỏi đáp AI"
+                android:text="@string/ai_chat_header_label"
                 android:textColor="#7C3AED"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -58,7 +58,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Tác phẩm đang đọc"
+                android:text="@string/ai_chat_default_book"
                 android:textColor="#111827"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -73,7 +73,7 @@
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:minHeight="32dp"
-            android:text="Đổi nhân vật AI"
+            android:text="@string/ai_chat_change_character"
             android:textAllCaps="false"
             android:textColor="#7C3AED"
             android:textSize="11sp"
@@ -126,7 +126,7 @@
                     android:background="@null"
                     android:focusable="true"
                     android:focusableInTouchMode="true"
-                    android:hint="Hỏi thêm về cuốn sách..."
+                    android:hint="@string/ai_chat_input_hint_short"
                     android:imeOptions="flagNoExtractUi"
                     android:inputType="textCapSentences|textMultiLine"
                     android:maxLines="3"
@@ -173,7 +173,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:gravity="center"
-            android:text="AI có thể nhầm lẫn. Hãy đối chiếu với sách khi cần."
+            android:text="@string/ai_chat_disclaimer"
             android:textColor="#9CA3AF"
             android:textSize="9sp" />
     </LinearLayout>
@@ -241,7 +241,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Tác phẩm đang đọc"
+                            android:text="@string/ai_chat_default_book"
                             android:textColor="#111827"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -264,7 +264,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="4dp"
-                                android:text="AI đã đọc xong cuốn sách này"
+                                android:text="@string/ai_chat_ai_read_done"
                                 android:textColor="#6B7280"
                                 android:textSize="11sp" />
                         </LinearLayout>
@@ -279,7 +279,7 @@
                 android:layout_marginTop="4dp"
                 android:layout_marginBottom="12dp"
                 android:gravity="center"
-                android:text="ⓘ  Hội thoại &amp; trích dẫn minh họa"
+                android:text="@string/ai_chat_sample_divider"
                 android:textColor="#9CA3AF"
                 android:textSize="11sp" />
 
@@ -316,7 +316,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
-                            android:text="Bạn đồng hành AI"
+                            android:text="@string/ai_chat_companion_label"
                             android:textColor="#7C3AED"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -327,7 +327,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:lineSpacingExtra="3sp"
-                        android:text="Tôi là trợ lý AI phân tích sách. Bạn muốn hỏi gì về cuốn sách này?"
+                        android:text="@string/ai_chat_companion_greeting"
                         android:textColor="#111827"
                         android:textSize="13sp" />
                 </LinearLayout>
@@ -360,7 +360,7 @@
                             android:layout_height="wrap_content"
                             android:paddingHorizontal="12dp"
                             android:paddingVertical="8dp"
-                            android:text="Tóm tắt chương này  ↗"
+                            android:text="@string/ai_chat_quick_1"
                             android:textColor="#7C3AED"
                             android:textSize="12sp" />
                     </com.google.android.material.card.MaterialCardView>
@@ -380,7 +380,7 @@
                             android:layout_height="wrap_content"
                             android:paddingHorizontal="12dp"
                             android:paddingVertical="8dp"
-                            android:text="Bài học rút ra là gì?  ↗"
+                            android:text="@string/ai_chat_quick_2"
                             android:textColor="#7C3AED"
                             android:textSize="12sp" />
                     </com.google.android.material.card.MaterialCardView>
@@ -399,7 +399,7 @@
                             android:layout_height="wrap_content"
                             android:paddingHorizontal="12dp"
                             android:paddingVertical="8dp"
-                            android:text="Phân tích tâm lý nhân vật chính  ↗"
+                            android:text="@string/ai_chat_quick_3"
                             android:textColor="#7C3AED"
                             android:textSize="12sp" />
                     </com.google.android.material.card.MaterialCardView>
@@ -427,7 +427,7 @@
                         android:layout_height="wrap_content"
                         android:maxWidth="280dp"
                         android:padding="14dp"
-                        android:text="Vì sao Nora dần thay đổi cách nhìn về những nuối tiếc của mình?"
+                        android:text="@string/ai_chat_sample_user_msg"
                         android:textColor="#FFFFFF"
                         android:textSize="13sp" />
                 </com.google.android.material.card.MaterialCardView>
@@ -436,7 +436,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Bạn · 9:41"
+                    android:text="@string/ai_chat_sample_user_time"
                     android:textColor="#9CA3AF"
                     android:textSize="9sp" />
             </LinearLayout>
@@ -475,7 +475,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
-                            android:text="Từ nuối tiếc đến tự thấu hiểu"
+                            android:text="@string/ai_chat_sample_ai_title"
                             android:textColor="#111827"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -486,7 +486,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:lineSpacingExtra="4sp"
-                        android:text="Nora từng nghĩ những lựa chọn đã bỏ lỡ là nguyên nhân của mọi bất hạnh. Khi thử các cuộc đời khác, cô nhận ra: một lối rẽ không bảo đảm hạnh phúc.\n\nĐiều thay đổi là cách cô nhìn chính mình — bớt tự trách và mở lòng với những khả năng ở hiện tại."
+                        android:text="@string/ai_chat_sample_ai_body"
                         android:textColor="#333333"
                         android:textSize="13sp" />
 
@@ -509,7 +509,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:padding="6dp"
-                                android:text="📖  Chương 4 · tr. 52"
+                                android:text="@string/ai_chat_sample_cite_1"
                                 android:textColor="#7C3AED"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
@@ -528,7 +528,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:padding="6dp"
-                                android:text="📖  Chương 7 · tr. 96"
+                                android:text="@string/ai_chat_sample_cite_2"
                                 android:textColor="#7C3AED"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
@@ -539,7 +539,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Vị trí minh họa, chưa đối chiếu bản sách"
+                        android:text="@string/ai_chat_sample_location_note"
                         android:textColor="#9CA3AF"
                         android:textSize="10sp" />
 

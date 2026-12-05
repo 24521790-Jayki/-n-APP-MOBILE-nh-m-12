@@ -115,7 +115,7 @@ public class BookDetailActivity extends AppCompatActivity {
             updateFavoriteIcon();
             Toast.makeText(
                     this,
-                    isFavorite ? "Đã thêm vào danh sách yêu thích!" : "Đã bỏ khỏi danh sách yêu thích",
+                    getString(isFavorite ? R.string.book_detail_favorite_added : R.string.book_detail_favorite_removed),
                     Toast.LENGTH_SHORT
             ).show();
         });
@@ -297,17 +297,17 @@ public class BookDetailActivity extends AppCompatActivity {
                         int size = chapters.size();
 
                         if (size >= 1) {
-                            binding.tvChapter1Title.setText("Chương 1: " + chapters.get(0).getTitle());
+                            binding.tvChapter1Title.setText(getString(R.string.chapter_numbered_title_format, 1, chapters.get(0).getTitle()));
                             binding.layoutChapter1.setVisibility(View.VISIBLE);
                         }
                         if (size >= 2) {
-                            binding.tvChapter2Title.setText("Chương 2: " + chapters.get(1).getTitle());
+                            binding.tvChapter2Title.setText(getString(R.string.chapter_numbered_title_format, 2, chapters.get(1).getTitle()));
                             binding.layoutChapter2.setVisibility(View.VISIBLE);
                         } else {
                             binding.layoutChapter2.setVisibility(View.GONE);
                         }
                         if (size >= 3) {
-                            binding.tvChapter3Title.setText("Chương 3: " + chapters.get(2).getTitle());
+                            binding.tvChapter3Title.setText(getString(R.string.chapter_numbered_title_format, 3, chapters.get(2).getTitle()));
                             binding.layoutChapter3.setVisibility(View.VISIBLE);
                         } else {
                             binding.layoutChapter3.setVisibility(View.GONE);

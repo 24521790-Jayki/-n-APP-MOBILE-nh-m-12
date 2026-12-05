@@ -40,7 +40,7 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Đăng tải sách của bạn"
+            android:text="@string/upload_title"
             android:textColor="#111827"
             android:textSize="17sp"
             android:textStyle="bold" />
@@ -95,7 +95,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="Nhận file EPUB, PDF, TXT"
+                        android:text="@string/upload_supported_formats"
                         android:textColor="#6B7280"
                         android:textSize="11sp" />
 
@@ -104,7 +104,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="34dp"
                         android:layout_marginTop="8dp"
-                        android:text="+ Chọn file từ máy"
+                        android:text="@string/upload_choose_file"
                         android:textAllCaps="false"
                         android:textColor="#FFFFFF"
                         android:textSize="11sp"
@@ -119,7 +119,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="42dp"
                         android:layout_marginTop="8dp"
-                        android:text="🗑  Xóa sách"
+                        android:text="@string/upload_delete_book"
                         android:textAllCaps="false"
                         android:textColor="#FFFFFF"
                         android:textSize="14sp"
@@ -136,7 +136,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Tên sách"
+                android:text="@string/upload_book_title_label"
                 android:textColor="#374151"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -155,7 +155,7 @@
                     android:id="@+id/etBookTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Nhập tên sách"
+                    android:hint="@string/upload_book_title_hint"
                     android:textColor="#111827"
                     android:textSize="13sp" />
             </com.google.android.material.textfield.TextInputLayout>
@@ -179,7 +179,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Tác giả"
+                        android:text="@string/upload_author_label"
                         android:textColor="#374151"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -198,7 +198,7 @@
                             android:id="@+id/etAuthor"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:hint="Tên tác giả"
+                            android:hint="@string/upload_author_hint"
                             android:textColor="#111827"
                             android:textSize="13sp" />
                     </com.google.android.material.textfield.TextInputLayout>
@@ -215,7 +215,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Thể loại"
+                        android:text="@string/upload_category_label"
                         android:textColor="#374151"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -234,7 +234,7 @@
                             android:id="@+id/actvCategory"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:hint="Chọn thể loại"
+                            android:hint="@string/upload_category_hint"
                             android:inputType="none"
                             android:textColor="#111827"
                             android:textSize="13sp" />
@@ -247,7 +247,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Mô tả"
+                android:text="@string/upload_description_label"
                 android:textColor="#374151"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -267,7 +267,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="top"
-                    android:hint="Giới thiệu ngắn về nội dung sách..."
+                    android:hint="@string/upload_description_hint"
                     android:minLines="2"
                     android:lines="2"
                     android:textColor="#111827"
@@ -302,7 +302,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
                         android:layout_weight="1"
-                        android:text="Sách tải lên sẽ được kiểm duyệt nội dung trước khi xuất bản rộng rãi."
+                        android:text="@string/upload_moderation_notice"
                         android:textColor="#92400E"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -314,7 +314,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="42dp"
                 android:layout_marginTop="10dp"
-                android:text="🚀  Gửi sách kiểm duyệt"
+                android:text="@string/upload_submit_review"
                 android:textAllCaps="false"
                 android:textColor="#FFFFFF"
                 android:textSize="14sp"
@@ -329,7 +329,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:layout_marginBottom="6dp"
-                android:text="Sách đã tải lên của bạn"
+                android:text="@string/upload_recent_section"
                 android:textColor="#111827"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -372,7 +372,7 @@
                         android:paddingTop="3dp"
                         android:paddingEnd="8dp"
                         android:paddingBottom="3dp"
-                        android:text="Đang chờ duyệt"
+                        android:text="@string/uploaded_status_pending"
                         android:textColor="#D97706"
                         android:textSize="10sp"
                         android:textStyle="bold" />
@@ -391,7 +391,7 @@
                             android:layout_height="wrap_content"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Những ngày bình yên"
+                            android:text="@string/upload_sample_pending_title"
                             android:textColor="#111827"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -402,7 +402,7 @@
                             android:layout_marginTop="1dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="EPUB · Vừa tải lên"
+                            android:text="@string/upload_sample_pending_meta"
                             android:textColor="#6B7280"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -446,7 +446,7 @@
                         android:paddingTop="3dp"
                         android:paddingEnd="8dp"
                         android:paddingBottom="3dp"
-                        android:text="Đã duyệt"
+                        android:text="@string/uploaded_status_approved"
                         android:textColor="#16A34A"
                         android:textSize="10sp"
                         android:textStyle="bold" />
@@ -465,7 +465,7 @@
                             android:layout_height="wrap_content"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Hành trình của tôi"
+                            android:text="@string/upload_sample_approved_title"
                             android:textColor="#111827"
                             android:textSize="13sp"
                             android:textStyle="bold" />

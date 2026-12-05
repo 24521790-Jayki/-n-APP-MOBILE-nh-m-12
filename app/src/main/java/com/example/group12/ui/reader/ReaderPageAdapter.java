@@ -136,7 +136,9 @@ public class ReaderPageAdapter extends RecyclerView.Adapter<ReaderPageAdapter.Pa
                 iv.setAdjustViewBounds(true);
                 iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
                 iv.setMaxHeight(dpToPx(container, 320));
-                iv.setContentDescription(slice.imageAltText != null ? slice.imageAltText : "Hình ảnh sách");
+                iv.setContentDescription(slice.imageAltText != null
+                        ? slice.imageAltText
+                        : container.getContext().getString(R.string.reader_image_desc));
                 ReaderParagraphAdapter.loadImageAsync(iv, slice.imageUrl);
                 container.addView(iv);
                 continue;

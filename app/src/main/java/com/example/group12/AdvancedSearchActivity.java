@@ -34,14 +34,24 @@ import retrofit2.Response;
 
 public class AdvancedSearchActivity extends AppCompatActivity {
 
+    public static final String SORT_RELEVANT = "relevant";
+    public static final String SORT_UPDATED = "updated";
+    public static final String SORT_VIEWS = "views";
+
+    public static final String STATUS_ALL = "all";
+    public static final String STATUS_COMPLETED = "completed";
+    public static final String STATUS_ONGOING = "ongoing";
+
+    public static final String ALL_CATEGORIES_KEY = "__all_categories__";
+
     private ActivityAdvancedSearchBinding binding;
     private final List<String> categoryNames = new ArrayList<>();
     private final List<String> serverCategories = new ArrayList<>();
     private final List<String> discoveredEpubGenres = new ArrayList<>();
     private final LinkedHashSet<String> selectedGenres = new LinkedHashSet<>();
 
-    private String selectedSort = "Liên quan nhất";
-    private String selectedStatus = "Tất cả";
+    private String selectedSort = SORT_RELEVANT;
+    private String selectedStatus = STATUS_ALL;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -50,8 +60,8 @@ public class AdvancedSearchActivity extends AppCompatActivity {
         setContentView(binding.getRoot());
 
         if (savedInstanceState != null) {
-            selectedSort = savedInstanceState.getString("selectedSort", "Liên quan nhất");
-            selectedStatus = savedInstanceState.getString("selectedStatus", "Tất cả");
+            selectedSort = savedInstanceState.getString("selectedSort", SORT_RELEVANT);
+            selectedStatus = savedInstanceState.getString("selectedStatus", STATUS_ALL);
             ArrayList<String> savedGenres = savedInstanceState.getStringArrayList("selectedGenres");
             if (savedGenres != null) {
                 selectedGenres.addAll(savedGenres);
@@ -80,7 +90,8 @@ public class AdvancedSearchActivity extends AppCompatActivity {
             if (position >= 0 && position < categoryNames.size()) {
                 String picked = categoryNames.get(position);
                 selectedGenres.clear();
-                if (!"Tất cả thể loại".equalsIgnoreCase(picked)) {
+                String allLabel = getString(R.string.adv_search_all_categories);
+                if (!allLabel.equalsIgnoreCase(picked)) {
                     selectedGenres.add(picked);
                 }
                 refreshGenreChipsSelection();
@@ -112,9 +123,9 @@ public class AdvancedSearchActivity extends AppCompatActivity {
     }
 
     private void setupSortChips() {
-        binding.chipSortRelevant.setOnClickListener(v -> selectSort("Liên quan nhất"));
-        binding.chipSortUpdated.setOnClickListener(v -> selectSort("Mới cập nhật"));
-        binding.chipSortViews.setOnClickListener(v -> selectSort("Lượt xem nhiều"));
+        binding.chipSortRelevant.setOnClickListener(v -> selectSort(SORT_RELEVANT));
+        binding.chipSortUpdated.setOnClickListener(v -> selectSort(SORT_UPDATED));
+        binding.chipSortViews.setOnClickListener(v -> selectSort(SORT_VIEWS));
         updateSortChipStyles();
     }
 
@@ -124,15 +135,15 @@ public class AdvancedSearchActivity extends AppCompatActivity {
     }
 
     private void updateSortChipStyles() {
-        setChipStyle(binding.chipSortRelevant, "Liên quan nhất".equals(selectedSort));
-        setChipStyle(binding.chipSortUpdated, "Mới cập nhật".equals(selectedSort));
-        setChipStyle(binding.chipSortViews, "Lượt xem nhiều".equals(selectedSort));
+        setChipStyle(binding.chipSortRelevant, SORT_RELEVANT.equals(selectedSort));
+        setChipStyle(binding.chipSortUpdated, SORT_UPDATED.equals(selectedSort));
+        setChipStyle(binding.chipSortViews, SORT_VIEWS.equals(selectedSort));
     }
 
     private void setupStatusChips() {
-        binding.chipStatusAll.setOnClickListener(v -> selectStatus("Tất cả"));
-        binding.chipStatusCompleted.setOnClickListener(v -> selectStatus("Đã hoàn thành"));
-        binding.chipStatusOngoing.setOnClickListener(v -> selectStatus("Đang ra"));
+        binding.chipStatusAll.setOnClickListener(v -> selectStatus(STATUS_ALL));
+        binding.chipStatusCompleted.setOnClickListener(v -> selectStatus(STATUS_COMPLETED));
+        binding.chipStatusOngoing.setOnClickListener(v -> selectStatus(STATUS_ONGOING));
         updateStatusChipStyles();
     }
 
@@ -142,9 +153,9 @@ public class AdvancedSearchActivity extends AppCompatActivity {
     }
 
     private void updateStatusChipStyles() {
-        setChipStyle(binding.chipStatusAll, "Tất cả".equals(selectedStatus));
-        setChipStyle(binding.chipStatusCompleted, "Đã hoàn thành".equals(selectedStatus));
-        setChipStyle(binding.chipStatusOngoing, "Đang ra".equals(selectedStatus));
+        setChipStyle(binding.chipStatusAll, STATUS_ALL.equals(selectedStatus));
+        setChipStyle(binding.chipStatusCompleted, STATUS_COMPLETED.equals(selectedStatus));
+        setChipStyle(binding.chipStatusOngoing, STATUS_ONGOING.equals(selectedStatus));
     }
 
     private void setChipStyle(Chip chip, boolean isActive) {
@@ -173,13 +184,13 @@ public class AdvancedSearchActivity extends AppCompatActivity {
         }
         refreshGenreChipsSelection();
 
-        selectedSort = "Liên quan nhất";
-        selectedStatus = "Tất cả";
+        selectedSort = SORT_RELEVANT;
+        selectedStatus = STATUS_ALL;
 
         updateSortChipStyles();
         updateStatusChipStyles();
 
-        Toast.makeText(this, "Đã đặt lại bộ lọc", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, getString(R.string.adv_search_reset_toast), Toast.LENGTH_SHORT).show();
     }
 
     private void applyFilters() {
@@ -187,14 +198,15 @@ public class AdvancedSearchActivity extends AppCompatActivity {
                 ? binding.edtKeyword.getText().toString().trim() : "";
 
         ArrayList<String> genresToSend = new ArrayList<>(selectedGenres);
+        String allLabel = getString(R.string.adv_search_all_categories);
         if (genresToSend.isEmpty() && binding.dropdownCategory != null && binding.dropdownCategory.getText() != null) {
             String typed = binding.dropdownCategory.getText().toString().trim();
-            if (!typed.isEmpty() && !"Tất cả thể loại".equalsIgnoreCase(typed)) {
+            if (!typed.isEmpty() && !allLabel.equalsIgnoreCase(typed)) {
                 genresToSend.add(typed);
             }
         }
         String categorySummary = genresToSend.isEmpty()
-                ? "Tất cả thể loại"
+                ? ALL_CATEGORIES_KEY
                 : String.join(", ", genresToSend);
 
         Intent intent = new Intent(AdvancedSearchActivity.this, AdvancedSearchResultsActivity.class);
@@ -273,7 +285,7 @@ public class AdvancedSearchActivity extends AppCompatActivity {
         sortedGenres.sort(String.CASE_INSENSITIVE_ORDER);
 
         categoryNames.clear();
-        categoryNames.add("Tất cả thể loại");
+        categoryNames.add(getString(R.string.adv_search_all_categories));
         categoryNames.addAll(sortedGenres);
 
         if (binding.dropdownCategory != null) {

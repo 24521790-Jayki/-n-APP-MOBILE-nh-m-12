@@ -42,7 +42,7 @@
             android:layout_toEndOf="@id/btnBack"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Tra từ &amp; Dịch thuật AI"
+            android:text="@string/dict_top_title"
             android:textColor="#111827"
             android:textSize="17sp"
             android:textStyle="bold" />
@@ -63,7 +63,7 @@
                 android:layout_height="wrap_content"
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="6dp"
-                android:text="Anh - Việt ∨"
+                android:text="EN - VI ∨"
                 android:textColor="#00796B"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -90,7 +90,7 @@
             android:layout_width="0dp"
             android:layout_height="48dp"
             android:layout_weight="2"
-            android:text="Nghe đọc thử"
+            android:text="@string/dict_listen_trial"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
             android:textSize="14sp"
@@ -111,7 +111,7 @@
             android:layout_height="48dp"
             android:layout_marginStart="12dp"
             android:layout_weight="1"
-            android:text="Đóng"
+            android:text="@string/btn_close"
             android:textAllCaps="false"
             android:textColor="#00796B"
             android:textSize="14sp"
@@ -166,7 +166,7 @@
                             android:layout_height="wrap_content"
                             android:layout_alignParentStart="true"
                             android:layout_centerVertical="true"
-                            android:text="Đoạn văn đã chọn"
+                            android:text="@string/dict_selected_label"
                             android:textColor="#00796B"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -196,7 +196,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:id="@+id/tvNote"
-                        android:text="Nội dung minh họa do Trạm đọc sáng tác."
+                        android:text="@string/dict_sample_note"
                         android:textColor="#00796B"
                         android:textSize="10sp" />
                 </LinearLayout>
@@ -242,7 +242,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="8dp"
-                                android:text="Bản dịch AI"
+                                android:text="@string/dict_ai_translation_label"
                                 android:textColor="#111827"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -254,7 +254,7 @@
                             android:layout_alignParentEnd="true"
                             android:layout_centerVertical="true"
                             android:id="@+id/tvEngineBadge"
-                            android:text="Theo ngữ cảnh"
+                            android:text="@string/dict_context_badge"
                             android:textColor="#00796B"
                             android:textSize="11sp" />
                     </RelativeLayout>
@@ -265,7 +265,7 @@
                         android:layout_marginTop="12dp"
                         android:lineSpacingExtra="4sp"
                         android:id="@+id/tvTranslated"
-                        android:text="Cô lật trang sách, hít một hơi thật sâu. Lần đầu tiên sau nhiều tuần, cô cảm thấy tương lai như một cánh cửa đang rộng mở."
+                        android:text=""
                         android:textColor="#333333"
                         android:textSize="14sp" />
 
@@ -294,7 +294,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_alignParentStart="true"
                                     android:layout_centerVertical="true"
-                                    android:text="Giải thích ngữ cảnh"
+                                    android:text="@string/dict_explain_context_label"
                                     android:textColor="#00796B"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
@@ -316,7 +316,7 @@
                                 android:layout_marginTop="8dp"
                                 android:lineSpacingExtra="3sp"
                                 android:id="@+id/tvExplain"
-                                android:text="“An open door” ẩn dụ cho cơ hội và hy vọng. Hơi thở sâu cho thấy cô đang bình tâm, sẵn sàng đón nhận một khởi đầu mới."
+                                android:text="@string/dict_sample_explain"
                                 android:textColor="#6B7280"
                                 android:textSize="13sp" />
                         </LinearLayout>
@@ -363,7 +363,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="8dp"
-                                android:text="Từ điển &amp; Từ vựng"
+                                android:text="@string/dict_vocab_title"
                                 android:textColor="#111827"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -375,7 +375,7 @@
                             android:layout_alignParentEnd="true"
                             android:layout_centerVertical="true"
                             android:id="@+id/tvDictCount"
-                            android:text="2 từ / cụm từ"
+                            android:text="@string/dict_sample_count"
                             android:textColor="#9CA3AF"
                             android:textSize="11sp" />
                     </RelativeLayout>
@@ -427,7 +427,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Danh từ · hơi thở, take a deep breath: hít sâu."
+                        android:text="@string/dict_sample_meaning_1"
                         android:textColor="#6B7280"
                         android:textSize="12sp" />
 
@@ -485,7 +485,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Cụm danh từ · cánh cửa rộng mở, cơ hội mới."
+                        android:text="@string/dict_sample_meaning_2"
                         android:textColor="#6B7280"
                         android:textSize="12sp" />
 
@@ -495,7 +495,7 @@
                         android:layout_height="40dp"
                         android:layout_marginTop="16dp"
                         android:id="@+id/btnSaveVocab"
-                        android:text="LLưu vào Từ vựng của tôi"
+                        android:text="@string/dict_save_word"
                         android:textAllCaps="false"
                         android:textColor="#00796B"
                         android:textSize="12sp"

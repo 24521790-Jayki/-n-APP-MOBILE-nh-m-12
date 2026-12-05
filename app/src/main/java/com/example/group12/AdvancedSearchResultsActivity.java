@@ -39,10 +39,10 @@ public class AdvancedSearchResultsActivity extends AppCompatActivity {
     private final List<AdvancedSearchItem> allItems = new ArrayList<>();
 
     private String query = "";
-    private String category = "Tất cả thể loại";
+    private String category = "";
     private final List<String> selectedCategories = new ArrayList<>();
-    private String sortBy = "Liên quan nhất";
-    private String status = "Tất cả";
+    private String sortBy = AdvancedSearchActivity.SORT_RELEVANT;
+    private String status = AdvancedSearchActivity.STATUS_ALL;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -72,25 +72,27 @@ public class AdvancedSearchResultsActivity extends AppCompatActivity {
         if (incomingQuery != null) query = incomingQuery;
         if (incomingCategories != null && !incomingCategories.isEmpty()) {
             for (String g : incomingCategories) {
-                if (g != null && !g.trim().isEmpty() && !"Tất cả thể loại".equalsIgnoreCase(g.trim())) {
+                if (g != null && !isAllCategoriesToken(g)) {
                     selectedCategories.add(g.trim());
                 }
             }
-        } else if (incomingCategory != null && !incomingCategory.trim().isEmpty()
-                && !"Tất cả thể loại".equalsIgnoreCase(incomingCategory.trim())) {
+        } else if (incomingCategory != null && !isAllCategoriesToken(incomingCategory)) {
             selectedCategories.addAll(EpubContentParser.parseGenreTokens(incomingCategory));
         }
 
-        if (!selectedCategories.isEmpty()) {
-            category = String.join(", ", selectedCategories);
-        }
-        if (incomingSortBy != null) sortBy = incomingSortBy;
-        if (incomingStatus != null && !incomingStatus.isEmpty()) status = incomingStatus;
+        category = !selectedCategories.isEmpty()
+                ? String.join(", ", selectedCategories)
+                : getString(R.string.adv_search_all_categories);
+        sortBy = normalizeSortKey(incomingSortBy);
+        status = normalizeStatusKey(incomingStatus);
 
-        String summary = "Từ khóa: \"" + (query.isEmpty() ? "Tất cả" : query) + "\"" +
-                " • Thể loại: " + category +
-                " • Trạng thái: " + status +
-                " • Sắp xếp: " + sortBy;
+        String summary = getString(
+                R.string.adv_search_summary_format,
+                query.isEmpty() ? getString(R.string.adv_search_status_all) : query,
+                category,
+                getStatusDisplayLabel(status),
+                getSortDisplayLabel(sortBy)
+        );
         binding.tvFilterSummaryText.setText(summary);
 
         fetchBooksAndFilter();
@@ -158,13 +160,13 @@ public class AdvancedSearchResultsActivity extends AppCompatActivity {
                     repo.enrichBookFromEpubCache(b);
                     String title = (b.getTitle() != null && !b.getTitle().trim().isEmpty())
                             ? b.getTitle().trim()
-                            : "Không tiêu đề";
+                            : getString(R.string.book_untitled);
                     String author = (b.getAuthor() != null && !b.getAuthor().trim().isEmpty())
                             ? b.getAuthor().trim()
-                            : "Khuyết danh";
+                            : getString(R.string.unknown_author);
                     String catName = (b.getCategoryName() != null && !b.getCategoryName().trim().isEmpty())
                             ? b.getCategoryName().trim()
-                            : "Tổng hợp";
+                            : getString(R.string.book_general_category);
                     String initial = buildInitial(title);
 
                     built.add(new AdvancedSearchItem(
@@ -173,8 +175,8 @@ public class AdvancedSearchResultsActivity extends AppCompatActivity {
                             author,
                             catName,
                             b.getServerCategoryName(),
-                            "Đã hoàn thành",
-                            "Tiếng Việt",
+                            getString(R.string.adv_search_status_completed),
+                            getString(R.string.language_option_vi),
                             initial,
                             b.getCoverImagePath(),
                             b.getDescription(),
@@ -191,13 +193,13 @@ public class AdvancedSearchResultsActivity extends AppCompatActivity {
                     BookRepository.CachedEpubMetadata meta = repo.ensureMetadataExtractedFromEpub(entity.getBookId());
                     String title = (meta != null && EpubContentParser.isUsableTitle(meta.title))
                             ? meta.title
-                            : (entity.getTitle() != null && !entity.getTitle().trim().isEmpty() ? entity.getTitle().trim() : "Không tiêu đề");
+                            : (entity.getTitle() != null && !entity.getTitle().trim().isEmpty() ? entity.getTitle().trim() : getString(R.string.book_untitled));
                     String author = (meta != null && EpubContentParser.isUsableAuthor(meta.author))
                             ? meta.author
-                            : (entity.getAuthor() != null && !entity.getAuthor().trim().isEmpty() ? entity.getAuthor().trim() : "Khuyết danh");
+                            : (entity.getAuthor() != null && !entity.getAuthor().trim().isEmpty() ? entity.getAuthor().trim() : getString(R.string.unknown_author));
                     String catName = (meta != null && !meta.joinedGenres.isEmpty())
                             ? meta.joinedGenres
-                            : (entity.getCategoryName() != null && !entity.getCategoryName().trim().isEmpty() ? entity.getCategoryName().trim() : "Cục bộ");
+                            : (entity.getCategoryName() != null && !entity.getCategoryName().trim().isEmpty() ? entity.getCategoryName().trim() : getString(R.string.book_local_category));
                     String coverPath = (entity.getCoverImagePath() != null && !entity.getCoverImagePath().trim().isEmpty())
                             ? entity.getCoverImagePath()
                             : (meta != null ? meta.coverPath : null);
@@ -207,8 +209,8 @@ public class AdvancedSearchResultsActivity extends AppCompatActivity {
                             author,
                             catName,
                             null,
-                            "Đã hoàn thành",
-                            "Tiếng Việt",
+                            getString(R.string.adv_search_status_completed),
+                            getString(R.string.language_option_vi),
                             buildInitial(title),
                             coverPath,
                             entity.getDescription(),
@@ -232,6 +234,65 @@ public class AdvancedSearchResultsActivity extends AppCompatActivity {
         return t.substring(0, Math.min(2, t.length())).toUpperCase(Locale.getDefault());
     }
 
+    private static boolean isAllCategoriesToken(String raw) {
+        if (raw == null) return true;
+        String trimmed = raw.trim();
+        return trimmed.isEmpty()
+                || AdvancedSearchActivity.ALL_CATEGORIES_KEY.equalsIgnoreCase(trimmed)
+                || "Tất cả thể loại".equalsIgnoreCase(trimmed)
+                || "All categories".equalsIgnoreCase(trimmed);
+    }
+
+    private static String normalizeSortKey(String raw) {
+        if (raw == null) return AdvancedSearchActivity.SORT_RELEVANT;
+        String trimmed = raw.trim();
+        if (AdvancedSearchActivity.SORT_UPDATED.equalsIgnoreCase(trimmed)
+                || "Mới cập nhật".equalsIgnoreCase(trimmed)) {
+            return AdvancedSearchActivity.SORT_UPDATED;
+        }
+        if (AdvancedSearchActivity.SORT_VIEWS.equalsIgnoreCase(trimmed)
+                || "Lượt xem nhiều".equalsIgnoreCase(trimmed)) {
+            return AdvancedSearchActivity.SORT_VIEWS;
+        }
+        return AdvancedSearchActivity.SORT_RELEVANT;
+    }
+
+    private static String normalizeStatusKey(String raw) {
+        if (raw == null) return AdvancedSearchActivity.STATUS_ALL;
+        String trimmed = raw.trim();
+        if (AdvancedSearchActivity.STATUS_COMPLETED.equalsIgnoreCase(trimmed)
+                || "Đã hoàn thành".equalsIgnoreCase(trimmed)
+                || "Completed".equalsIgnoreCase(trimmed)) {
+            return AdvancedSearchActivity.STATUS_COMPLETED;
+        }
+        if (AdvancedSearchActivity.STATUS_ONGOING.equalsIgnoreCase(trimmed)
+                || "Đang ra".equalsIgnoreCase(trimmed)
+                || "Ongoing".equalsIgnoreCase(trimmed)) {
+            return AdvancedSearchActivity.STATUS_ONGOING;
+        }
+        return AdvancedSearchActivity.STATUS_ALL;
+    }
+
+    private String getSortDisplayLabel(String key) {
+        if (AdvancedSearchActivity.SORT_UPDATED.equals(key)) {
+            return getString(R.string.adv_search_sort_updated);
+        }
+        if (AdvancedSearchActivity.SORT_VIEWS.equals(key)) {
+            return getString(R.string.adv_search_sort_views);
+        }
+        return getString(R.string.adv_search_sort_relevant);
+    }
+
+    private String getStatusDisplayLabel(String key) {
+        if (AdvancedSearchActivity.STATUS_COMPLETED.equals(key)) {
+            return getString(R.string.adv_search_status_completed);
+        }
+        if (AdvancedSearchActivity.STATUS_ONGOING.equals(key)) {
+            return getString(R.string.adv_search_status_ongoing);
+        }
+        return getString(R.string.adv_search_status_all);
+    }
+
     public static boolean matchesAllGenres(String category, String serverCategory, List<String> requiredGenres) {
         if (requiredGenres == null || requiredGenres.isEmpty()) {
             return true;
@@ -251,12 +312,10 @@ public class AdvancedSearchResultsActivity extends AppCompatActivity {
         }
 
         for (String req : requiredGenres) {
-            if (req == null) continue;
-            String trimmed = req.trim();
-            if (trimmed.isEmpty() || "Tất cả thể loại".equalsIgnoreCase(trimmed)) {
+            if (isAllCategoriesToken(req)) {
                 continue;
             }
-            if (!availableTokensLower.contains(trimmed.toLowerCase(Locale.ROOT))) {
+            if (!availableTokensLower.contains(req.trim().toLowerCase(Locale.ROOT))) {
                 return false;
             }
         }
@@ -266,8 +325,8 @@ public class AdvancedSearchResultsActivity extends AppCompatActivity {
     private void filterAdvancedResults(
             String q,
             List<String> genres,
-            String st,
-            String sort
+            String statusKey,
+            String sortKey
     ) {
         List<AdvancedSearchItem> matched = new ArrayList<>();
         String lowerQuery = q != null ? q.trim().toLowerCase(Locale.getDefault()) : "";
@@ -280,14 +339,15 @@ public class AdvancedSearchResultsActivity extends AppCompatActivity {
                     || (item.getServerCategory() != null && item.getServerCategory().toLowerCase(Locale.getDefault()).contains(lowerQuery));
 
             boolean matchesCategory = matchesAllGenres(item.getCategory(), item.getServerCategory(), genres);
-            boolean matchesStatus = "Tất cả".equals(st) || item.getStatus().equalsIgnoreCase(st);
+            String itemStatusKey = normalizeStatusKey(item.getStatus());
+            boolean matchesStatus = AdvancedSearchActivity.STATUS_ALL.equals(statusKey) || itemStatusKey.equals(statusKey);
 
             if (matchesQuery && matchesCategory && matchesStatus) {
                 matched.add(item);
             }
         }
 
-        if ("Mới cập nhật".equals(sort) || "Lượt xem nhiều".equals(sort)) {
+        if (AdvancedSearchActivity.SORT_UPDATED.equals(sortKey) || AdvancedSearchActivity.SORT_VIEWS.equals(sortKey)) {
             matched.sort((a, b) -> Integer.compare(b.getBookId(), a.getBookId()));
         } else if (!lowerQuery.isEmpty()) {
             matched.sort((a, b) -> {

@@ -17,7 +17,6 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.group12.adapter.AudioLibraryAdapter;
@@ -34,7 +33,8 @@ import com.example.group12.db.entity.ReadingProgress;
 import com.example.group12.service.AudiobookPlaybackService;
 import com.example.group12.util.AppExecutors;
 import com.example.group12.util.AudioImportValidator;
-import com.example.group12.util.WindowInsetsHelper;
+import com.example.group12.util.BaseActivity;
+import com.example.group12.util.LanguageManager;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -53,7 +53,7 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-public class AudioLibraryActivity extends AppCompatActivity {
+public class AudioLibraryActivity extends BaseActivity {
 
     private ActivityAudioLibraryBinding binding;
     private AudioLibraryAdapter adapter;
@@ -71,8 +71,7 @@ public class AudioLibraryActivity extends AppCompatActivity {
         binding = ActivityAudioLibraryBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        WindowInsetsHelper.applyStandardInsets(
-                this,
+        applyStandardInsets(
                 binding.getRoot(),
                 binding.topBar,
                 binding.rvAudioBooks,
@@ -173,9 +172,13 @@ public class AudioLibraryActivity extends AppCompatActivity {
     }
 
     private void showSortDialog() {
-        String[] options = {"Nghe gần đây", "Tên sách A-Z", "Tiến độ cao nhất"};
+        String[] options = {
+                getString(R.string.audio_lib_sort_recent),
+                getString(R.string.audio_lib_sort_az),
+                getString(R.string.audio_lib_sort_progress)
+        };
         new MaterialAlertDialogBuilder(this)
-                .setTitle("Sắp xếp sách nói")
+                .setTitle(getString(R.string.audio_lib_sort_title))
                 .setItems(options, (d, which) -> {
                     adapter.setSort(which);
                     updateEmptyAndCountState();
@@ -203,8 +206,8 @@ public class AudioLibraryActivity extends AppCompatActivity {
     private void showAudioItemMenu(AudioLibraryAdapter.AudioLibraryItem item, View anchor) {
         if (!item.isAudioFile) return;
         PopupMenu popup = new PopupMenu(this, anchor);
-        popup.getMenu().add(0, 1, 0, "Phát ngay");
-        popup.getMenu().add(0, 2, 1, "Xóa file audio khỏi thư viện");
+        popup.getMenu().add(0, 1, 0, getString(R.string.audio_lib_menu_play));
+        popup.getMenu().add(0, 2, 1, getString(R.string.audio_lib_menu_delete));
         popup.setOnMenuItemClickListener(menuItem -> {
             if (menuItem.getItemId() == 1) {
                 openPlayerForItem(item, true);
@@ -220,9 +223,9 @@ public class AudioLibraryActivity extends AppCompatActivity {
 
     private void confirmDeleteAudioFile(AudioLibraryAdapter.AudioLibraryItem item) {
         new MaterialAlertDialogBuilder(this)
-                .setTitle("Xóa file audio")
-                .setMessage("Xóa \"" + item.title + "\" khỏi danh sách Sách nói?")
-                .setPositiveButton("Xóa", (d, w) -> AppExecutors.getInstance().io().execute(() -> {
+                .setTitle(getString(R.string.audio_lib_delete_title))
+                .setMessage(getString(R.string.audio_lib_delete_msg, item.title))
+                .setPositiveButton(getString(R.string.btn_delete), (d, w) -> AppExecutors.getInstance().io().execute(() -> {
                     AudiobookPlaybackService svc = AudiobookPlaybackService.getInstance();
                     if (svc != null && svc.getCurrentEntity() != null
                             && svc.getCurrentEntity().getId() == item.audiobookId) {
@@ -242,11 +245,11 @@ public class AudioLibraryActivity extends AppCompatActivity {
                         db.audiobookDao().deleteById(entity.getId());
                     }
                     runOnUiThread(() -> {
-                        Toast.makeText(this, "Đã xóa file audio", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, getString(R.string.audio_lib_deleted), Toast.LENGTH_SHORT).show();
                         loadAudioLibraryData();
                     });
                 }))
-                .setNegativeButton("Hủy", null)
+                .setNegativeButton(getString(R.string.btn_cancel), null)
                 .show();
     }
 
@@ -268,14 +271,14 @@ public class AudioLibraryActivity extends AppCompatActivity {
         String previewName = queryDisplayName(uri);
         if (!AudioImportValidator.isSupportedAudioCandidate(mimeType, previewName)) {
             new MaterialAlertDialogBuilder(this)
-                    .setTitle("Không phải tệp âm thanh")
-                    .setMessage("Vui lòng chọn tệp âm thanh hợp lệ (.mp3, .m4a, .m4b, .ogg, .wav, .flac).")
-                    .setPositiveButton("Đóng", null)
+                    .setTitle(getString(R.string.audio_lib_invalid_type_title))
+                    .setMessage(getString(R.string.audio_lib_invalid_type_msg))
+                    .setPositiveButton(getString(R.string.btn_close), null)
                     .show();
             return;
         }
 
-        Toast.makeText(this, "Đang kiểm tra và nhập tệp âm thanh...", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, getString(R.string.audio_lib_importing), Toast.LENGTH_SHORT).show();
         AppExecutors.getInstance().io().execute(() -> {
             AppDatabase db = AppDatabase.getInstance(getApplicationContext());
             LocalAudiobookEntity existing = db.audiobookDao().findByUriSync(uri.toString());
@@ -284,7 +287,7 @@ public class AudioLibraryActivity extends AppCompatActivity {
                     if (isFinishing() || isDestroyed()) return;
                     Toast.makeText(
                             this,
-                            "\"" + existing.getTitle() + "\" đã có trong Thư viện Sách nói.",
+                            getString(R.string.audio_lib_already_exists, existing.getTitle()),
                             Toast.LENGTH_SHORT
                     ).show();
                 });
@@ -319,13 +322,14 @@ public class AudioLibraryActivity extends AppCompatActivity {
                 deleteQuietly(destFile);
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
-                    Toast.makeText(this, "Không thể đọc tệp âm thanh đã chọn.", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, getString(R.string.audio_lib_read_failed), Toast.LENGTH_LONG).show();
                 });
                 return;
             }
 
+            android.content.Context loc = LanguageManager.getLocalizedContext(this);
             String title = AudioImportValidator.stripExtension(previewName);
-            String author = "File âm thanh";
+            String author = loc.getString(R.string.audio_lib_audio_file_author);
             long durationMs = 0L;
             String hasAudioFlag = null;
             String coverPath = null;
@@ -377,16 +381,16 @@ public class AudioLibraryActivity extends AppCompatActivity {
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
                     new MaterialAlertDialogBuilder(this)
-                            .setTitle("Tệp âm thanh không hợp lệ")
-                            .setMessage("Tệp bị hỏng, không có luồng âm thanh hoặc không thể phát được.")
-                            .setPositiveButton("Đóng", null)
+                            .setTitle(getString(R.string.audio_lib_corrupt_title))
+                            .setMessage(getString(R.string.audio_lib_corrupt_msg))
+                            .setPositiveButton(getString(R.string.btn_close), null)
                             .show();
                 });
                 return;
             }
 
             LocalAudiobookEntity entity = new LocalAudiobookEntity();
-            entity.setTitle(title != null && !title.isEmpty() ? title : "Sách nói mới");
+            entity.setTitle(title != null && !title.isEmpty() ? title : loc.getString(R.string.audio_lib_new_audiobook));
             entity.setAuthor(author);
             entity.setUriString(uri.toString());
             entity.setFilePath(destFile.getAbsolutePath());
@@ -411,12 +415,10 @@ public class AudioLibraryActivity extends AppCompatActivity {
                         return;
                     }
                     new MaterialAlertDialogBuilder(this)
-                            .setTitle("Tệp âm thanh ngắn")
-                            .setMessage("Tệp \"" + entity.getTitle() + "\" dài "
-                                    + AudioImportValidator.formatShortTime(dur)
-                                    + " (dưới 5 phút) — có thể là bản nhạc hoặc đoạn ghi âm ngắn chứ không phải sách nói.\n\nBạn vẫn muốn thêm vào Thư viện Sách nói?")
-                            .setPositiveButton("Vẫn thêm", (d, w) -> persistImportedAudiobook(entity, tempAudio, tempCover))
-                            .setNegativeButton("Hủy", (d, w) -> AppExecutors.getInstance().io().execute(() -> {
+                            .setTitle(getString(R.string.audio_lib_short_title))
+                            .setMessage(getString(R.string.audio_lib_short_msg, entity.getTitle(), AudioImportValidator.formatShortTime(dur)))
+                            .setPositiveButton(getString(R.string.audio_lib_still_add), (d, w) -> persistImportedAudiobook(entity, tempAudio, tempCover))
+                            .setNegativeButton(getString(R.string.btn_cancel), (d, w) -> AppExecutors.getInstance().io().execute(() -> {
                                 deleteQuietly(tempAudio);
                                 deleteQuietly(tempCover);
                             }))
@@ -447,10 +449,10 @@ public class AudioLibraryActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (insertedId > 0L) {
-                    Toast.makeText(this, "Đã thêm: " + entity.getTitle(), Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, getString(R.string.audio_lib_added, entity.getTitle()), Toast.LENGTH_SHORT).show();
                     loadAudioLibraryData();
                 } else {
-                    Toast.makeText(this, "Không thể nhập file audio", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, getString(R.string.audio_lib_import_failed), Toast.LENGTH_SHORT).show();
                 }
             });
         });
@@ -506,6 +508,7 @@ public class AudioLibraryActivity extends AppCompatActivity {
 
             List<AudioLibraryAdapter.AudioLibraryItem> items = new ArrayList<>();
 
+            android.content.Context loc = LanguageManager.getLocalizedContext(this);
             // 1. File audio that (.mp3, .m4a, .m4b)
             if (audioFiles != null) {
                 for (LocalAudiobookEntity a : audioFiles) {
@@ -515,8 +518,8 @@ public class AudioLibraryActivity extends AppCompatActivity {
                             : 0;
                     String meta = a.getDurationMs() > 0L
                             ? (hasProg ? formatShortTime(a.getPositionMs()) + " / " + formatShortTime(a.getDurationMs())
-                            : "Thời lượng " + formatShortTime(a.getDurationMs()))
-                            : "File âm thanh";
+                            : loc.getString(R.string.audio_lib_duration_format, formatShortTime(a.getDurationMs())))
+                            : loc.getString(R.string.audio_lib_audio_file_author);
                     String fmt = a.getFormat() != null && !a.getFormat().isEmpty() ? a.getFormat() : "AUDIO";
                     items.add(new AudioLibraryAdapter.AudioLibraryItem(
                             true,
@@ -542,6 +545,7 @@ public class AudioLibraryActivity extends AppCompatActivity {
                 for (BookEntity entity : localBooks) {
                     seenBookIds.add(entity.getBookId());
                     items.add(buildTtsItem(
+                            loc,
                             entity.getBookId(),
                             entity.getTitle(),
                             entity.getAuthor(),
@@ -566,6 +570,7 @@ public class AudioLibraryActivity extends AppCompatActivity {
                         }
                     }
                     items.add(buildTtsItem(
+                            loc,
                             b.getBookID(),
                             b.getTitle(),
                             b.getAuthor(),
@@ -585,6 +590,7 @@ public class AudioLibraryActivity extends AppCompatActivity {
     }
 
     private AudioLibraryAdapter.AudioLibraryItem buildTtsItem(
+            android.content.Context loc,
             int bookId,
             String title,
             String author,
@@ -596,8 +602,8 @@ public class AudioLibraryActivity extends AppCompatActivity {
         int chapNum = progress != null ? Math.max(1, progress.getChapterIndex() + 1) : 1;
         int paraIdx = progress != null ? Math.max(0, progress.getParagraphIndex()) : 0;
         String meta = hasProg
-                ? ("Chương " + chapNum + " · Đoạn " + (paraIdx + 1))
-                : "Sẵn sàng nghe TTS";
+                ? loc.getString(R.string.audio_lib_chapter_para_format, chapNum, paraIdx + 1)
+                : loc.getString(R.string.audio_lib_ready_tts);
         int pct = hasProg ? Math.min(95, Math.max(8, chapNum * 10)) : 0;
         long updatedAt = progress != null ? Math.max(progress.getUpdatedAt(), fallbackUpdatedAt) : fallbackUpdatedAt;
 
@@ -608,7 +614,7 @@ public class AudioLibraryActivity extends AppCompatActivity {
                 title,
                 author,
                 coverPath,
-                "Sách nói TTS",
+                loc.getString(R.string.audio_lib_filter_tts),
                 meta,
                 pct,
                 hasProg,
@@ -620,7 +626,7 @@ public class AudioLibraryActivity extends AppCompatActivity {
 
     private void updateEmptyAndCountState() {
         int count = adapter.getFilteredCount();
-        binding.tvAudioCount.setText(count + " mục có thể nghe");
+        binding.tvAudioCount.setText(getString(R.string.audio_lib_count_format, count));
         if (count == 0) {
             binding.layoutEmptyAudio.setVisibility(View.VISIBLE);
             binding.rvAudioBooks.setVisibility(View.GONE);

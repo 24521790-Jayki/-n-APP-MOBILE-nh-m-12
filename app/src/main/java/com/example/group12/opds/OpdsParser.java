@@ -1,5 +1,11 @@
 package com.example.group12.opds;
 
+import android.content.Context;
+
+import androidx.annotation.Nullable;
+
+import com.example.group12.R;
+import com.example.group12.util.LanguageManager;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -25,6 +31,10 @@ public final class OpdsParser {
     }
 
     public static OpdsFeed parse(String payload, String baseUrl) {
+        return parse(null, payload, baseUrl);
+    }
+
+    public static OpdsFeed parse(@Nullable Context context, String payload, String baseUrl) {
         if (payload == null) {
             OpdsFeed empty = new OpdsFeed();
             empty.baseUrl = baseUrl;
@@ -32,12 +42,17 @@ public final class OpdsParser {
         }
         String trimmed = payload.trim();
         if (trimmed.startsWith("{")) {
-            return parseOpds2Json(trimmed, baseUrl);
+            return parseOpds2Json(context, trimmed, baseUrl);
         }
-        return parseOpds1Atom(trimmed, baseUrl);
+        return parseOpds1Atom(context, trimmed, baseUrl);
     }
 
     public static OpdsFeed parseOpds1Atom(String xml, String baseUrl) {
+        return parseOpds1Atom(null, xml, baseUrl);
+    }
+
+    public static OpdsFeed parseOpds1Atom(@Nullable Context context, String xml, String baseUrl) {
+        Context loc = context != null ? LanguageManager.getLocalizedContext(context) : null;
         OpdsFeed feed = new OpdsFeed();
         feed.baseUrl = baseUrl;
 
@@ -71,7 +86,8 @@ public final class OpdsParser {
             if (idEl != null) entry.id = idEl.text().trim();
 
             Element eTitle = firstDirectChild(entryEl, "title");
-            entry.title = eTitle != null ? cleanText(eTitle.text()) : "Không có tiêu đề";
+            entry.title = eTitle != null ? cleanText(eTitle.text())
+                    : (loc != null ? loc.getString(R.string.opds_untitled) : "Không có tiêu đề");
 
             List<String> authors = new ArrayList<>();
             for (Element authorEl : entryEl.select("author > name")) {
@@ -142,6 +158,11 @@ public final class OpdsParser {
     }
 
     public static OpdsFeed parseOpds2Json(String json, String baseUrl) {
+        return parseOpds2Json(null, json, baseUrl);
+    }
+
+    public static OpdsFeed parseOpds2Json(@Nullable Context context, String json, String baseUrl) {
+        Context loc = context != null ? LanguageManager.getLocalizedContext(context) : null;
         OpdsFeed feed = new OpdsFeed();
         feed.baseUrl = baseUrl;
 
@@ -179,7 +200,9 @@ public final class OpdsParser {
                 if (href == null || href.isEmpty()) continue;
                 OpdsFeed.OpdsEntry entry = new OpdsFeed.OpdsEntry();
                 entry.title = getJsonString(nav, "title");
-                if (entry.title == null || entry.title.isEmpty()) entry.title = "Danh mục";
+                if (entry.title == null || entry.title.isEmpty()) {
+                    entry.title = loc != null ? loc.getString(R.string.opds_category_default) : "Danh mục";
+                }
                 entry.navigationUrl = href;
                 feed.entries.add(entry);
             }
@@ -187,7 +210,7 @@ public final class OpdsParser {
 
         // Publications (books)
         if (root.has("publications") && root.get("publications").isJsonArray()) {
-            parseOpds2Publications(root.getAsJsonArray("publications"), baseUrl, feed.entries);
+            parseOpds2Publications(root.getAsJsonArray("publications"), baseUrl, feed.entries, loc);
         }
 
         // Groups (OPDS 2.0 grouped collections)
@@ -196,7 +219,7 @@ public final class OpdsParser {
                 if (!gEl.isJsonObject()) continue;
                 JsonObject group = gEl.getAsJsonObject();
                 if (group.has("publications") && group.get("publications").isJsonArray()) {
-                    parseOpds2Publications(group.getAsJsonArray("publications"), baseUrl, feed.entries);
+                    parseOpds2Publications(group.getAsJsonArray("publications"), baseUrl, feed.entries, loc);
                 }
                 if (group.has("navigation") && group.get("navigation").isJsonArray()) {
                     for (JsonElement nEl : group.getAsJsonArray("navigation")) {
@@ -216,7 +239,7 @@ public final class OpdsParser {
         return feed;
     }
 
-    private static void parseOpds2Publications(JsonArray publications, String baseUrl, List<OpdsFeed.OpdsEntry> out) {
+    private static void parseOpds2Publications(JsonArray publications, String baseUrl, List<OpdsFeed.OpdsEntry> out, @Nullable Context loc) {
         for (JsonElement pEl : publications) {
             if (!pEl.isJsonObject()) continue;
             JsonObject pub = pEl.getAsJsonObject();
@@ -230,7 +253,7 @@ public final class OpdsParser {
                 entry.author = extractOpds2Author(meta);
             }
             if (entry.title == null || entry.title.isEmpty()) {
-                entry.title = "Không có tiêu đề";
+                entry.title = loc != null ? loc.getString(R.string.opds_untitled) : "Không có tiêu đề";
             }
 
             if (pub.has("images") && pub.get("images").isJsonArray()) {

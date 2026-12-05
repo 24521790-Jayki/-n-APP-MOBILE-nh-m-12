@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.group12.R;
 import com.example.group12.api.Book;
+import com.example.group12.util.LanguageManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -55,24 +56,25 @@ public class RecentBookAdapter extends RecyclerView.Adapter<RecentBookAdapter.Bo
             int position
     ) {
         Book book = books.get(position);
+        android.content.Context loc = LanguageManager.getLocalizedContext(holder.itemView.getContext());
 
         String title = book.getTitle();
         String author = book.getAuthor();
 
         holder.tvTitle.setText(
-                title != null ? title : "Chưa có tên sách"
+                title != null ? title : loc.getString(R.string.recent_book_untitled)
         );
 
         holder.tvAuthor.setText(
                 author != null && !author.isEmpty()
                         ? author
-                        : "Chưa rõ tác giả"
+                        : loc.getString(R.string.recent_book_unknown_author)
         );
 
         holder.tvCover.setText(
                 title != null && !title.isEmpty()
                         ? title
-                        : "SÁCH MỚI"
+                        : loc.getString(R.string.recent_book_new)
         );
 
         holder.itemView.setOnClickListener(v -> {

@@ -10,6 +10,7 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 
+import com.example.group12.R;
 import com.example.group12.db.entity.BookEntity;
 import com.example.group12.parser.EpubMetadata;
 import com.example.group12.repository.BookRepository;
@@ -32,13 +33,13 @@ public class MetadataReviewDialog {
         queryMetadata.setTitle(currentBook.getTitle(), EpubMetadata.Provenance.EPUB_OPF);
         queryMetadata.setAuthor(currentBook.getAuthor(), EpubMetadata.Provenance.EPUB_OPF);
 
-        Toast.makeText(activity, "Đang tra cứu thông tin sách từ Internet...", Toast.LENGTH_SHORT).show();
+        Toast.makeText(activity, activity.getString(R.string.metadata_searching), Toast.LENGTH_SHORT).show();
 
-        MetadataSearchCoordinator coordinator = new MetadataSearchCoordinator();
+        MetadataSearchCoordinator coordinator = new MetadataSearchCoordinator(activity);
         coordinator.searchAsync(queryMetadata, candidates -> {
             activity.runOnUiThread(() -> {
                 if (candidates == null || candidates.isEmpty()) {
-                    Toast.makeText(activity, "Không tìm thấy thông tin tương thích từ Internet.", Toast.LENGTH_LONG).show();
+                    Toast.makeText(activity, activity.getString(R.string.metadata_not_found), Toast.LENGTH_LONG).show();
                     return;
                 }
 
@@ -54,7 +55,7 @@ public class MetadataReviewDialog {
             OnMetadataAppliedListener listener
     ) {
         AlertDialog.Builder builder = new AlertDialog.Builder(activity);
-        builder.setTitle("Kết quả tìm kiếm sách (" + candidates.size() + " kết quả)");
+        builder.setTitle(activity.getString(R.string.metadata_results_title, candidates.size()));
 
         LinearLayout container = new LinearLayout(activity);
         container.setOrientation(LinearLayout.VERTICAL);
@@ -78,7 +79,7 @@ public class MetadataReviewDialog {
                 }
 
                 BookRepository.getInstance(activity).saveBookMetadata(currentBook);
-                Toast.makeText(activity, "Đã cập nhật thông tin từ " + candidate.getProviderName(), Toast.LENGTH_SHORT).show();
+                Toast.makeText(activity, activity.getString(R.string.metadata_updated_from, candidate.getProviderName()), Toast.LENGTH_SHORT).show();
                 if (listener != null) {
                     listener.onApplied(currentBook);
                 }
@@ -88,7 +89,7 @@ public class MetadataReviewDialog {
         }
 
         builder.setView(container);
-        builder.setNegativeButton("Đóng", (dialog, which) -> dialog.dismiss());
+        builder.setNegativeButton(activity.getString(R.string.btn_close), (dialog, which) -> dialog.dismiss());
         builder.show();
     }
 
@@ -98,23 +99,34 @@ public class MetadataReviewDialog {
         layout.setPadding(0, 0, 0, dp(context, 16));
 
         TextView txtTitle = new TextView(context);
-        txtTitle.setText("• [" + candidate.getProviderName() + "] " + candidate.getTitle() + " (" + candidate.getConfidenceScore() + "% khớp)");
+        txtTitle.setText(context.getString(
+                R.string.metadata_match_format,
+                candidate.getProviderName(),
+                candidate.getTitle(),
+                candidate.getConfidenceScore()
+        ));
         txtTitle.setTextSize(15);
         txtTitle.setTypeface(null, android.graphics.Typeface.BOLD);
         txtTitle.setTextColor(0xFF1E293B);
 
         TextView txtAuthor = new TextView(context);
-        txtAuthor.setText("Tác giả: " + (candidate.getAuthor() != null ? candidate.getAuthor() : "Chưa rõ"));
+        txtAuthor.setText(context.getString(
+                R.string.metadata_author_format,
+                candidate.getAuthor() != null ? candidate.getAuthor() : context.getString(R.string.metadata_author_unknown)
+        ));
         txtAuthor.setTextSize(13);
         txtAuthor.setTextColor(0xFF475569);
 
         TextView txtReasons = new TextView(context);
-        txtReasons.setText("Lý do khớp: " + String.join(", ", candidate.getMatchReasons()));
+        txtReasons.setText(context.getString(
+                R.string.metadata_reasons_format,
+                String.join(", ", candidate.getMatchReasons())
+        ));
         txtReasons.setTextSize(12);
         txtReasons.setTextColor(0xFF16A34A);
 
         MaterialButton btnApply = new MaterialButton(context);
-        btnApply.setText("Áp dụng thông tin này");
+        btnApply.setText(context.getString(R.string.metadata_apply_btn));
         btnApply.setTextSize(12);
         btnApply.setOnClickListener(v -> onSelect.run());
 

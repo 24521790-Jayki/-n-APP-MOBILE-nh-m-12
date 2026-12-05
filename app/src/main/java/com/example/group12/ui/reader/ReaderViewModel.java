@@ -8,9 +8,11 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import com.example.group12.R;
 import com.example.group12.db.entity.ReadingProgress;
 import com.example.group12.model.BookContent;
 import com.example.group12.repository.BookRepository;
+import com.example.group12.util.LanguageManager;
 
 import java.io.File;
 import java.nio.file.StandardCopyOption;
@@ -76,7 +78,8 @@ public class ReaderViewModel extends AndroidViewModel {
                 parseAndPostContent(bookId);
             } else {
                 isLoading.postValue(false);
-                errorMessage.postValue("Sách chưa được tải xuống. Vui lòng bấm nút Tải xuống.");
+                errorMessage.postValue(LanguageManager.getLocalizedContext(getApplication())
+                        .getString(R.string.reader_err_not_downloaded));
             }
         });
     }
@@ -176,10 +179,12 @@ public class ReaderViewModel extends AndroidViewModel {
                 contentCache.saveToDiskAsync(bookId, content);
                 bookContentLive.postValue(content);
             } else {
-                errorMessage.postValue("Khong the phan tich noi dung file epub");
+                errorMessage.postValue(LanguageManager.getLocalizedContext(getApplication())
+                        .getString(R.string.reader_err_parse_failed));
             }
         } catch (Exception e) {
-            errorMessage.postValue("Loi phan tich file: " + e.getMessage());
+            errorMessage.postValue(LanguageManager.getLocalizedContext(getApplication())
+                    .getString(R.string.reader_err_parse_exception, String.valueOf(e.getMessage())));
         } finally {
             isLoading.postValue(false);
         }

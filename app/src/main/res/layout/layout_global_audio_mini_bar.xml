@@ -90,7 +90,7 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Đang phát sách nói"
+                    android:text="@string/mini_bar_default_title"
                     android:textColor="#0F172A"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -102,7 +102,7 @@
                     android:layout_marginTop="2dp"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Chương 1 • 0%"
+                    android:text="@string/mini_bar_default_subtitle"
                     android:textColor="#64748B"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -112,7 +112,7 @@
                 android:layout_width="34dp"
                 android:layout_height="34dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Tua lại"
+                android:contentDescription="@string/mini_bar_rewind_desc"
                 android:padding="6dp"
                 app:srcCompat="@drawable/ic_replay_15"
                 app:tint="#334155" />
@@ -124,7 +124,7 @@
                 android:layout_marginHorizontal="2dp"
                 android:background="@drawable/bg_home_indicator"
                 android:backgroundTint="#DBEAFE"
-                android:contentDescription="Phát hoặc tạm dừng"
+                android:contentDescription="@string/mini_bar_play_pause_desc"
                 android:padding="8dp"
                 app:srcCompat="@drawable/ic_play"
                 app:tint="#2563EB" />
@@ -134,7 +134,7 @@
                 android:layout_width="34dp"
                 android:layout_height="34dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Tua tới"
+                android:contentDescription="@string/mini_bar_forward_desc"
                 android:padding="6dp"
                 app:srcCompat="@drawable/ic_forward_15"
                 app:tint="#334155" />
@@ -144,7 +144,7 @@
                 android:layout_width="32dp"
                 android:layout_height="32dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Đóng trình phát"
+                android:contentDescription="@string/mini_bar_close_desc"
                 android:padding="6dp"
                 app:srcCompat="@drawable/ic_close"
                 app:tint="#64748B" />

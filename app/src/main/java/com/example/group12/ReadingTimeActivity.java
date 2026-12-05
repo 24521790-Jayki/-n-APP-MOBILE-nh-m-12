@@ -4,7 +4,6 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageButton;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Observer;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -14,11 +13,11 @@ import com.example.group12.adapter.ReadingTimeAdapter;
 import com.example.group12.databinding.ActivityReadingTimeBinding;
 import com.example.group12.db.entity.ReadingTimePerDay;
 import com.example.group12.repository.BookRepository;
-import com.example.group12.util.WindowInsetsHelper;
+import com.example.group12.util.BaseActivity;
 
 import java.util.List;
 
-public class ReadingTimeActivity extends AppCompatActivity {
+public class ReadingTimeActivity extends BaseActivity {
 
     private ActivityReadingTimeBinding binding;
     private ReadingTimeAdapter adapter;
@@ -30,8 +29,7 @@ public class ReadingTimeActivity extends AppCompatActivity {
         binding = ActivityReadingTimeBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        WindowInsetsHelper.applyStandardInsets(
-                this,
+        applyStandardInsets(
                 binding.getRoot(),
                 binding.toolbar,
                 binding.rvReadingTime,

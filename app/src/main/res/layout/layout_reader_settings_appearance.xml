@@ -32,7 +32,7 @@
                 android:id="@+id/txtPreviewTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Nghệ thuật đọc sách"
+                android:text="@string/reader_settings_preview_title"
                 android:textColor="#4A3720"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -45,7 +45,7 @@
                 android:ellipsize="end"
                 android:lineSpacingMultiplier="1.5"
                 android:maxLines="2"
-                android:text="Mỗi trang sách mở ra một thế giới mới, nơi câu chữ và ánh sáng hòa quyện êm dịu cho đôi mắt."
+                android:text="@string/reader_settings_preview_body"
                 android:textColor="#3B2B17"
                 android:textSize="14sp" />
         </LinearLayout>
@@ -56,7 +56,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginBottom="8dp"
-        android:text="MÀU NỀN ĐỌC"
+        android:text="@string/reader_settings_bg_label"
         android:textColor="#2563EB"
         android:textSize="11sp"
         android:textStyle="bold" />
@@ -105,7 +105,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="5dp"
-                android:text="Sáng"
+                android:text="@string/reader_theme_light"
                 android:textColor="#475569"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -187,7 +187,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="5dp"
-                android:text="Kem"
+                android:text="@string/reader_theme_cream"
                 android:textColor="#475569"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -228,7 +228,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="5dp"
-                android:text="Xám đá"
+                android:text="@string/reader_theme_slate"
                 android:textColor="#475569"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -279,7 +279,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="5dp"
-                android:text="Tối"
+                android:text="@string/reader_theme_dark"
                 android:textColor="#475569"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -380,7 +380,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="5dp"
-                android:text="Hệ thống"
+                android:text="@string/reader_theme_system"
                 android:textColor="#475569"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -398,7 +398,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
         android:layout_marginBottom="8dp"
-        android:text="ĐỘ SÁNG MÀN HÌNH"
+        android:text="@string/reader_settings_brightness_section"
         android:textColor="#2563EB"
         android:textSize="11sp"
         android:textStyle="bold" />
@@ -444,7 +444,7 @@
                         android:id="@+id/txtSysBrightTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Theo độ sáng hệ thống"
+                        android:text="@string/reader_settings_sys_bright_title"
                         android:textColor="#111827"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -453,7 +453,7 @@
                         android:id="@+id/txtSysBrightSub"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Tự động đồng bộ độ sáng của thiết bị"
+                        android:text="@string/reader_settings_sys_bright_sub"
                         android:textColor="#64748B"
                         android:textSize="12sp" />
                 </LinearLayout>

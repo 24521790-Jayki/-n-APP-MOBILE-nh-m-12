@@ -1,6 +1,7 @@
 package com.example.group12.ui.reader;
 
 import android.annotation.SuppressLint;
+import android.content.Context;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.text.Layout;
@@ -24,6 +25,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
@@ -33,6 +35,7 @@ import com.example.group12.db.entity.HighlightEntity;
 import com.example.group12.model.Paragraph;
 import com.example.group12.model.Sentence;
 import com.example.group12.repository.FontsRepository;
+import com.example.group12.util.LanguageManager;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -52,9 +55,15 @@ public class ReaderParagraphAdapter
     private static final int MENU_TTS = 2;
     private static final int MENU_HIGHLIGHT = 3;
     private static final int MENU_BOOKMARK = 4;
+    private static final int MENU_VIEW_ORIGINAL = 5;
+    private static final int MENU_RETRANSLATE_PARA = 6;
 
     private List<Paragraph> paragraphs = new ArrayList<>();
     private final Map<Integer, List<HighlightEntity>> highlightsByParagraph = new HashMap<>();
+
+    private boolean overlayActive = false;
+    private boolean overlayShowOriginal = false;
+    private final Map<Integer, String> translatedParagraphs = new HashMap<>();
 
     private int highlightParaIdx = -1;
     private int highlightSentIdx = -1;
@@ -79,6 +88,8 @@ public class ReaderParagraphAdapter
         void onStartTts(int paragraphIndex);
         void onHighlight(String selectedText, int paragraphIndex, int charStart, int charEnd);
         void onBookmark(int paragraphIndex, String snippet);
+        default void onViewOriginalParagraph(int paragraphIndex) {}
+        default void onRetranslateParagraph(int paragraphIndex) {}
     }
 
     public interface OnParagraphLongClickListener {
@@ -140,6 +151,25 @@ public class ReaderParagraphAdapter
         notifyDataSetChanged();
     }
 
+    public void setOverlayState(boolean active, boolean showOriginal, @Nullable Map<Integer, String> translations) {
+        this.overlayActive = active;
+        this.overlayShowOriginal = showOriginal;
+        this.translatedParagraphs.clear();
+        if (translations != null) {
+            this.translatedParagraphs.putAll(translations);
+        }
+        notifyDataSetChanged();
+    }
+
+    public void updateSingleOverlayTranslation(int paragraphIndex, String translatedText) {
+        if (translatedText != null) {
+            this.translatedParagraphs.put(paragraphIndex, translatedText);
+        }
+        if (overlayActive && !overlayShowOriginal && paragraphIndex >= 0 && paragraphIndex < paragraphs.size()) {
+            notifyItemChanged(paragraphIndex);
+        }
+    }
+
     public void setHighlight(int paraIdx, int sentIdx) {
         int oldParaIdx = this.highlightParaIdx;
         this.highlightParaIdx = paraIdx;
@@ -193,7 +223,9 @@ public class ReaderParagraphAdapter
             String imageUrl = para.getImageUrl();
             loadImageAsync(holder.imgParagraph, imageUrl);
             String altText = para.getImageAltText();
-            holder.imgParagraph.setContentDescription(altText != null ? altText : "Hình ảnh sách");
+            holder.imgParagraph.setContentDescription(altText != null
+                    ? altText
+                    : LanguageManager.getLocalizedContext(holder.itemView.getContext()).getString(R.string.reader_image_desc));
             return;
         }
 
@@ -242,12 +274,24 @@ public class ReaderParagraphAdapter
             applyJustification(holder.txtParagraph, styleConfig.justified);
         }
 
-        // Build styled SpannableStringBuilder preserving inline EPUB HTML formatting + user highlights
-        SpannableStringBuilder spannable = TextPaginator.buildStyledText(
-                para,
-                highlightsByParagraph.get(position),
-                styleConfig.accentColor
-        );
+        boolean showTranslated = overlayActive && !overlayShowOriginal;
+        String translatedText = showTranslated ? translatedParagraphs.get(position) : null;
+        boolean hasTranslated = translatedText != null && !translatedText.trim().isEmpty();
+
+        SpannableStringBuilder spannable;
+        if (showTranslated && hasTranslated) {
+            // Strip original inline spans / highlights / TTS character offsets to prevent offset mismatches
+            spannable = new SpannableStringBuilder(translatedText);
+            holder.txtParagraph.setAlpha(1.0f);
+        } else {
+            // Build styled SpannableStringBuilder preserving inline EPUB HTML formatting + user highlights
+            spannable = TextPaginator.buildStyledText(
+                    para,
+                    highlightsByParagraph.get(position),
+                    styleConfig.accentColor
+            );
+            holder.txtParagraph.setAlpha(showTranslated ? 0.72f : 1.0f);
+        }
 
         if (isBody && styleConfig.firstLineIndent && spannable.length() > 0) {
             float fontSizePx = TypedValue.applyDimension(
@@ -263,8 +307,8 @@ public class ReaderParagraphAdapter
             );
         }
 
-        // Apply active TTS sentence highlight on top
-        if (position == highlightParaIdx && highlightSentIdx >= 0) {
+        // Apply active TTS sentence highlight on top only when showing original text
+        if (!(showTranslated && hasTranslated) && position == highlightParaIdx && highlightSentIdx >= 0) {
             List<Sentence> sentences = para.getSentences();
             if (sentences != null && highlightSentIdx < sentences.size()) {
                 Sentence sent = sentences.get(highlightSentIdx);
@@ -284,14 +328,19 @@ public class ReaderParagraphAdapter
         holder.txtParagraph.setOnClickListener(null);
         attachSingleTapHandler(holder);
 
-        // Selection ActionMode: Dịch / Bật TTS / Highlight / Đánh dấu
+        // Selection ActionMode: Localized actions + View Original / Re-translate when overlay is active
         holder.txtParagraph.setCustomSelectionActionModeCallback(new ActionMode.Callback() {
             @Override
             public boolean onCreateActionMode(ActionMode mode, Menu menu) {
-                menu.add(Menu.NONE, MENU_HIGHLIGHT, 0, "Highlight");
-                menu.add(Menu.NONE, MENU_BOOKMARK, 1, "Đánh dấu");
-                menu.add(Menu.NONE, MENU_TRANSLATE, 2, "Dịch");
-                menu.add(Menu.NONE, MENU_TTS, 3, "Bật TTS");
+                Context loc = LanguageManager.getLocalizedContext(holder.itemView.getContext());
+                menu.add(Menu.NONE, MENU_HIGHLIGHT, 0, loc.getString(R.string.reader_action_highlight));
+                menu.add(Menu.NONE, MENU_BOOKMARK, 1, loc.getString(R.string.reader_action_bookmark));
+                menu.add(Menu.NONE, MENU_TRANSLATE, 2, loc.getString(R.string.reader_action_translate));
+                menu.add(Menu.NONE, MENU_TTS, 3, loc.getString(R.string.reader_action_tts));
+                if (overlayActive) {
+                    menu.add(Menu.NONE, MENU_VIEW_ORIGINAL, 4, loc.getString(R.string.reader_overlay_action_view_original));
+                    menu.add(Menu.NONE, MENU_RETRANSLATE_PARA, 5, loc.getString(R.string.reader_overlay_action_retranslate));
+                }
                 return true;
             }
 
@@ -326,6 +375,10 @@ public class ReaderParagraphAdapter
                         actionListener.onHighlight(selected, pos, start, end);
                     } else if (id == MENU_BOOKMARK) {
                         actionListener.onBookmark(pos, selected);
+                    } else if (id == MENU_VIEW_ORIGINAL) {
+                        actionListener.onViewOriginalParagraph(pos);
+                    } else if (id == MENU_RETRANSLATE_PARA) {
+                        actionListener.onRetranslateParagraph(pos);
                     }
                 }
                 mode.finish();

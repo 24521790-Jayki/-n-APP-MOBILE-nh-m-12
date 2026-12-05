@@ -23,7 +23,7 @@
                 android:layout_height="match_parent"
                 android:gravity="center"
                 android:padding="8dp"
-                android:text="SÁCH MỚI"
+                android:text="@string/recent_book_new"
                 android:textColor="#1E3A8A"
                 android:textSize="13sp"
                 android:textStyle="bold" />

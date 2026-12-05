@@ -8,7 +8,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Nhập Gemini API key để dùng AI dịch. Để trống sẽ dùng Google Translate."
+        android:text="@string/ai_api_key_dialog_desc"
         android:textColor="#6B7280"
         android:textSize="13sp" />
 
@@ -17,7 +17,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:hint="AIza..."
+        android:hint="@string/ai_api_key_dialog_hint"
         android:inputType="text"
         android:textColor="#111827"
         android:textSize="14sp" />

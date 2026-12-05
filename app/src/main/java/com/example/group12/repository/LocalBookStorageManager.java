@@ -7,11 +7,13 @@ import android.net.Uri;
 import android.provider.OpenableColumns;
 import android.util.Log;
 
+import com.example.group12.R;
 import com.example.group12.db.AppDatabase;
 import com.example.group12.db.dao.BookDao;
 import com.example.group12.db.entity.BookEntity;
 import com.example.group12.model.BookContent;
 import com.example.group12.parser.EpubContentParser;
+import com.example.group12.util.LanguageManager;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -54,22 +56,24 @@ public class LocalBookStorageManager {
     }
 
     public ImportResult importEpubFromUri(Uri uri) {
+        Context loc = LanguageManager.getLocalizedContext(this.context);
         ContentResolver resolver = context.getContentResolver();
         String originalFilename = getFileNameFromUri(uri);
         try (InputStream is = resolver.openInputStream(uri)) {
             if (is == null) {
-                return new ImportResult(false, false, "Không thể mở luồng đọc file EPUB.", null);
+                return new ImportResult(false, false, loc.getString(R.string.local_epub_open_stream_err), null);
             }
             return importEpubFromInputStream(is, originalFilename);
         } catch (Exception e) {
             Log.e(TAG, "Local EPUB import failed: " + e.getMessage(), e);
-            return new ImportResult(false, false, "Lỗi đọc file EPUB: " + e.getMessage(), null);
+            return new ImportResult(false, false, loc.getString(R.string.local_epub_read_err, e.getMessage()), null);
         }
     }
 
     public ImportResult importEpubFromFile(File sourceFile, String originalFilename) {
+        Context loc = LanguageManager.getLocalizedContext(this.context);
         if (sourceFile == null || !sourceFile.exists() || sourceFile.length() == 0) {
-            return new ImportResult(false, false, "File EPUB tải về không hợp lệ.", null);
+            return new ImportResult(false, false, loc.getString(R.string.local_epub_invalid_file), null);
         }
         String name = (originalFilename != null && !originalFilename.trim().isEmpty())
                 ? originalFilename.trim()
@@ -78,11 +82,12 @@ public class LocalBookStorageManager {
             return importEpubFromInputStream(is, name);
         } catch (Exception e) {
             Log.e(TAG, "File EPUB import failed: " + e.getMessage(), e);
-            return new ImportResult(false, false, "Lỗi nhập file EPUB: " + e.getMessage(), null);
+            return new ImportResult(false, false, loc.getString(R.string.local_epub_import_err, e.getMessage()), null);
         }
     }
 
     private ImportResult importEpubFromInputStream(InputStream inputStream, String originalFilename) {
+        Context loc = LanguageManager.getLocalizedContext(this.context);
         File tempFile = null;
         try {
             // 1. Stream copy into temporary file & compute SHA-256 hash
@@ -110,11 +115,11 @@ public class LocalBookStorageManager {
             BookEntity existingBook = bookDao.findBySha256Sync(sha256Hash);
             if (existingBook != null) {
                 tempFile.delete();
-                return new ImportResult(true, true, "Sách đã tồn tại trong tủ sách cục bộ.", existingBook);
+                return new ImportResult(true, true, loc.getString(R.string.local_epub_duplicate), existingBook);
             }
 
             // 3. Validate EPUB Archive (ZIP integrity & Zip Slip security)
-            validateEpubArchive(tempFile);
+            validateEpubArchive(tempFile, loc);
 
             // 4. Generate internal unique Local Book ID (negative integer range)
             int localBookId = (int) -(System.currentTimeMillis() % 100000000L);
@@ -122,7 +127,7 @@ public class LocalBookStorageManager {
             // 5. Move temp file to permanent private storage: filesDir/books/<bookId>/source.epub
             File bookDir = new File(context.getFilesDir(), "books/" + localBookId);
             if (!bookDir.exists() && !bookDir.mkdirs()) {
-                throw new IOException("Không thể tạo thư mục lưu trữ sách.");
+                throw new IOException(loc.getString(R.string.local_epub_mkdir_err));
             }
 
             File targetFile = new File(bookDir, "source.epub");
@@ -142,7 +147,7 @@ public class LocalBookStorageManager {
             String parsedTitle = parsedContent != null ? parsedContent.getTitle() : null;
             String fallbackName = originalFilename != null
                     ? originalFilename.replaceFirst("(?i)\\.epub$", "").trim()
-                    : "Sách cục bộ";
+                    : loc.getString(R.string.local_epub_default_title);
             if (!EpubContentParser.isUsableTitle(parsedTitle)) {
                 parsedTitle = fallbackName;
             }
@@ -150,7 +155,7 @@ public class LocalBookStorageManager {
             String parsedAuthor = parsedContent != null ? parsedContent.getAuthor() : null;
             bookEntity.setAuthor(EpubContentParser.isUsableAuthor(parsedAuthor)
                     ? parsedAuthor.trim()
-                    : "Tác giả chưa xác định");
+                    : loc.getString(R.string.local_epub_unknown_author));
             String joinedGenres = parsedContent != null ? parsedContent.getJoinedGenres() : "";
             if (!joinedGenres.isEmpty()) {
                 bookEntity.setCategoryName(joinedGenres);
@@ -177,7 +182,7 @@ public class LocalBookStorageManager {
             if (tempFile != null && tempFile.exists()) {
                 tempFile.delete();
             }
-            return new ImportResult(false, false, "Lỗi đọc file EPUB: " + e.getMessage(), null);
+            return new ImportResult(false, false, loc.getString(R.string.local_epub_read_err, e.getMessage()), null);
         }
     }
 
@@ -199,7 +204,7 @@ public class LocalBookStorageManager {
         return false;
     }
 
-    private void validateEpubArchive(File file) throws IOException {
+    private void validateEpubArchive(File file, Context loc) throws IOException {
         try (ZipFile zip = new ZipFile(file)) {
             boolean hasContainer = false;
             Enumeration<? extends ZipEntry> entries = zip.entries();
@@ -209,7 +214,7 @@ public class LocalBookStorageManager {
 
                 // Security check against Zip Slip path traversal
                 if (name.contains("..")) {
-                    throw new IOException("Phát hiện nguy cơ bảo mật Zip Slip trong file EPUB.");
+                    throw new IOException(loc.getString(R.string.local_epub_zip_slip));
                 }
                 if ("META-INF/container.xml".equalsIgnoreCase(name)) {
                     hasContainer = true;
@@ -217,7 +222,7 @@ public class LocalBookStorageManager {
             }
 
             if (!hasContainer) {
-                throw new IOException("File không chứa META-INF/container.xml hợp lệ.");
+                throw new IOException(loc.getString(R.string.local_epub_no_container));
             }
         }
     }

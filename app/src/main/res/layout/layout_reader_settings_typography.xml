@@ -20,7 +20,7 @@
             android:layout_height="wrap_content"
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
-            android:text="PHÔNG CHỮ"
+            android:text="@string/reader_settings_font_section"
             android:textColor="#2563EB"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -36,7 +36,7 @@
             android:focusable="true"
             android:paddingHorizontal="8dp"
             android:paddingVertical="4dp"
-            android:text="+ Nhập font (.ttf/.otf)"
+            android:text="@string/reader_settings_import_font"
             android:textColor="#2563EB"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -197,7 +197,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
         android:layout_marginBottom="8dp"
-        android:text="CĂN LỀ &amp; ĐOẠN VĂN"
+        android:text="@string/reader_settings_align_section"
         android:textColor="#2563EB"
         android:textSize="11sp"
         android:textStyle="bold" />
@@ -235,7 +235,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:text="Căn trái"
+                android:text="@string/reader_settings_align_left"
                 android:textColor="#2563EB"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -264,7 +264,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:text="Căn đều"
+                android:text="@string/reader_settings_align_justify"
                 android:textColor="#64748B"
                 android:textSize="13sp" />
         </LinearLayout>
@@ -299,7 +299,7 @@
                     android:id="@+id/txtIndentTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Thụt đầu dòng đoạn văn"
+                    android:text="@string/reader_settings_indent_title"
                     android:textColor="#111827"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -308,7 +308,7 @@
                     android:id="@+id/txtIndentSub"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Tự động thụt đầu dòng cho đoạn thân bài"
+                    android:text="@string/reader_settings_indent_sub"
                     android:textColor="#64748B"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -327,7 +327,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
         android:layout_marginBottom="8dp"
-        android:text="KÍCH THƯỚC &amp; GIÃN CÁCH"
+        android:text="@string/reader_settings_spacing_section"
         android:textColor="#2563EB"
         android:textSize="11sp"
         android:textStyle="bold" />
@@ -362,7 +362,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Cỡ chữ"
+                    android:text="@string/reader_settings_font_size"
                     android:textColor="#111827"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -388,7 +388,7 @@
                     android:layout_width="34dp"
                     android:layout_height="34dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Giảm cỡ chữ"
+                    android:contentDescription="@string/reader_settings_font_minus_desc"
                     android:padding="7dp"
                     app:srcCompat="@drawable/ic_remove"
                     app:tint="#2563EB" />
@@ -406,7 +406,7 @@
                     android:layout_width="34dp"
                     android:layout_height="34dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Tăng cỡ chữ"
+                    android:contentDescription="@string/reader_settings_font_plus_desc"
                     android:padding="7dp"
                     app:srcCompat="@drawable/ic_add"
                     app:tint="#2563EB" />
@@ -444,7 +444,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Giãn dòng"
+                    android:text="@string/reader_settings_line_height"
                     android:textColor="#111827"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -470,7 +470,7 @@
                     android:layout_width="34dp"
                     android:layout_height="34dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Giảm giãn dòng"
+                    android:contentDescription="@string/reader_settings_line_minus_desc"
                     android:padding="7dp"
                     app:srcCompat="@drawable/ic_remove"
                     app:tint="#2563EB" />
@@ -488,7 +488,7 @@
                     android:layout_width="34dp"
                     android:layout_height="34dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Tăng giãn dòng"
+                    android:contentDescription="@string/reader_settings_line_plus_desc"
                     android:padding="7dp"
                     app:srcCompat="@drawable/ic_add"
                     app:tint="#2563EB" />
@@ -526,7 +526,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Khoảng cách đoạn"
+                    android:text="@string/reader_settings_para_spacing"
                     android:textColor="#111827"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -552,7 +552,7 @@
                     android:layout_width="34dp"
                     android:layout_height="34dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Giảm khoảng cách đoạn"
+                    android:contentDescription="@string/reader_settings_para_minus_desc"
                     android:padding="7dp"
                     app:srcCompat="@drawable/ic_remove"
                     app:tint="#2563EB" />
@@ -570,7 +570,7 @@
                     android:layout_width="34dp"
                     android:layout_height="34dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Tăng khoảng cách đoạn"
+                    android:contentDescription="@string/reader_settings_para_plus_desc"
                     android:padding="7dp"
                     app:srcCompat="@drawable/ic_add"
                     app:tint="#2563EB" />
@@ -608,7 +608,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Lề ngang"
+                    android:text="@string/reader_settings_horiz_margin"
                     android:textColor="#111827"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -634,7 +634,7 @@
                     android:layout_width="34dp"
                     android:layout_height="34dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Giảm lề ngang"
+                    android:contentDescription="@string/reader_settings_horiz_minus_desc"
                     android:padding="7dp"
                     app:srcCompat="@drawable/ic_remove"
                     app:tint="#2563EB" />
@@ -652,7 +652,7 @@
                     android:layout_width="34dp"
                     android:layout_height="34dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Tăng lề ngang"
+                    android:contentDescription="@string/reader_settings_horiz_plus_desc"
                     android:padding="7dp"
                     app:srcCompat="@drawable/ic_add"
                     app:tint="#2563EB" />
@@ -689,7 +689,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Lề dọc"
+                    android:text="@string/reader_settings_vert_margin"
                     android:textColor="#111827"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -715,7 +715,7 @@
                     android:layout_width="34dp"
                     android:layout_height="34dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Giảm lề dọc"
+                    android:contentDescription="@string/reader_settings_vert_minus_desc"
                     android:padding="7dp"
                     app:srcCompat="@drawable/ic_remove"
                     app:tint="#2563EB" />
@@ -733,7 +733,7 @@
                     android:layout_width="34dp"
                     android:layout_height="34dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Tăng lề dọc"
+                    android:contentDescription="@string/reader_settings_vert_plus_desc"
                     android:padding="7dp"
                     app:srcCompat="@drawable/ic_add"
                     app:tint="#2563EB" />

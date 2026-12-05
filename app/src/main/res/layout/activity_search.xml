@@ -77,7 +77,7 @@
                         android:layout_weight="1"
                         android:autofillHints="name"
                         android:background="@null"
-                        android:hint="Nhập từ khóa..."
+                        android:hint="@string/search_hint"
                         android:imeOptions="actionSearch"
                         android:inputType="text"
                         android:textColor="#111827"
@@ -107,7 +107,7 @@
                 android:minWidth="60dp"
                 android:paddingStart="14dp"
                 android:paddingEnd="14dp"
-                android:text="Tìm"
+                android:text="@string/search_btn"
                 android:textAllCaps="false"
                 android:textColor="#FFFFFF"
                 android:textSize="13sp"
@@ -129,7 +129,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Tìm kiếm theo"
+                android:text="@string/search_by_label"
                 android:textColor="#111827"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -152,7 +152,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="32dp"
                         android:checked="true"
-                        android:text="Tất cả"
+                        android:text="@string/search_chip_all"
                         android:textColor="#2563EB"
                         android:textSize="11sp"
                         android:textStyle="bold"
@@ -166,7 +166,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="32dp"
                         android:layout_marginStart="6dp"
-                        android:text="Tên sách"
+                        android:text="@string/search_chip_title"
                         android:textColor="#4B5563"
                         android:textSize="11sp"
                         app:chipBackgroundColor="#FFFFFF"
@@ -180,7 +180,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="32dp"
                         android:layout_marginStart="6dp"
-                        android:text="Tác giả"
+                        android:text="@string/search_chip_author"
                         android:textColor="#4B5563"
                         android:textSize="11sp"
                         app:chipBackgroundColor="#FFFFFF"
@@ -194,7 +194,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="32dp"
                         android:layout_marginStart="6dp"
-                        android:text="Thể loại"
+                        android:text="@string/search_chip_category"
                         android:textColor="#4B5563"
                         android:textSize="11sp"
                         app:chipBackgroundColor="#FFFFFF"
@@ -224,7 +224,7 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:minHeight="36dp"
-                android:text="⚙️  Tìm kiếm nâng cao"
+                android:text="@string/search_advanced_btn"
                 android:textAllCaps="false"
                 android:textColor="#2563EB"
                 android:textSize="12sp"
@@ -264,7 +264,7 @@
                         android:layout_height="wrap_content"
                         android:layout_alignParentStart="true"
                         android:layout_centerVertical="true"
-                        android:text="Lịch sử tìm kiếm"
+                        android:text="@string/search_history_title"
                         android:textColor="#111827"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -277,7 +277,7 @@
                         android:layout_centerVertical="true"
                         android:background="?attr/selectableItemBackground"
                         android:padding="4dp"
-                        android:text="Xóa"
+                        android:text="@string/search_history_clear"
                         android:textColor="#9CA3AF"
                         android:textSize="12sp" />
                 </RelativeLayout>
@@ -307,7 +307,7 @@
                         android:layout_weight="1"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="Tiểu thuyết"
+                        android:text="@string/search_history_item_1"
                         android:textColor="#374151"
                         android:textSize="13sp" />
 
@@ -344,7 +344,7 @@
                         android:layout_weight="1"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="Sách tâm lý học"
+                        android:text="@string/search_history_item_2"
                         android:textColor="#374151"
                         android:textSize="13sp" />
 
@@ -356,93 +356,6 @@
                         app:tint="#9CA3AF" />
                 </LinearLayout>
             </LinearLayout>
-
-            <!-- Section 2: Tìm kiếm phổ biến (Trending) -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:layout_marginBottom="12dp"
-                android:text="🔥 Tìm kiếm phổ biến"
-                android:textColor="#111827"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <com.google.android.material.chip.ChipGroup
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:singleLine="false">
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipTrending1"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="6dp"
-                    android:layout_marginBottom="6dp"
-                    android:text="Văn học"
-                    android:textColor="#475569"
-                    android:textSize="12sp"
-                    app:chipBackgroundColor="#F1F5F9"
-                    app:chipCornerRadius="18dp"
-                    app:chipIconEnabled="false"
-                    app:chipStrokeWidth="0dp" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipTrending2"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="6dp"
-                    android:layout_marginBottom="6dp"
-                    android:text="Khởi nghiệp"
-                    android:textColor="#475569"
-                    android:textSize="12sp"
-                    app:chipBackgroundColor="#F1F5F9"
-                    app:chipCornerRadius="18dp"
-                    app:chipIconEnabled="false"
-                    app:chipStrokeWidth="0dp" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipTrending3"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="6dp"
-                    android:layout_marginBottom="6dp"
-                    android:text="Kỹ năng sống"
-                    android:textColor="#475569"
-                    android:textSize="12sp"
-                    app:chipBackgroundColor="#F1F5F9"
-                    app:chipCornerRadius="18dp"
-                    app:chipIconEnabled="false"
-                    app:chipStrokeWidth="0dp" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipTrending4"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="6dp"
-                    android:layout_marginBottom="6dp"
-                    android:text="Tâm lý học"
-                    android:textColor="#475569"
-                    android:textSize="12sp"
-                    app:chipBackgroundColor="#F1F5F9"
-                    app:chipCornerRadius="18dp"
-                    app:chipIconEnabled="false"
-                    app:chipStrokeWidth="0dp" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipTrending5"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="6dp"
-                    android:layout_marginBottom="6dp"
-                    android:text="Kinh tế"
-                    android:textColor="#475569"
-                    android:textSize="12sp"
-                    app:chipBackgroundColor="#F1F5F9"
-                    app:chipCornerRadius="18dp"
-                    app:chipIconEnabled="false"
-                    app:chipStrokeWidth="0dp" />
-            </com.google.android.material.chip.ChipGroup>
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

@@ -25,6 +25,7 @@ import com.example.group12.model.BookContent;
 import com.example.group12.model.Chapter;
 import com.example.group12.service.AudiobookPlaybackService;
 import com.example.group12.service.TtsMediaSessionService;
+import com.example.group12.util.LanguageManager;
 
 import java.io.File;
 import java.util.List;
@@ -171,9 +172,14 @@ public final class GlobalAudioMiniBarHelper {
         final AudiobookPlaybackService.AudioState activeState = state;
         cardMiniBar.setVisibility(View.VISIBLE);
 
-        String title = !activeState.title.isEmpty() ? activeState.title : "Sách nói Audio";
+        android.content.Context loc = LanguageManager.getLocalizedContext(activity);
+        String title = !activeState.title.isEmpty()
+                ? activeState.title
+                : loc.getString(R.string.mini_bar_audio_title_fallback);
         tvMiniTitle.setText(title);
-        String statusText = activeState.isPlaying ? "Đang phát" : "Tạm dừng";
+        String statusText = loc.getString(activeState.isPlaying
+                ? R.string.mini_bar_audio_playing
+                : R.string.mini_bar_audio_paused);
         tvMiniSubtitle.setText(String.format(
                 Locale.US,
                 "%s • %s / %s",
@@ -230,13 +236,14 @@ public final class GlobalAudioMiniBarHelper {
             return;
         }
 
+        android.content.Context loc = LanguageManager.getLocalizedContext(activity);
         String title = "";
         if (book != null && book.getTitle() != null && !book.getTitle().trim().isEmpty()) {
             title = book.getTitle().trim();
         } else if (pos != null && !pos.bookTitle.isEmpty()) {
             title = pos.bookTitle;
         } else {
-            title = "Sách nói TTS";
+            title = loc.getString(R.string.mini_bar_tts_title_fallback);
         }
 
         String author = book != null && book.getAuthor() != null ? book.getAuthor() : "";
@@ -246,7 +253,9 @@ public final class GlobalAudioMiniBarHelper {
         int paraIdx = ttsSvc != null ? ttsSvc.getCurrentParaIdx() : (pos != null ? pos.paragraphIndex : 0);
         int sentIdx = ttsSvc != null ? ttsSvc.getCurrentSentIdx() : (pos != null ? pos.sentenceIndex : 0);
         int totalParas = pos != null ? Math.max(1, pos.totalParagraphs) : 1;
-        String chapTitle = (pos != null && !pos.chapterTitle.isEmpty()) ? pos.chapterTitle : ("Chương " + (chapIdx + 1));
+        String chapTitle = (pos != null && !pos.chapterTitle.isEmpty())
+                ? pos.chapterTitle
+                : loc.getString(R.string.mini_bar_chapter_format, chapIdx + 1);
 
         if (book != null && book.getChapters() != null && chapIdx >= 0 && chapIdx < book.getChapters().size()) {
             Chapter ch = book.getChapters().get(chapIdx);
@@ -260,7 +269,9 @@ public final class GlobalAudioMiniBarHelper {
         }
 
         boolean playing = latestTtsPlaying || (ttsSvc != null && ttsSvc.isCurrentlyPlaying());
-        String statusText = playing ? "Đang đọc TTS" : "Tạm dừng TTS";
+        String statusText = loc.getString(playing
+                ? R.string.mini_bar_tts_playing
+                : R.string.mini_bar_tts_paused);
         tvMiniTitle.setText(title);
         tvMiniSubtitle.setText(String.format(
                 Locale.US,

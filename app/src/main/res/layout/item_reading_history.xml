@@ -59,7 +59,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="2"
-                android:text="Tên sách"
+                android:text="@string/audio_lib_untitled"
                 android:textColor="#0F172A"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -71,7 +71,7 @@
                 android:layout_marginTop="2dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Tác giả"
+                android:text="@string/dashboard_rec_author_placeholder"
                 android:textColor="#64748B"
                 android:textSize="12sp" />
 
@@ -82,7 +82,7 @@
                 android:layout_marginTop="6dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Đang đọc chương 1"
+                android:text="@string/history_opened_recently"
                 android:textColor="#2563EB"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -101,7 +101,7 @@
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Vừa đọc"
+                    android:text="@string/history_recently"
                     android:textColor="#94A3B8"
                     android:textSize="11sp" />
 
@@ -112,7 +112,7 @@
                     android:layout_marginStart="8dp"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="15 phút"
+                    android:text="@string/duration_zero_min"
                     android:textColor="#D97706"
                     android:textSize="11sp"
                     android:textStyle="bold" />

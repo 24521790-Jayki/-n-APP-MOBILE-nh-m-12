@@ -28,7 +28,7 @@
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Back"
+            android:contentDescription="@string/btn_back"
             android:padding="8dp"
             app:srcCompat="@drawable/ic_arrow_back"
             app:tint="#111827" />
@@ -42,7 +42,7 @@
             android:layout_toEndOf="@id/btnBack"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Báo cáo nội dung"
+            android:text="@string/report_title"
             android:textColor="#111827"
             android:textSize="17sp"
             android:textStyle="bold" />
@@ -66,7 +66,7 @@
             android:id="@+id/btnSubmitReport"
             android:layout_width="match_parent"
             android:layout_height="52dp"
-            android:text="Gửi báo cáo"
+            android:text="@string/report_submit_btn"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
             android:textSize="15sp"
@@ -112,7 +112,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Nội dung cần báo cáo"
+                        android:text="@string/report_context_label"
                         android:textColor="#D97706"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -122,7 +122,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:maxLines="3"
-                        android:text="Ví dụ: Đoạn văn bản dịch tiếng Anh bị sai nghĩa ở chương 3..."
+                        android:text="@string/report_context_example"
                         android:textColor="#333333"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -139,7 +139,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp"
-                    android:text="Vấn đề bạn gặp phải là gì?"
+                    android:text="@string/report_question"
                     android:textColor="#111827"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -156,7 +156,7 @@
                         android:layout_height="wrap_content"
                         android:checked="true"
                         android:paddingVertical="8dp"
-                        android:text="Sai sót về nghĩa / Lỗi dịch thuật"
+                        android:text="@string/report_reason_1"
                         android:textColor="#1F2937"
                         android:textSize="13sp"
                         app:buttonTint="#2563EB" />
@@ -166,7 +166,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:paddingVertical="8dp"
-                        android:text="Lỗi chính tả / Ngữ pháp tiếng Việt"
+                        android:text="@string/report_reason_2"
                         android:textColor="#1F2937"
                         android:textSize="13sp"
                         app:buttonTint="#2563EB" />
@@ -176,7 +176,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:paddingVertical="8dp"
-                        android:text="Nội dung không phù hợp / Phản cảm"
+                        android:text="@string/report_reason_3"
                         android:textColor="#1F2937"
                         android:textSize="13sp"
                         app:buttonTint="#2563EB" />
@@ -186,7 +186,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:paddingVertical="8dp"
-                        android:text="Lỗi kỹ thuật hiển thị / Mất chữ"
+                        android:text="@string/report_reason_4"
                         android:textColor="#1F2937"
                         android:textSize="13sp"
                         app:buttonTint="#2563EB" />
@@ -196,7 +196,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:paddingVertical="8dp"
-                        android:text="Lý do khác"
+                        android:text="@string/report_reason_5"
                         android:textColor="#1F2937"
                         android:textSize="13sp"
                         app:buttonTint="#2563EB" />
@@ -214,7 +214,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="6dp"
-                    android:text="Mô tả chi tiết (Tùy chọn)"
+                    android:text="@string/report_desc_label"
                     android:textColor="#111827"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -234,7 +234,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="top|start"
-                        android:hint="Hãy mô tả cụ thể lỗi để chúng tôi sửa nhanh hơn..."
+                        android:hint="@string/report_desc_hint"
                         android:inputType="textMultiLine"
                         android:minLines="4"
                         android:textColor="#111827"
@@ -250,7 +250,7 @@
                 android:layout_marginTop="8dp"
                 android:gravity="center"
                 android:lineSpacingExtra="3sp"
-                android:text="Cảm ơn bạn đã đóng góp giúp Trạm đọc hoàn thiện hơn. Đội ngũ kiểm duyệt sẽ xử lý báo cáo trong vòng 24h."
+                android:text="@string/report_footer_note"
                 android:textColor="#9CA3AF"
                 android:textSize="11sp" />
 

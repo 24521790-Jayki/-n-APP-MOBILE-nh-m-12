@@ -43,7 +43,7 @@
                 android:layout_width="16dp"
                 android:layout_height="16dp"
                 android:layout_gravity="center"
-                android:contentDescription="Speak"
+                android:contentDescription="@string/dict_speak_desc"
                 android:src="@drawable/ic_volume_up"
                 app:tint="#00796B" />
         </com.google.android.material.card.MaterialCardView>

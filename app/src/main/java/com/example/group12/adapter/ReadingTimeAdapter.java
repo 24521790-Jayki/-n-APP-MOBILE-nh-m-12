@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.group12.R;
 import com.example.group12.db.entity.ReadingTimePerDay;
+import com.example.group12.util.LanguageManager;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -21,7 +22,6 @@ import java.util.concurrent.TimeUnit;
 public class ReadingTimeAdapter extends RecyclerView.Adapter<ReadingTimeAdapter.ReadingTimeViewHolder> {
 
     private final List<ReadingTimePerDay> items = new ArrayList<>();
-    private final SimpleDateFormat dayOfWeekFormat = new SimpleDateFormat("EEEE", Locale.forLanguageTag("vi-VN"));
     private final SimpleDateFormat dateFormat = new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
 
     @NonNull
@@ -35,21 +35,27 @@ public class ReadingTimeAdapter extends RecyclerView.Adapter<ReadingTimeAdapter.
     @Override
     public void onBindViewHolder(@NonNull ReadingTimeViewHolder holder, int position) {
         ReadingTimePerDay item = items.get(position);
-        
+        android.content.Context rawCtx = holder.itemView.getContext();
+        android.content.Context loc = LanguageManager.getLocalizedContext(rawCtx);
+        Locale locale = LanguageManager.isEnglish(rawCtx)
+                ? Locale.forLanguageTag("en-US")
+                : Locale.forLanguageTag("vi-VN");
+
         Calendar cal = Calendar.getInstance();
         cal.setTimeInMillis(item.getDate());
-        
-        // Day of week (Thứ 2, Thứ 3, ...)
+
+        SimpleDateFormat dayOfWeekFormat = new SimpleDateFormat("EEEE", locale);
         String dayOfWeek = dayOfWeekFormat.format(cal.getTime());
-        // Capitalize first letter
-        dayOfWeek = dayOfWeek.substring(0, 1).toUpperCase(Locale.getDefault()) + dayOfWeek.substring(1);
+        if (!dayOfWeek.isEmpty()) {
+            dayOfWeek = dayOfWeek.substring(0, 1).toUpperCase(locale) + dayOfWeek.substring(1);
+        }
         holder.tvDayOfWeek.setText(dayOfWeek);
-        
+
         // Date (DD/MM/YYYY)
         holder.tvDate.setText(dateFormat.format(cal.getTime()));
-        
+
         // Reading time formatted
-        holder.tvReadingTime.setText(formatDuration(item.getTotalDuration()));
+        holder.tvReadingTime.setText(formatDuration(loc, item.getTotalDuration()));
     }
 
     @Override
@@ -78,18 +84,18 @@ public class ReadingTimeAdapter extends RecyclerView.Adapter<ReadingTimeAdapter.
         }
     }
 
-    private String formatDuration(long durationMs) {
-        if (durationMs <= 0) return "0 phút";
+    private String formatDuration(android.content.Context loc, long durationMs) {
+        if (durationMs <= 0) return loc.getString(R.string.duration_zero_min);
 
         long hours = TimeUnit.MILLISECONDS.toHours(durationMs);
         long minutes = TimeUnit.MILLISECONDS.toMinutes(durationMs) % 60;
 
         if (hours > 0) {
-            return String.format(Locale.getDefault(), "%d giờ %d phút", hours, minutes);
+            return loc.getString(R.string.duration_hours_minutes, hours, minutes);
         } else if (minutes > 0) {
-            return String.format(Locale.getDefault(), "%d phút", minutes);
+            return loc.getString(R.string.duration_minutes, minutes);
         } else {
-            return "< 1 phút";
+            return loc.getString(R.string.duration_less_than_one_min);
         }
     }
 }

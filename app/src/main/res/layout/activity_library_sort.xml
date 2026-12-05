@@ -60,7 +60,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="10dp"
                     android:layout_weight="1"
-                    android:text="Sắp xếp sách"
+                    android:text="@string/library_sort_title"
                     android:textColor="#111827"
                     android:textSize="17sp"
                     android:textStyle="bold" />
@@ -70,7 +70,7 @@
                     android:layout_width="32dp"
                     android:layout_height="32dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Close"
+                    android:contentDescription="@string/btn_close"
                     android:padding="6dp"
                     android:src="@drawable/ic_close"
                     app:tint="#9CA3AF" />
@@ -80,7 +80,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:text="Chọn thứ tự hiển thị trong thư viện."
+                android:text="@string/library_sort_subtitle"
                 android:textColor="#6B7280"
                 android:textSize="13sp" />
 
@@ -120,7 +120,7 @@
                         android:layout_weight="1"
                         android:checked="true"
                         android:buttonTint="#2563EB"
-                        android:text="Mới nhất"
+                        android:text="@string/library_sort_newest"
                         android:textColor="#2563EB"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -148,7 +148,7 @@
                         android:layout_weight="1"
                         android:checked="false"
                         android:buttonTint="#2563EB"
-                        android:text="Cũ nhất"
+                        android:text="@string/library_sort_oldest"
                         android:textColor="#1F2937"
                         android:textSize="14sp" />
                 </LinearLayout>
@@ -175,7 +175,7 @@
                         android:layout_weight="1"
                         android:checked="false"
                         android:buttonTint="#2563EB"
-                        android:text="Tên sách (A–Z)"
+                        android:text="@string/library_sort_title_az"
                         android:textColor="#1F2937"
                         android:textSize="14sp" />
                 </LinearLayout>
@@ -202,7 +202,7 @@
                         android:layout_weight="1"
                         android:checked="false"
                         android:buttonTint="#2563EB"
-                        android:text="Tên tác giả (A–Z)"
+                        android:text="@string/library_sort_author_az"
                         android:textColor="#1F2937"
                         android:textSize="14sp" />
                 </LinearLayout>
@@ -229,7 +229,7 @@
                         android:layout_weight="1"
                         android:checked="false"
                         android:buttonTint="#2563EB"
-                        android:text="Đọc gần đây"
+                        android:text="@string/library_sort_recent"
                         android:textColor="#1F2937"
                         android:textSize="14sp" />
                 </LinearLayout>
@@ -241,7 +241,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginTop="16dp"
-                android:text="Áp dụng"
+                android:text="@string/btn_apply"
                 android:textAllCaps="false"
                 android:textColor="#FFFFFF"
                 android:textSize="15sp"

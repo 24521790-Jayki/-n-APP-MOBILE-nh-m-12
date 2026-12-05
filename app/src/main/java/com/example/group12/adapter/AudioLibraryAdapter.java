@@ -20,6 +20,7 @@ import com.bumptech.glide.load.engine.GlideException;
 import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.target.Target;
 import com.example.group12.R;
+import com.example.group12.util.LanguageManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -74,11 +75,11 @@ public class AudioLibraryAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
             this.isAudioFile = isAudioFile;
             this.audiobookId = audiobookId;
             this.bookId = bookId;
-            this.title = title != null && !title.trim().isEmpty() ? title.trim() : "Không tiêu đề";
-            this.author = author != null && !author.trim().isEmpty() ? author.trim() : "Khuyết danh";
+            this.title = title != null ? title.trim() : "";
+            this.author = author != null ? author.trim() : "";
             this.coverPath = coverPath;
-            this.typeBadge = typeBadge != null ? typeBadge : "Sách nói TTS";
-            this.statusMeta = statusMeta != null ? statusMeta : "Sẵn sàng nghe";
+            this.typeBadge = typeBadge != null ? typeBadge : "";
+            this.statusMeta = statusMeta != null ? statusMeta : "";
             this.progressPercent = Math.max(0, Math.min(100, progressPercent));
             this.hasProgress = hasProgress;
             this.lastUpdatedAt = lastUpdatedAt;
@@ -218,10 +219,13 @@ public class AudioLibraryAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
 
     private void bindHero(HeroViewHolder h, AudioLibraryItem item) {
         if (item == null) return;
-        h.tvTitle.setText(item.title);
-        h.tvSubtitle.setText(item.statusMeta);
+        android.content.Context loc = LanguageManager.getLocalizedContext(h.itemView.getContext());
+        String displayTitle = !item.title.isEmpty() ? item.title : loc.getString(R.string.audio_lib_untitled);
+        String displayMeta = !item.statusMeta.isEmpty() ? item.statusMeta : loc.getString(R.string.audio_lib_ready);
+        h.tvTitle.setText(displayTitle);
+        h.tvSubtitle.setText(displayMeta);
         h.progress.setProgress(Math.max(4, item.progressPercent));
-        loadCoverOrInitial(h.ivCover, h.tvInitial, item.coverPath, item.title);
+        loadCoverOrInitial(h.ivCover, h.tvInitial, item.coverPath, displayTitle);
 
         h.itemView.setOnClickListener(v -> {
             if (listener != null) listener.onOpenPlayer(item, false);
@@ -232,10 +236,16 @@ public class AudioLibraryAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
     }
 
     private void bindItem(ItemViewHolder h, AudioLibraryItem item) {
-        h.tvTitle.setText(item.title);
-        h.tvAuthor.setText(item.author);
-        h.tvTypeBadge.setText(item.typeBadge);
-        h.tvStatusMeta.setText(item.statusMeta);
+        android.content.Context loc = LanguageManager.getLocalizedContext(h.itemView.getContext());
+        String displayTitle = !item.title.isEmpty() ? item.title : loc.getString(R.string.audio_lib_untitled);
+        String displayAuthor = !item.author.isEmpty() ? item.author : loc.getString(R.string.unknown_author);
+        String displayBadge = !item.typeBadge.isEmpty() ? item.typeBadge : loc.getString(R.string.audio_lib_filter_tts);
+        String displayMeta = !item.statusMeta.isEmpty() ? item.statusMeta : loc.getString(R.string.audio_lib_ready);
+
+        h.tvTitle.setText(displayTitle);
+        h.tvAuthor.setText(displayAuthor);
+        h.tvTypeBadge.setText(displayBadge);
+        h.tvStatusMeta.setText(displayMeta);
 
         if (item.isAudioFile) {
             h.tvTypeBadge.setBackgroundColor(Color.parseColor("#DBEAFE"));

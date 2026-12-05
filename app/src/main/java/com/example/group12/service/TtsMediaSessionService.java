@@ -23,6 +23,7 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
 
+import com.example.group12.R;
 import com.example.group12.api.ApiClient;
 import com.example.group12.db.entity.ReadingProgress;
 import com.example.group12.model.BookContent;
@@ -33,6 +34,7 @@ import com.example.group12.model.Sentence;
 import com.example.group12.parser.ApiChapterParser;
 import com.example.group12.repository.BookRepository;
 import com.example.group12.util.AppExecutors;
+import com.example.group12.util.LanguageManager;
 import com.example.group12.util.TtsEngineHelper;
 import com.example.group12.util.TtsPronunciationStore;
 
@@ -250,6 +252,9 @@ public class TtsMediaSessionService extends MediaSessionService
             }
         });
 
+        ttsMediaPlayer.updateDefaultTitle(
+                LanguageManager.getLocalizedContext(this).getString(R.string.svc_tts_default_title));
+
         mediaSession = new MediaSession.Builder(this, ttsMediaPlayer)
                 .setId("TtsMediaSession")
                 .build();
@@ -266,8 +271,11 @@ public class TtsMediaSessionService extends MediaSessionService
 
     private void syncMediaMetadata() {
         if (currentBook == null) return;
-        final String bookTitle = currentBook.getTitle() != null ? currentBook.getTitle() : "Sách nói TTS";
-        String chapTitle = "Chương " + (currentChapterIdx + 1);
+        Context loc = LanguageManager.getLocalizedContext(this);
+        final String bookTitle = currentBook.getTitle() != null
+                ? currentBook.getTitle()
+                : loc.getString(R.string.svc_tts_book_fallback);
+        String chapTitle = loc.getString(R.string.mini_bar_chapter_format, currentChapterIdx + 1);
         List<Chapter> chapters = currentBook.getChapters();
         if (chapters != null && currentChapterIdx >= 0 && currentChapterIdx < chapters.size()) {
             String rawTitle = chapters.get(currentChapterIdx).getTitle();
@@ -812,7 +820,8 @@ public class TtsMediaSessionService extends MediaSessionService
                         .execute();
                 if (res.isSuccessful() && res.body() != null && res.body().isSuccess() && res.body().getData() != null) {
                     String title = currentBook != null ? currentBook.getTitle() : "";
-                    BookContent parsed = ApiChapterParser.parseChapter(bookId, title, targetChapterIdx, res.body().getData());
+                    BookContent parsed = ApiChapterParser.parseChapter(
+                            TtsMediaSessionService.this, bookId, title, targetChapterIdx, res.body().getData());
                     Chapter parsedChapter = (parsed.getChapters() != null && !parsed.getChapters().isEmpty())
                             ? parsed.getChapters().get(0) : null;
                     if (parsedChapter != null && currentBook != null && currentBook.getBookId() == bookId) {
@@ -936,7 +945,8 @@ public class TtsMediaSessionService extends MediaSessionService
         int bookId = currentBook != null ? currentBook.getBookId() : 0;
         String bookTitle = currentBook != null && currentBook.getTitle() != null ? currentBook.getTitle() : "";
         int totalChapters = currentBook != null ? Math.max(1, currentBook.getTotalChapters()) : 1;
-        String chapTitle = "Chương " + (chapIdx + 1);
+        String chapTitle = LanguageManager.getLocalizedContext(this)
+                .getString(R.string.mini_bar_chapter_format, chapIdx + 1);
         int totalParas = 1;
         if (currentBook != null && currentBook.getChapters() != null && chapIdx >= 0 && chapIdx < currentBook.getChapters().size()) {
             Chapter ch = currentBook.getChapters().get(chapIdx);

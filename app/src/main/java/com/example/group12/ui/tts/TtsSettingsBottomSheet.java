@@ -213,22 +213,22 @@ public class TtsSettingsBottomSheet extends BottomSheetDialogFragment {
         View.OnClickListener timerClick = v -> {
             TtsMediaSessionService svc = TtsMediaSessionService.getInstance();
             if (svc == null) {
-                Toast.makeText(requireContext(), "TTS chưa sẵn sàng", Toast.LENGTH_SHORT).show();
+                Toast.makeText(requireContext(), R.string.tts_not_ready, Toast.LENGTH_SHORT).show();
                 return;
             }
             int id = v.getId();
             if (id == R.id.btnTimerOff) {
                 svc.cancelSleepTimer();
-                Toast.makeText(requireContext(), "Đã tắt hẹn giờ", Toast.LENGTH_SHORT).show();
+                Toast.makeText(requireContext(), R.string.tts_timer_off_toast, Toast.LENGTH_SHORT).show();
             } else if (id == R.id.btnTimer15) {
                 svc.setSleepTimerMinutes(15);
-                Toast.makeText(requireContext(), "TTS sẽ tự dừng sau 15 phút", Toast.LENGTH_SHORT).show();
+                Toast.makeText(requireContext(), getString(R.string.tts_timer_set_toast, 15), Toast.LENGTH_SHORT).show();
             } else if (id == R.id.btnTimer30) {
                 svc.setSleepTimerMinutes(30);
-                Toast.makeText(requireContext(), "TTS sẽ tự dừng sau 30 phút", Toast.LENGTH_SHORT).show();
+                Toast.makeText(requireContext(), getString(R.string.tts_timer_set_toast, 30), Toast.LENGTH_SHORT).show();
             } else if (id == R.id.btnTimer60) {
                 svc.setSleepTimerMinutes(60);
-                Toast.makeText(requireContext(), "TTS sẽ tự dừng sau 60 phút", Toast.LENGTH_SHORT).show();
+                Toast.makeText(requireContext(), getString(R.string.tts_timer_set_toast, 60), Toast.LENGTH_SHORT).show();
             } else if (id == R.id.btnTimerCustom) {
                 showCustomTimerDialog(svc);
             }
@@ -248,12 +248,12 @@ public class TtsSettingsBottomSheet extends BottomSheetDialogFragment {
         cardVoicePicker.setOnClickListener(v -> showVoicePickerDialog(tvSelectedVoiceName, tvSelectedVoiceMeta, btnFavoriteVoice));
         btnFavoriteVoice.setOnClickListener(v -> {
             if (selectedVoice == null) {
-                Toast.makeText(requireContext(), "Chưa có giọng cụ thể để gắn sao", Toast.LENGTH_SHORT).show();
+                Toast.makeText(requireContext(), R.string.tts_no_specific_voice, Toast.LENGTH_SHORT).show();
                 return;
             }
             boolean fav = TtsEngineHelper.toggleFavoriteVoice(requireContext(), selectedVoice.getName());
             refreshVoicesList(tvSelectedVoiceName, tvSelectedVoiceMeta, btnFavoriteVoice);
-            Toast.makeText(requireContext(), fav ? "Đã gắn ★ giọng yêu thích" : "Đã bỏ ★ giọng yêu thích", Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), fav ? R.string.tts_fav_added : R.string.tts_fav_removed, Toast.LENGTH_SHORT).show();
         });
 
         if (tts != null) {
@@ -274,7 +274,7 @@ public class TtsSettingsBottomSheet extends BottomSheetDialogFragment {
             }
 
             if (engineNames.isEmpty()) {
-                engineNames.add("Engine mặc định thiết bị");
+                engineNames.add(getString(R.string.tts_engine_default));
             }
 
             ArrayAdapter<String> engineAdapter = new ArrayAdapter<>(
@@ -316,28 +316,28 @@ public class TtsSettingsBottomSheet extends BottomSheetDialogFragment {
             try {
                 startActivity(new Intent("com.android.settings.TTS_SETTINGS"));
             } catch (Exception e) {
-                Toast.makeText(requireContext(), "Không thể mở cài đặt TTS hệ thống", Toast.LENGTH_SHORT).show();
+                Toast.makeText(requireContext(), R.string.tts_system_open_err, Toast.LENGTH_SHORT).show();
             }
         });
     }
 
     private void updateCountdownText() {
-        if (txtSleepTimerLabelRef == null) return;
+        if (txtSleepTimerLabelRef == null || !isAdded()) return;
         long remainingMs = latestSleepEndMs - System.currentTimeMillis();
         if (remainingMs > 0) {
             long totalSec = remainingMs / 1000L;
             long mins = totalSec / 60L;
             long secs = totalSec % 60L;
-            txtSleepTimerLabelRef.setText(String.format(Locale.US, "Hẹn giờ tắt: còn %02d:%02d", mins, secs));
+            txtSleepTimerLabelRef.setText(getString(R.string.tts_timer_countdown_label, mins, secs));
         } else {
-            txtSleepTimerLabelRef.setText("Hẹn giờ tắt: Tắt");
+            txtSleepTimerLabelRef.setText(R.string.tts_timer_off_label);
         }
     }
 
     private void showCustomTimerDialog(TtsMediaSessionService svc) {
         EditText edtMinutes = new EditText(requireContext());
         edtMinutes.setInputType(InputType.TYPE_CLASS_NUMBER);
-        edtMinutes.setHint("Nhập số phút (ví dụ: 25)");
+        edtMinutes.setHint(R.string.tts_timer_custom_hint);
         int pad = Math.round(18 * getResources().getDisplayMetrics().density);
         LinearLayout box = new LinearLayout(requireContext());
         box.setPadding(pad, pad / 2, pad, 0);
@@ -345,23 +345,23 @@ public class TtsSettingsBottomSheet extends BottomSheetDialogFragment {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         new MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Hẹn giờ tắt tùy chỉnh")
+                .setTitle(R.string.tts_timer_custom_title)
                 .setView(box)
-                .setPositiveButton("Bắt đầu", (d, w) -> {
+                .setPositiveButton(R.string.tts_timer_start, (d, w) -> {
                     String raw = edtMinutes.getText().toString().trim();
                     try {
                         int mins = Integer.parseInt(raw);
                         if (mins > 0 && mins <= 480) {
                             svc.setSleepTimerMinutes(mins);
-                            Toast.makeText(requireContext(), "Đã đặt hẹn giờ " + mins + " phút", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(requireContext(), getString(R.string.tts_timer_custom_toast, mins), Toast.LENGTH_SHORT).show();
                         } else {
-                            Toast.makeText(requireContext(), "Vui lòng nhập từ 1 đến 480 phút", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(requireContext(), R.string.tts_timer_range_err, Toast.LENGTH_SHORT).show();
                         }
                     } catch (NumberFormatException e) {
-                        Toast.makeText(requireContext(), "Số phút không hợp lệ", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(requireContext(), R.string.tts_timer_invalid_err, Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton("Hủy", null)
+                .setNegativeButton(R.string.btn_cancel, null)
                 .show();
     }
 
@@ -369,7 +369,7 @@ public class TtsSettingsBottomSheet extends BottomSheetDialogFragment {
         TtsMediaSessionService svc = TtsMediaSessionService.getInstance();
         TextToSpeech activeTts = (tts != null) ? tts : (svc != null ? svc.getTtsInstance() : null);
         if (activeTts == null) {
-            Toast.makeText(requireContext(), "TTS chưa sẵn sàng để nghe thử", Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), R.string.tts_sample_not_ready, Toast.LENGTH_SHORT).show();
             return;
         }
         if (svc != null && svc.isCurrentlyPlaying()) {
@@ -382,13 +382,13 @@ public class TtsSettingsBottomSheet extends BottomSheetDialogFragment {
                 activeTts.setVoice(selectedVoice);
             }
             activeTts.speak(
-                    "Xin chào, đây là giọng đọc thử của Trạm đọc thông minh.",
+                    getString(R.string.tts_sample_text),
                     TextToSpeech.QUEUE_FLUSH,
                     null,
                     "tts_voice_sample"
             );
         } catch (Exception e) {
-            Toast.makeText(requireContext(), "Không thể phát mẫu giọng: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), getString(R.string.tts_sample_err, String.valueOf(e.getMessage())), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -397,7 +397,7 @@ public class TtsSettingsBottomSheet extends BottomSheetDialogFragment {
             TtsMediaSessionService svc = TtsMediaSessionService.getInstance();
             if (svc != null) tts = svc.getTtsInstance();
         }
-        if (tts == null) return;
+        if (tts == null || !isAdded()) return;
 
         currentViVoices = TtsEngineHelper.getVietnameseVoices(requireContext(), tts);
         Voice activeVoice = null;
@@ -421,13 +421,13 @@ public class TtsSettingsBottomSheet extends BottomSheetDialogFragment {
 
         if (selectedVoice != null) {
             tvName.setText(TtsEngineHelper.formatVoiceDisplayName(requireContext(), selectedVoice, selectedIdx));
-            String mode = selectedVoice.isNetworkConnectionRequired() ? "Cần mạng (Online)" : "Ngoại tuyến (Offline)";
-            tvMeta.setText(mode + " · " + currentViVoices.size() + " giọng tiếng Việt");
+            String mode = getString(selectedVoice.isNetworkConnectionRequired() ? R.string.tts_mode_online : R.string.tts_mode_offline);
+            tvMeta.setText(getString(R.string.tts_voice_meta_format, mode, currentViVoices.size()));
             boolean fav = TtsEngineHelper.isVoiceFavorite(requireContext(), selectedVoice.getName());
             btnFav.setImageResource(fav ? R.drawable.ic_star : R.drawable.ic_star_outline);
         } else {
-            tvName.setText("Giọng tiếng Việt mặc định");
-            tvMeta.setText("Sử dụng cấu hình mặc định của thiết bị");
+            tvName.setText(R.string.tts_voice_default);
+            tvMeta.setText(R.string.tts_voice_meta_default);
             btnFav.setImageResource(R.drawable.ic_star_outline);
         }
     }
@@ -435,7 +435,7 @@ public class TtsSettingsBottomSheet extends BottomSheetDialogFragment {
     private void showVoicePickerDialog(TextView tvName, TextView tvMeta, ImageButton btnFav) {
         refreshVoicesList(tvName, tvMeta, btnFav);
         if (currentViVoices.isEmpty()) {
-            Toast.makeText(requireContext(), "Không tìm thấy thêm giọng tiếng Việt trên máy", Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), R.string.tts_no_more_vi_voices, Toast.LENGTH_SHORT).show();
             return;
         }
         String[] labels = new String[currentViVoices.size()];
@@ -449,7 +449,7 @@ public class TtsSettingsBottomSheet extends BottomSheetDialogFragment {
         }
 
         new MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Chọn giọng đọc tiếng Việt (" + currentViVoices.size() + ")")
+                .setTitle(getString(R.string.tts_voice_picker_title, currentViVoices.size()))
                 .setSingleChoiceItems(labels, checkedIdx, (dialog, which) -> {
                     Voice chosen = currentViVoices.get(which);
                     selectedVoice = chosen;
@@ -460,8 +460,8 @@ public class TtsSettingsBottomSheet extends BottomSheetDialogFragment {
                     refreshVoicesList(tvName, tvMeta, btnFav);
                     dialog.dismiss();
                 })
-                .setNeutralButton("Nghe thử", (d, w) -> speakVoiceSample())
-                .setNegativeButton("Đóng", null)
+                .setNeutralButton(R.string.tts_sample_btn, (d, w) -> speakVoiceSample())
+                .setNegativeButton(R.string.btn_close, null)
                 .show();
     }
 
@@ -470,31 +470,31 @@ public class TtsSettingsBottomSheet extends BottomSheetDialogFragment {
         String[] items = new String[rules.size()];
         for (int i = 0; i < rules.size(); i++) {
             TtsPronunciationStore.Rule r = rules.get(i);
-            String scope = r.bookId != 0 ? "[Sách này] " : "[Toàn app] ";
-            String wordTag = r.wholeWord ? " (nguyên từ)" : "";
+            String scope = getString(r.bookId != 0 ? R.string.tts_rules_scope_book : R.string.tts_rules_scope_app);
+            String wordTag = r.wholeWord ? getString(R.string.tts_rules_whole_word) : "";
             items[i] = scope + r.pattern + "  →  " + r.replacement + wordTag;
         }
 
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Từ điển sửa phát âm (" + rules.size() + ")")
-                .setPositiveButton("+ Thêm quy tắc", (d, w) -> showAddRuleDialog())
-                .setNegativeButton("Đóng", null);
+                .setTitle(getString(R.string.tts_rules_title, rules.size()))
+                .setPositiveButton(R.string.tts_rules_add, (d, w) -> showAddRuleDialog())
+                .setNegativeButton(R.string.btn_close, null);
 
         if (items.length > 0) {
             builder.setItems(items, (d, which) -> {
                 TtsPronunciationStore.Rule chosen = rules.get(which);
                 new MaterialAlertDialogBuilder(requireContext())
-                        .setTitle("Xóa quy tắc")
-                        .setMessage("Xóa quy tắc “" + items[which] + "”?")
-                        .setPositiveButton("Xóa", (d2, w2) -> {
+                        .setTitle(R.string.tts_rule_delete_title)
+                        .setMessage(getString(R.string.tts_rule_delete_msg, items[which]))
+                        .setPositiveButton(R.string.btn_delete, (d2, w2) -> {
                             TtsPronunciationStore.removeRule(requireContext(), chosen);
-                            Toast.makeText(requireContext(), "Đã xóa quy tắc", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(requireContext(), R.string.tts_rule_deleted, Toast.LENGTH_SHORT).show();
                         })
-                        .setNegativeButton("Hủy", null)
+                        .setNegativeButton(R.string.btn_cancel, null)
                         .show();
             });
         } else {
-            builder.setMessage("Chưa có quy tắc nào.\nVí dụ: thay “Hyouka” → “Hi ô ka” để giọng đọc tự nhiên hơn.");
+            builder.setMessage(R.string.tts_rules_empty);
         }
         builder.show();
     }
@@ -506,20 +506,20 @@ public class TtsSettingsBottomSheet extends BottomSheetDialogFragment {
         layout.setPadding(pad, pad / 2, pad, pad / 2);
 
         EditText edtSource = new EditText(requireContext());
-        edtSource.setHint("Từ gốc (ví dụ: Hyouka)");
+        edtSource.setHint(R.string.tts_rule_src_hint);
         EditText edtTarget = new EditText(requireContext());
-        edtTarget.setHint("Đọc thành (ví dụ: Hi ô ka)");
+        edtTarget.setHint(R.string.tts_rule_dst_hint);
 
         CheckBox cbWholeWord = new CheckBox(requireContext());
-        cbWholeWord.setText("Chỉ khớp nguyên từ (không dính từ khác)");
+        cbWholeWord.setText(R.string.tts_rule_whole_word_cb);
         cbWholeWord.setChecked(true);
 
         CheckBox cbCaseInsensitive = new CheckBox(requireContext());
-        cbCaseInsensitive.setText("Không phân biệt chữ hoa/thường");
+        cbCaseInsensitive.setText(R.string.tts_rule_case_cb);
         cbCaseInsensitive.setChecked(true);
 
         CheckBox cbBookOnly = new CheckBox(requireContext());
-        cbBookOnly.setText("Chỉ áp dụng cho sách hiện tại");
+        cbBookOnly.setText(R.string.tts_rule_book_only_cb);
         cbBookOnly.setChecked(currentBookId != 0);
         cbBookOnly.setVisibility(currentBookId != 0 ? View.VISIBLE : View.GONE);
 
@@ -530,9 +530,9 @@ public class TtsSettingsBottomSheet extends BottomSheetDialogFragment {
         layout.addView(cbBookOnly);
 
         new MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Thêm quy tắc phát âm")
+                .setTitle(R.string.tts_rule_add_title)
                 .setView(layout)
-                .setPositiveButton("Lưu", (d, w) -> {
+                .setPositiveButton(R.string.btn_save, (d, w) -> {
                     String src = edtSource.getText().toString().trim();
                     String dst = edtTarget.getText().toString().trim();
                     if (!src.isEmpty()) {
@@ -545,10 +545,10 @@ public class TtsSettingsBottomSheet extends BottomSheetDialogFragment {
                                 cbWholeWord.isChecked(),
                                 scopeBookId
                         );
-                        Toast.makeText(requireContext(), "Đã thêm: " + src + " → " + dst, Toast.LENGTH_SHORT).show();
+                        Toast.makeText(requireContext(), getString(R.string.tts_rule_added, src, dst), Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton("Hủy", null)
+                .setNegativeButton(R.string.btn_cancel, null)
                 .show();
     }
 

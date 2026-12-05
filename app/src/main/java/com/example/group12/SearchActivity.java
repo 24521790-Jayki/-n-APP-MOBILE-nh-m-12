@@ -113,15 +113,8 @@ public class SearchActivity extends AppCompatActivity {
         binding.btnClearHistory.setOnClickListener(v -> {
             historyCleared = true;
             binding.layoutHistorySection.setVisibility(View.GONE);
-            Toast.makeText(this, "Đã xóa lịch sử tìm kiếm", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.search_history_cleared), Toast.LENGTH_SHORT).show();
         });
-
-        // Tìm kiếm phổ biến (Trending)
-        setupTrendingChip(binding.chipTrending1);
-        setupTrendingChip(binding.chipTrending2);
-        setupTrendingChip(binding.chipTrending3);
-        setupTrendingChip(binding.chipTrending4);
-        setupTrendingChip(binding.chipTrending5);
 
         // Nút Mở Tìm kiếm Nâng cao
         binding.btnAdvancedSearch.setOnClickListener(v -> {
@@ -162,16 +155,6 @@ public class SearchActivity extends AppCompatActivity {
             chip.setTypeface(null, Typeface.NORMAL);
             chip.setChipStrokeColor(ColorStateList.valueOf(Color.parseColor("#E5E7EB")));
             chip.setChipStrokeWidth(1);
-        }
-    }
-
-    private void setupTrendingChip(Chip chip) {
-        if (chip != null) {
-            chip.setOnClickListener(v -> {
-                String query = chip.getText().toString();
-                binding.edtSearchKey.setText(query);
-                performSearch(query);
-            });
         }
     }
 

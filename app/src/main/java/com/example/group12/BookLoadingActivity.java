@@ -110,9 +110,9 @@ public class BookLoadingActivity extends BaseActivity {
     }
 
     private void bindInitialMetadataAndCover() {
-        String displayTitle = !bookTitle.isEmpty() ? bookTitle : "Đang mở sách...";
+        String displayTitle = !bookTitle.isEmpty() ? bookTitle : getString(R.string.book_loading_opening);
         binding.tvLoadingBookTitle.setText(displayTitle);
-        binding.tvCoverCardTitle.setText(!bookTitle.isEmpty() ? bookTitle : "SÁCH");
+        binding.tvCoverCardTitle.setText(!bookTitle.isEmpty() ? bookTitle : getString(R.string.book_loading_cover_title_default));
 
         if (!bookAuthor.isEmpty()) {
             binding.tvLoadingBookAuthor.setText(bookAuthor);
@@ -202,12 +202,12 @@ public class BookLoadingActivity extends BaseActivity {
 
     private void startLoadingBook() {
         if (bookId == -1) {
-            showError("Không tìm thấy thông tin sách", "Thiếu mã sách hợp lệ để mở trình đọc.");
+            showError(getString(R.string.book_loading_not_found_title), getString(R.string.book_loading_not_found_msg));
             return;
         }
 
         startedAtMs = System.currentTimeMillis();
-        showLoading("Đang chuẩn bị nội dung sách...", "Vui lòng chờ trong giây lát...");
+        showLoading(getString(R.string.book_loading_preparing), getString(R.string.book_loading_short_wait));
 
         // 1. Kiểm tra cache trong RAM trước
         BookContent memCached = contentCache.getFromMemory(bookId);
@@ -228,26 +228,26 @@ public class BookLoadingActivity extends BaseActivity {
 
             if (bookRepository.isEpubDownloaded(bookId)) {
                 updateCoverFromCacheIfNeeded();
-                postStatus("Đang xử lý nội dung sách...", "Đang phân tích các chương trong EPUB...");
+                postStatus(getString(R.string.book_loading_processing), getString(R.string.book_loading_parsing_epub));
                 parseLocalEpubAndFinish();
                 return;
             }
 
             if (bookId <= 0) {
                 mainHandler.post(() -> showError(
-                        "Không thể mở sách cục bộ",
-                        "Tệp sách không còn tồn tại trên thiết bị."
+                        getString(R.string.book_loading_local_error_title),
+                        getString(R.string.book_loading_local_missing_msg)
                 ));
                 return;
             }
 
-            postStatus("Đang tải sách từ server...", "Sau khi tải xong sẽ lưu offline để lần sau mở tức thì.");
+            postStatus(getString(R.string.book_loading_downloading), getString(R.string.book_loading_downloading_hint));
             bookRepository.downloadEpub(bookId, bookEpubPath, new BookRepository.DownloadCallback() {
                 @Override
                 public void onSuccess(File file) {
                     if (isCancelled) return;
                     updateCoverFromCacheIfNeeded();
-                    postStatus("Đang xử lý nội dung sách...", "Đang chuẩn bị chương sách để đọc...");
+                    postStatus(getString(R.string.book_loading_processing), getString(R.string.book_loading_preparing_chapters));
                     parseLocalEpubAndFinish();
                 }
 
@@ -279,11 +279,11 @@ public class BookLoadingActivity extends BaseActivity {
                 contentCache.saveToDiskAsync(bookId, content);
                 onBookReady(content);
             } else if (bookId > 0) {
-                fallbackLoadChaptersFromApi("Không thể phân tích nội dung file EPUB.");
+                fallbackLoadChaptersFromApi(getString(R.string.book_loading_epub_parse_failed_short));
             } else {
                 mainHandler.post(() -> showError(
-                        "Không thể đọc tệp sách",
-                        "Không thể phân tích nội dung file EPUB này."
+                        getString(R.string.book_loading_cant_read_title),
+                        getString(R.string.book_loading_cant_read_msg)
                 ));
             }
         } catch (Exception e) {
@@ -291,8 +291,8 @@ public class BookLoadingActivity extends BaseActivity {
                 fallbackLoadChaptersFromApi(e.getMessage());
             } else {
                 mainHandler.post(() -> showError(
-                        "Lỗi phân tích tệp sách",
-                        e.getMessage() != null ? e.getMessage() : "Lỗi không xác định"
+                        getString(R.string.book_loading_parse_error_title),
+                        e.getMessage() != null ? e.getMessage() : getString(R.string.unknown_error)
                 ));
             }
         }
@@ -300,7 +300,7 @@ public class BookLoadingActivity extends BaseActivity {
 
     private void fallbackLoadChaptersFromApi(String downloadError) {
         if (isCancelled || bookId <= 0) return;
-        postStatus("Đang tải mục lục từ server...", "Đang lấy dữ liệu chương trực tuyến...");
+        postStatus(getString(R.string.book_loading_toc), getString(R.string.book_loading_toc_hint));
         ApiClient.getApiService().getBookChapters(bookId).enqueue(new Callback<>() {
             @Override
             public void onResponse(
@@ -333,7 +333,7 @@ public class BookLoadingActivity extends BaseActivity {
                             stub.setChapterIndex(i);
                             String chTitle = (sc != null && sc.getTitle() != null && !sc.getTitle().trim().isEmpty())
                                     ? sc.getTitle().trim()
-                                    : ("Chương " + (i + 1));
+                                    : getString(R.string.chapter_numbered_format, i + 1);
                             stub.setTitle(chTitle);
                             stub.setParagraphs(new ArrayList<>());
                             stubs.add(stub);
@@ -344,25 +344,25 @@ public class BookLoadingActivity extends BaseActivity {
                         loadInitialApiChapter(apiContent, safeChapterNum, downloadError);
                         return;
                     }
-                    showError("Sách chưa có nội dung", "Server trả về danh sách chương trống cho sách này.");
+                    showError(getString(R.string.book_loading_empty_title), getString(R.string.book_loading_empty_msg));
                     return;
                 }
 
                 String apiErr = extractHttpError(response);
-                showError("Không thể đọc sách từ server", buildServerErrorText(apiErr, downloadError));
+                showError(getString(R.string.book_loading_server_read_failed), buildServerErrorText(apiErr, downloadError));
             }
 
             @Override
             public void onFailure(@NonNull Call<BookChaptersResponse> call, @NonNull Throwable t) {
                 if (isCancelled || isFinishing() || isDestroyed()) return;
-                String netErr = t.getMessage() != null ? t.getMessage() : "Lỗi kết nối mạng";
-                showError("Lỗi kết nối server", buildServerErrorText(netErr, downloadError));
+                String netErr = t.getMessage() != null ? t.getMessage() : getString(R.string.network_error);
+                showError(getString(R.string.server_connection_error), buildServerErrorText(netErr, downloadError));
             }
         });
     }
 
     private void loadInitialApiChapter(BookContent apiContent, int chapterNumber, String downloadError) {
-        postStatus("Đang tải Chương " + chapterNumber + "...", "Đang tải nội dung chương đầu tiên...");
+        postStatus(getString(R.string.book_loading_chapter, chapterNumber), getString(R.string.book_loading_first_chapter_hint));
         ApiClient.getApiService().getChapterContent(bookId, chapterNumber).enqueue(new Callback<>() {
             @Override
             public void onResponse(
@@ -376,13 +376,13 @@ public class BookLoadingActivity extends BaseActivity {
                         AppExecutors.getInstance().cpu().execute(() -> {
                             if (isCancelled) return;
                             int targetIdx = Math.max(0, chapterNumber - 1);
-                            BookContent single = ApiChapterParser.parseChapter(bookId, bookTitle, targetIdx, data);
+                            BookContent single = ApiChapterParser.parseChapter(BookLoadingActivity.this, bookId, bookTitle, targetIdx, data);
                             Chapter parsedChapter = (single.getChapters() != null && !single.getChapters().isEmpty())
                                     ? single.getChapters().get(0) : null;
                             if (parsedChapter == null) {
                                 mainHandler.post(() -> showError(
-                                        "Không có nội dung",
-                                        "Không thể phân tích nội dung Chương " + chapterNumber
+                                        getString(R.string.book_loading_no_content_title),
+                                        getString(R.string.book_loading_chapter_parse_failed, chapterNumber)
                                 ));
                                 return;
                             }
@@ -395,14 +395,14 @@ public class BookLoadingActivity extends BaseActivity {
                     }
                 }
                 String apiErr = extractHttpError(response);
-                showError("Không thể tải Chương " + chapterNumber, buildServerErrorText(apiErr, downloadError));
+                showError(getString(R.string.book_loading_chapter_load_failed, chapterNumber), buildServerErrorText(apiErr, downloadError));
             }
 
             @Override
             public void onFailure(@NonNull Call<ChapterContentResponse> call, @NonNull Throwable t) {
                 if (isCancelled || isFinishing() || isDestroyed()) return;
-                String netErr = t.getMessage() != null ? t.getMessage() : "Lỗi kết nối mạng";
-                showError("Lỗi kết nối server", buildServerErrorText(netErr, downloadError));
+                String netErr = t.getMessage() != null ? t.getMessage() : getString(R.string.network_error);
+                showError(getString(R.string.server_connection_error), buildServerErrorText(netErr, downloadError));
             }
         });
     }
@@ -486,7 +486,7 @@ public class BookLoadingActivity extends BaseActivity {
         if (binding == null || isCancelled || isFinishing() || isDestroyed()) return;
         binding.layoutLoadingProgress.setVisibility(View.GONE);
         binding.layoutLoadingError.setVisibility(View.VISIBLE);
-        binding.tvErrorTitle.setText(title != null ? title : "Không thể mở sách");
+        binding.tvErrorTitle.setText(title != null ? title : getString(R.string.book_loading_error_title));
         binding.tvErrorMessage.setText(detail != null ? detail : "");
     }
 
@@ -503,8 +503,8 @@ public class BookLoadingActivity extends BaseActivity {
         super.onDestroy();
     }
 
-    private static String extractHttpError(Response<?> response) {
-        if (response == null) return "Lỗi không xác định";
+    private String extractHttpError(Response<?> response) {
+        if (response == null) return getString(R.string.unknown_error);
         String body = "";
         try {
             if (response.errorBody() != null) {
@@ -515,13 +515,13 @@ public class BookLoadingActivity extends BaseActivity {
         return BookRepository.extractServerErrorMessage(response.code(), body);
     }
 
-    private static String buildServerErrorText(String apiError, String downloadError) {
-        StringBuilder sb = new StringBuilder("Không thể tải nội dung sách từ server.\n");
+    private String buildServerErrorText(String apiError, String downloadError) {
+        StringBuilder sb = new StringBuilder(getString(R.string.book_loading_server_error_prefix));
         if (apiError != null && !apiError.isEmpty()) {
-            sb.append("• API chương: ").append(apiError).append("\n");
+            sb.append(getString(R.string.book_loading_api_chapter_label)).append(apiError).append("\n");
         }
         if (downloadError != null && !downloadError.isEmpty()) {
-            sb.append("• Tải EPUB: ").append(downloadError);
+            sb.append(getString(R.string.book_loading_download_epub_label)).append(downloadError);
         }
         return sb.toString().trim();
     }

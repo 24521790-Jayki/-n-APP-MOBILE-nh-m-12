@@ -60,7 +60,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:letterSpacing="0.08"
-                android:text="TIẾP TỤC NGHE"
+                android:text="@string/audio_lib_hero_label"
                 android:textColor="#C4B5FD"
                 android:textSize="10sp"
                 android:textStyle="bold" />
@@ -72,7 +72,7 @@
                 android:layout_marginTop="2dp"
                 android:ellipsize="end"
                 android:maxLines="2"
-                android:text="Tên sách đang nghe"
+                android:text="@string/audio_lib_hero_title_placeholder"
                 android:textColor="#FFFFFF"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -84,7 +84,7 @@
                 android:layout_marginTop="2dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Chương 1 · Đoạn 3"
+                android:text="@string/audio_lib_hero_subtitle_placeholder"
                 android:textColor="#E2E8F0"
                 android:textSize="12sp" />
 

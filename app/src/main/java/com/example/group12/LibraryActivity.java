@@ -76,12 +76,7 @@ public class LibraryActivity extends BaseActivity {
                             LibrarySortActivity.EXTRA_SORT_TYPE,
                             BookAdapter.SORT_NEWEST
                     );
-                    String sortName = result.getData().getStringExtra(
-                            LibrarySortActivity.EXTRA_SORT_NAME
-                    );
-                    if (sortName != null) {
-                        binding.txtCurrentSort.setText(sortName);
-                    }
+                    binding.txtCurrentSort.setText(LibrarySortActivity.getSortLabel(this, sortType));
                     bookAdapter.sortBooks(sortType);
                 }
             }
@@ -205,12 +200,12 @@ public class LibraryActivity extends BaseActivity {
 
     private void showAddBookDialog() {
         String[] options = {
-                "Thêm truyện từ thiết bị (EPUB)",
-                "Tải sách miễn phí từ thư viện OPDS",
-                "Đăng tải sách lên Server (Admin)"
+                getString(R.string.library_add_book_local),
+                getString(R.string.library_add_book_opds),
+                getString(R.string.library_add_book_server)
         };
         new AlertDialog.Builder(this)
-                .setTitle("Thêm sách mới")
+                .setTitle(getString(R.string.library_add_book_title))
                 .setItems(options, (dialog, which) -> {
                     if (which == 0) {
                         openLocalEpubPicker();
@@ -233,18 +228,18 @@ public class LibraryActivity extends BaseActivity {
     }
 
     private void importLocalEpub(Uri uri) {
-        Toast.makeText(this, "Đang nhập sách từ thiết bị...", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, getString(R.string.library_importing_book), Toast.LENGTH_SHORT).show();
         BookRepository.getInstance(this).importLocalEpub(uri, result -> {
             runOnUiThread(() -> {
                 if (result.success) {
                     if (result.isDuplicate) {
-                        Toast.makeText(LibraryActivity.this, "Sách này đã có trong tủ sách!", Toast.LENGTH_LONG).show();
+                        Toast.makeText(LibraryActivity.this, getString(R.string.library_import_duplicate), Toast.LENGTH_LONG).show();
                     } else {
-                        Toast.makeText(LibraryActivity.this, "Nhập sách thành công: " + result.bookEntity.getTitle(), Toast.LENGTH_LONG).show();
+                        Toast.makeText(LibraryActivity.this, getString(R.string.library_import_success, result.bookEntity.getTitle()), Toast.LENGTH_LONG).show();
                     }
                     fetchBooks();
                 } else {
-                    Toast.makeText(LibraryActivity.this, "Lỗi nhập sách: " + result.errorMessage, Toast.LENGTH_LONG).show();
+                    Toast.makeText(LibraryActivity.this, getString(R.string.library_import_error, result.errorMessage), Toast.LENGTH_LONG).show();
                 }
             });
         });
@@ -260,6 +255,9 @@ public class LibraryActivity extends BaseActivity {
     private void setupRecyclerView() {
         bookAdapter = new BookAdapter();
         bookAdapter.setFilterType(BookAdapter.FILTER_ALL, this);
+        int savedSort = libraryPrefs.getInt(LibrarySortActivity.KEY_SORT_TYPE, BookAdapter.SORT_NEWEST);
+        binding.txtCurrentSort.setText(LibrarySortActivity.getSortLabel(this, savedSort));
+        bookAdapter.sortBooks(savedSort);
         applyLayoutManager();
         binding.recyclerBooks.setAdapter(bookAdapter);
 
@@ -317,10 +315,10 @@ public class LibraryActivity extends BaseActivity {
         int bookId = book.getBookID();
         String title = isSeries
                 ? (seriesGroup.seriesName != null ? seriesGroup.seriesName : book.getTitle())
-                : (book.getTitle() != null ? book.getTitle() : "Sách");
+                : (book.getTitle() != null ? book.getTitle() : getString(R.string.book_default_title));
         String author = (book.getAuthor() != null && !book.getAuthor().trim().isEmpty())
                 ? book.getAuthor().trim()
-                : "Khuyết danh";
+                : getString(R.string.unknown_author);
 
         String trimmedTitle = title != null ? title.trim() : "";
         optBinding.tvOptionCoverInitial.setText(
@@ -330,7 +328,7 @@ public class LibraryActivity extends BaseActivity {
         );
         optBinding.tvOptionBookTitle.setText(title);
         optBinding.tvOptionBookAuthor.setText(
-                isSeries ? (author + " · " + seriesGroup.volumes.size() + " tập") : author
+                isSeries ? (author + " · " + getString(R.string.book_series_volumes_count, seriesGroup.volumes.size())) : author
         );
 
         SharedPreferences epubPrefs = getSharedPreferences("epub_prefs", Context.MODE_PRIVATE);
@@ -342,7 +340,7 @@ public class LibraryActivity extends BaseActivity {
         optBinding.tvOptionBadgeFavorite.setVisibility(isFavorite ? View.VISIBLE : View.GONE);
 
         // 1. Doc ngay
-        optBinding.tvOptionReadNow.setText(isSeries ? "Đọc từ tập đầu" : "Đọc ngay");
+        optBinding.tvOptionReadNow.setText(getString(isSeries ? R.string.library_option_read_first_volume : R.string.library_option_read_now));
         optBinding.optionReadNow.setOnClickListener(v -> {
             sheet.dismiss();
             openReaderDirectly(book);
@@ -351,7 +349,7 @@ public class LibraryActivity extends BaseActivity {
         // 2. Xem danh sach tap (cho Series)
         if (isSeries) {
             optBinding.optionViewVolumes.setVisibility(View.VISIBLE);
-            optBinding.tvOptionViewVolumes.setText("Xem danh sách tập (" + seriesGroup.volumes.size() + " tập)");
+            optBinding.tvOptionViewVolumes.setText(getString(R.string.library_option_view_volumes_count, seriesGroup.volumes.size()));
             optBinding.optionViewVolumes.setOnClickListener(v -> {
                 sheet.dismiss();
                 showSeriesVolumes(seriesGroup);
@@ -365,14 +363,14 @@ public class LibraryActivity extends BaseActivity {
             optBinding.optionDownload.setVisibility(View.VISIBLE);
             if (isDownloaded) {
                 optBinding.ivOptionDownload.setImageResource(R.drawable.ic_remove);
-                optBinding.tvOptionDownload.setText("Xóa bản tải xuống Offline");
+                optBinding.tvOptionDownload.setText(getString(R.string.library_option_remove_offline));
                 optBinding.optionDownload.setOnClickListener(v -> {
                     sheet.dismiss();
                     removeDownloadedEpub(book);
                 });
             } else {
                 optBinding.ivOptionDownload.setImageResource(R.drawable.ic_download);
-                optBinding.tvOptionDownload.setText("Tải xuống đọc Offline");
+                optBinding.tvOptionDownload.setText(getString(R.string.library_option_download_offline));
                 optBinding.optionDownload.setOnClickListener(v -> {
                     sheet.dismiss();
                     downloadBookToOffline(book);
@@ -386,13 +384,13 @@ public class LibraryActivity extends BaseActivity {
         optBinding.ivOptionFavorite.setImageResource(
                 isFavorite ? R.drawable.ic_favorite : R.drawable.ic_favorite_border
         );
-        optBinding.tvOptionFavorite.setText(isFavorite ? "Bỏ khỏi Yêu thích" : "Thêm vào Yêu thích");
+        optBinding.tvOptionFavorite.setText(getString(isFavorite ? R.string.library_option_remove_favorite : R.string.library_option_add_favorite));
         optBinding.optionFavorite.setOnClickListener(v -> {
             boolean nextFav = !isFavorite;
             favPrefs.edit().putBoolean("fav_" + bookId, nextFav).apply();
             Toast.makeText(
                     LibraryActivity.this,
-                    nextFav ? "Đã thêm vào Yêu thích" : "Đã bỏ khỏi Yêu thích",
+                    getString(nextFav ? R.string.library_favorite_added : R.string.library_favorite_removed),
                     Toast.LENGTH_SHORT
             ).show();
             sheet.dismiss();
@@ -433,9 +431,9 @@ public class LibraryActivity extends BaseActivity {
             shareIntent.setType("text/plain");
             shareIntent.putExtra(
                     Intent.EXTRA_TEXT,
-                    "Mình đang đọc \"" + title + "\" (" + author + ") trên Trạm đọc thông minh."
+                    getString(R.string.library_share_text, title, author)
             );
-            startActivity(Intent.createChooser(shareIntent, "Chia sẻ sách"));
+            startActivity(Intent.createChooser(shareIntent, getString(R.string.library_share_chooser)));
         });
 
         // 9. Xoa sach cuc bo (chi danh cho sach import tu may bookId < 0)
@@ -468,10 +466,10 @@ public class LibraryActivity extends BaseActivity {
 
     private void downloadBookToOffline(Book book) {
         if (book == null || book.getBookID() <= 0) {
-            Toast.makeText(this, "Sách này đã có sẵn trên thiết bị.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.library_book_already_local), Toast.LENGTH_SHORT).show();
             return;
         }
-        Toast.makeText(this, "Đang tải sách: " + book.getTitle(), Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, getString(R.string.library_downloading_book, book.getTitle()), Toast.LENGTH_SHORT).show();
         BookRepository.getInstance(this).downloadEpub(
                 book.getBookID(),
                 book.getEpubStoragePath(),
@@ -480,7 +478,7 @@ public class LibraryActivity extends BaseActivity {
                     public void onSuccess(File file) {
                         BookRepository.getInstance(getApplicationContext()).enrichBookFromEpubCache(book);
                         runOnUiThread(() -> {
-                            Toast.makeText(LibraryActivity.this, "Đã tải xong: " + book.getTitle(), Toast.LENGTH_SHORT).show();
+                            Toast.makeText(LibraryActivity.this, getString(R.string.library_downloaded_book, book.getTitle()), Toast.LENGTH_SHORT).show();
                             bookAdapter.refreshFilter();
                             updateBookCount();
                         });
@@ -506,7 +504,7 @@ public class LibraryActivity extends BaseActivity {
                     .putBoolean("epub_downloaded_" + bookId, false)
                     .apply();
             runOnUiThread(() -> {
-                Toast.makeText(LibraryActivity.this, "Đã xóa bản tải xuống Offline", Toast.LENGTH_SHORT).show();
+                Toast.makeText(LibraryActivity.this, getString(R.string.library_removed_offline), Toast.LENGTH_SHORT).show();
                 bookAdapter.refreshFilter();
                 updateBookCount();
             });
@@ -518,7 +516,7 @@ public class LibraryActivity extends BaseActivity {
         AppExecutors.getInstance().io().execute(() -> {
             AppDatabase.getInstance(getApplicationContext()).readingProgressDao().delete(bookId);
             runOnUiThread(() -> {
-                Toast.makeText(LibraryActivity.this, "Đã đặt lại tiến độ đọc", Toast.LENGTH_SHORT).show();
+                Toast.makeText(LibraryActivity.this, getString(R.string.library_progress_reset), Toast.LENGTH_SHORT).show();
                 fetchBooks();
             });
         });
@@ -526,10 +524,10 @@ public class LibraryActivity extends BaseActivity {
 
     private void confirmDeleteLocalBook(Book book) {
         new AlertDialog.Builder(this)
-                .setTitle("Xóa sách cục bộ")
-                .setMessage("Bạn có chắc muốn xóa \"" + book.getTitle() + "\" khỏi tủ sách trên thiết bị?")
-                .setPositiveButton("Xóa", (dialog, which) -> deleteLocalBook(book.getBookID()))
-                .setNegativeButton("Hủy", null)
+                .setTitle(getString(R.string.library_delete_local_title))
+                .setMessage(getString(R.string.library_delete_local_message, book.getTitle()))
+                .setPositiveButton(getString(R.string.btn_delete), (dialog, which) -> deleteLocalBook(book.getBookID()))
+                .setNegativeButton(getString(R.string.btn_cancel), null)
                 .show();
     }
 
@@ -545,7 +543,7 @@ public class LibraryActivity extends BaseActivity {
             getSharedPreferences("favorite_books_prefs", Context.MODE_PRIVATE)
                     .edit().remove("fav_" + bookId).apply();
             runOnUiThread(() -> {
-                Toast.makeText(LibraryActivity.this, "Đã xóa sách cục bộ", Toast.LENGTH_SHORT).show();
+                Toast.makeText(LibraryActivity.this, getString(R.string.library_local_deleted), Toast.LENGTH_SHORT).show();
                 fetchBooks();
             });
         });
@@ -582,7 +580,7 @@ public class LibraryActivity extends BaseActivity {
 
     private void updateBookCount() {
         int totalBooks = bookAdapter.getItemCount();
-        binding.txtBookCount.setText(totalBooks + " cuốn sách");
+        binding.txtBookCount.setText(getString(R.string.library_book_count_format, totalBooks));
     }
 
     private void updateChipSelection(int selectedIndex) {
@@ -641,7 +639,9 @@ public class LibraryActivity extends BaseActivity {
         container.setPadding(pad, pad, pad, pad);
         for (Book vol : group.volumes) {
             TextView tv = new TextView(this);
-            String idx = vol.getSeriesIndex() != null ? "Tập " + vol.getSeriesIndex() + " · " : "";
+            String idx = vol.getSeriesIndex() != null
+                    ? getString(R.string.book_series_volume_prefix, vol.getSeriesIndex())
+                    : "";
             tv.setText(idx + vol.getTitle());
             tv.setTextSize(15);
             tv.setTextColor(Color.parseColor("#111827"));
@@ -707,6 +707,11 @@ public class LibraryActivity extends BaseActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (libraryPrefs != null && bookAdapter != null) {
+            int savedSort = libraryPrefs.getInt(LibrarySortActivity.KEY_SORT_TYPE, BookAdapter.SORT_NEWEST);
+            binding.txtCurrentSort.setText(LibrarySortActivity.getSortLabel(this, savedSort));
+            bookAdapter.sortBooks(savedSort);
+        }
         fetchBooks();
     }
 
@@ -768,7 +773,7 @@ public class LibraryActivity extends BaseActivity {
                         localBook.setTitle(entity.getTitle());
                         localBook.setAuthor(entity.getAuthor());
                         localBook.setDescription(entity.getDescription());
-                        localBook.setCategoryName(entity.getCategoryName() != null ? entity.getCategoryName() : "Cục bộ");
+                        localBook.setCategoryName(entity.getCategoryName() != null ? entity.getCategoryName() : getString(R.string.book_local_category));
                         localBook.setEpubStoragePath(entity.getEpubStoragePath());
                         localBook.setCoverImagePath(entity.getCoverImagePath());
                         localBook.setSeriesName(entity.getSeriesName());

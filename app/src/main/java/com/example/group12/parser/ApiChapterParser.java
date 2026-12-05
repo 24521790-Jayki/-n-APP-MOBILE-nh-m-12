@@ -1,10 +1,16 @@
 package com.example.group12.parser;
 
+import android.content.Context;
+
+import androidx.annotation.Nullable;
+
+import com.example.group12.R;
 import com.example.group12.model.BookContent;
 import com.example.group12.model.Chapter;
 import com.example.group12.model.ChapterContentResponse;
 import com.example.group12.model.Paragraph;
 import com.example.group12.model.Sentence;
+import com.example.group12.util.LanguageManager;
 
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -28,15 +34,33 @@ public final class ApiChapterParser {
             int currentChapterIndex,
             ChapterContentResponse.Data data
     ) {
+        return parseChapter(null, bookId, bookTitle, currentChapterIndex, data);
+    }
+
+    public static BookContent parseChapter(
+            @Nullable Context context,
+            int bookId,
+            String bookTitle,
+            int currentChapterIndex,
+            ChapterContentResponse.Data data
+    ) {
+        Context loc = context != null ? LanguageManager.getLocalizedContext(context) : null;
         BookContent content = new BookContent();
         content.setBookId(bookId);
         content.setTitle(bookTitle != null ? bookTitle : "");
 
         Chapter chap = new Chapter();
         chap.setChapterIndex(currentChapterIndex);
+        int chapNum = data != null ? data.getChapterNumber() : (currentChapterIndex + 1);
+        String fallbackChapTitle = loc != null
+                ? loc.getString(R.string.audio_chapter_format, chapNum)
+                : "Chương " + chapNum;
         chap.setTitle(data != null && data.getTitle() != null && !data.getTitle().trim().isEmpty()
                 ? data.getTitle().trim()
-                : "Chương " + (data != null ? data.getChapterNumber() : (currentChapterIndex + 1)));
+                : fallbackChapTitle);
+
+        String imgAltFallback = loc != null ? loc.getString(R.string.api_chapter_image_alt) : "Hình ảnh";
+        String emptyMsg = loc != null ? loc.getString(R.string.api_chapter_no_content) : "Không có nội dung chương";
 
         List<Paragraph> paragraphs = new ArrayList<>();
         int paraIdx = 0;
@@ -62,7 +86,7 @@ public final class ApiChapterParser {
                                     paragraphId,
                                     paraIdx,
                                     src,
-                                    !alt.trim().isEmpty() ? alt.trim() : "Hình ảnh"
+                                    !alt.trim().isEmpty() ? alt.trim() : imgAltFallback
                             ));
                             paraIdx++;
                         }
@@ -95,8 +119,8 @@ public final class ApiChapterParser {
 
         if (paragraphs.isEmpty()) {
             List<Sentence> sentences = new ArrayList<>();
-            sentences.add(new Sentence(0, "Không có nội dung chương", 0, 24));
-            paragraphs.add(new Paragraph("chap_" + currentChapterIndex + "_para_0", 0, "Không có nội dung chương", sentences));
+            sentences.add(new Sentence(0, emptyMsg, 0, emptyMsg.length()));
+            paragraphs.add(new Paragraph("chap_" + currentChapterIndex + "_para_0", 0, emptyMsg, sentences));
         }
 
         chap.setParagraphs(paragraphs);

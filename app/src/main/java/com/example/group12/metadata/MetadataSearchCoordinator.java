@@ -1,6 +1,12 @@
 package com.example.group12.metadata;
 
+import android.content.Context;
+
+import androidx.annotation.Nullable;
+
+import com.example.group12.R;
 import com.example.group12.parser.EpubMetadata;
+import com.example.group12.util.LanguageManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,16 +24,28 @@ public class MetadataSearchCoordinator {
         void onResult(List<BookMetadataCandidate> candidates);
     }
 
+    @Nullable
+    private final Context context;
     private final List<BookMetadataProvider> providers = new ArrayList<>();
     private final ExecutorService executor = Executors.newFixedThreadPool(3);
 
     public MetadataSearchCoordinator() {
+        this((Context) null);
+    }
+
+    public MetadataSearchCoordinator(@Nullable Context context) {
+        this.context = context != null ? context.getApplicationContext() : null;
         providers.add(new GoogleBooksProvider());
         providers.add(new AniListProvider());
         providers.add(new OpenLibraryProvider());
     }
 
     public MetadataSearchCoordinator(List<BookMetadataProvider> injectedProviders) {
+        this(null, injectedProviders);
+    }
+
+    public MetadataSearchCoordinator(@Nullable Context context, List<BookMetadataProvider> injectedProviders) {
+        this.context = context != null ? context.getApplicationContext() : null;
         if (injectedProviders != null) {
             providers.addAll(injectedProviders);
         }
@@ -57,6 +75,7 @@ public class MetadataSearchCoordinator {
     }
 
     private void scoreAndFilterCandidate(BookMetadataCandidate candidate, EpubMetadata query) {
+        Context loc = context != null ? LanguageManager.getLocalizedContext(context) : null;
         int score = 0;
         String qTitle = query.getTitle() != null ? query.getTitle().toLowerCase(Locale.ROOT) : "";
         String cTitle = candidate.getTitle() != null ? candidate.getTitle().toLowerCase(Locale.ROOT) : "";
@@ -65,10 +84,14 @@ public class MetadataSearchCoordinator {
         if (!qTitle.isEmpty() && !cTitle.isEmpty()) {
             if (qTitle.equalsIgnoreCase(cTitle)) {
                 score += 30;
-                candidate.addMatchReason("Khớp chính xác tiêu đề (" + candidate.getTitle() + ")");
+                candidate.addMatchReason(loc != null
+                        ? loc.getString(R.string.meta_match_exact_title, candidate.getTitle())
+                        : "Khớp chính xác tiêu đề (" + candidate.getTitle() + ")");
             } else if (qTitle.contains(cTitle) || cTitle.contains(qTitle)) {
                 score += 20;
-                candidate.addMatchReason("Khớp một phần tiêu đề");
+                candidate.addMatchReason(loc != null
+                        ? loc.getString(R.string.meta_match_partial_title)
+                        : "Khớp một phần tiêu đề");
             }
         }
 
@@ -79,26 +102,34 @@ public class MetadataSearchCoordinator {
         if (!qAuthor.isEmpty() && !cAuthor.isEmpty()) {
             if (qAuthor.contains(cAuthor) || cAuthor.contains(qAuthor)) {
                 score += 25;
-                candidate.addMatchReason("Khớp tên tác giả (" + candidate.getAuthor() + ")");
+                candidate.addMatchReason(loc != null
+                        ? loc.getString(R.string.meta_match_author, candidate.getAuthor())
+                        : "Khớp tên tác giả (" + candidate.getAuthor() + ")");
             }
         }
 
         // Has Cover Image (15 points)
         if (candidate.getCoverImageUrl() != null && !candidate.getCoverImageUrl().isEmpty()) {
             score += 15;
-            candidate.addMatchReason("Có ảnh bìa trực tuyến");
+            candidate.addMatchReason(loc != null
+                    ? loc.getString(R.string.meta_match_cover)
+                    : "Có ảnh bìa trực tuyến");
         }
 
         // Has Description (15 points)
         if (candidate.getDescription() != null && !candidate.getDescription().isEmpty()) {
             score += 15;
-            candidate.addMatchReason("Có mô tả nội dung chi tiết");
+            candidate.addMatchReason(loc != null
+                    ? loc.getString(R.string.meta_match_desc)
+                    : "Có mô tả nội dung chi tiết");
         }
 
         // Has Publisher / Year (15 points)
         if (candidate.getPublisher() != null && !candidate.getPublisher().isEmpty()) {
             score += 15;
-            candidate.addMatchReason("Có thông tin nhà xuất bản");
+            candidate.addMatchReason(loc != null
+                    ? loc.getString(R.string.meta_match_publisher)
+                    : "Có thông tin nhà xuất bản");
         }
 
         candidate.setConfidenceScore(Math.min(100, score));

@@ -11,19 +11,20 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.group12.databinding.ActivityAiDictionaryBinding;
 import com.example.group12.translate.AiAnalysis;
 import com.example.group12.translate.DictionaryEntry;
 import com.example.group12.translate.TranslatorRepository;
+import com.example.group12.util.BaseActivity;
+import com.example.group12.util.LanguageManager;
 import com.example.group12.util.WindowInsetsHelper;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.List;
 import java.util.Locale;
 
-public class AiDictionaryActivity extends AppCompatActivity {
+public class AiDictionaryActivity extends BaseActivity {
 
     private static final String STATE_FROM_LANG = "state_from_lang";
     private static final String STATE_TO_LANG = "state_to_lang";
@@ -31,7 +32,6 @@ public class AiDictionaryActivity extends AppCompatActivity {
     private static final String STATE_TRANSLATED_TEXT = "state_translated_text";
 
     private static final String[] LANG_CODES = {"en", "vi", "ja", "ko", "zh", "fr", "de", "es", "th", "id"};
-    private static final String[] LANG_NAMES = {"Anh", "Việt", "Nhật", "Hàn", "Trung", "Pháp", "Đức", "Tây Ban Nha", "Thái", "Indonesia"};
 
     private ActivityAiDictionaryBinding binding;
     private TranslatorRepository translator;
@@ -61,12 +61,16 @@ public class AiDictionaryActivity extends AppCompatActivity {
 
         if (savedInstanceState != null) {
             fromLang = savedInstanceState.getString(STATE_FROM_LANG, "en");
-            toLang = savedInstanceState.getString(STATE_TO_LANG, "vi");
+            toLang = savedInstanceState.getString(STATE_TO_LANG, LanguageManager.getCurrentLanguage(this));
             selectedText = savedInstanceState.getString(STATE_SELECTED_TEXT, "");
             translatedText = savedInstanceState.getString(STATE_TRANSLATED_TEXT, "");
-        } else if (getIntent() != null && getIntent().hasExtra("selected_text")) {
-            String t = getIntent().getStringExtra("selected_text");
-            if (t != null && !t.trim().isEmpty()) selectedText = t;
+        } else {
+            toLang = LanguageManager.getCurrentLanguage(this);
+            fromLang = "en".equalsIgnoreCase(toLang) ? "vi" : "en";
+            if (getIntent() != null && getIntent().hasExtra("selected_text")) {
+                String t = getIntent().getStringExtra("selected_text");
+                if (t != null && !t.trim().isEmpty()) selectedText = t;
+            }
         }
         updateLanguageCard();
         if (!selectedText.isEmpty()) {
@@ -80,7 +84,7 @@ public class AiDictionaryActivity extends AppCompatActivity {
 
         binding.btnListenTrial.setOnClickListener(v -> {
             if (translatedText.isEmpty()) {
-                Toast.makeText(this, "Chưa có bản dịch để đọc", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.dict_no_translation_to_read, Toast.LENGTH_SHORT).show();
                 return;
             }
             speak(translatedText);
@@ -105,14 +109,15 @@ public class AiDictionaryActivity extends AppCompatActivity {
     }
 
     private void analyzeText(String text) {
-        binding.tvTranslated.setText("Đang phân tích…");
+        binding.tvTranslated.setText(R.string.dict_analyzing);
         binding.tvEngineBadge.setText("");
         translator.analyze(this, text, fromLang, toLang, new TranslatorRepository.AnalysisCallback() {
             @Override
             public void onSuccess(AiAnalysis a) {
                 if (isFinishing() || isDestroyed()) return;
                 translatedText = a.translation;
-                binding.tvTranslated.setText(a.translation.isEmpty() ? "(không có bản dịch)" : a.translation);
+                binding.tvTranslated.setText(a.translation.isEmpty()
+                        ? getString(R.string.dict_no_translation) : a.translation);
                 binding.tvEngineBadge.setText(a.engine);
                 if (a.explanation != null && !a.explanation.isEmpty()) {
                     binding.tvExplain.setText(a.explanation);
@@ -126,7 +131,7 @@ public class AiDictionaryActivity extends AppCompatActivity {
             @Override
             public void onFailure(String error) {
                 if (isFinishing() || isDestroyed()) return;
-                binding.tvTranslated.setText("Không dịch được: " + error);
+                binding.tvTranslated.setText(getString(R.string.dict_translate_error_prefix, error));
                 binding.tvEngineBadge.setText("");
                 populateDictionary(null);
                 Toast.makeText(AiDictionaryActivity.this, error, Toast.LENGTH_LONG).show();
@@ -145,16 +150,16 @@ public class AiDictionaryActivity extends AppCompatActivity {
             }
         }
         if (entries == null || entries.isEmpty()) {
-            binding.tvDictCount.setText("0 từ");
+            binding.tvDictCount.setText(R.string.dict_count_zero);
             TextView hint = new TextView(this);
-            hint.setText("Cần cấu hình OpenRouter API key (trong Cá nhân → Agents) để trích xuất từ vựng.");
+            hint.setText(R.string.dict_need_key_hint);
             hint.setTextColor(0xFF9CA3AF);
             hint.setTextSize(12);
             hint.setPadding(0, 24, 0, 8);
             card.addView(hint, card.indexOfChild(saveBtn));
             return;
         }
-        binding.tvDictCount.setText(entries.size() + " từ / cụm từ");
+        binding.tvDictCount.setText(getString(R.string.dict_count_format, entries.size()));
         for (DictionaryEntry de : entries) {
             View item = getLayoutInflater().inflate(R.layout.item_dict_word, card, false);
             ((TextView) item.findViewById(R.id.tvDictWord)).setText(de.word);
@@ -169,7 +174,7 @@ public class AiDictionaryActivity extends AppCompatActivity {
     private void updateLanguageCard() {
         View child = binding.cardLanguage.getChildAt(0);
         if (child instanceof TextView) {
-            ((TextView) child).setText(langName(fromLang) + " - " + langName(toLang) + " ∨");
+            ((TextView) child).setText(getString(R.string.dict_lang_pair_format, langName(fromLang), langName(toLang)));
         }
     }
 
@@ -177,22 +182,24 @@ public class AiDictionaryActivity extends AppCompatActivity {
         View v = getLayoutInflater().inflate(R.layout.dialog_language, null);
         final Spinner spFrom = v.findViewById(R.id.spinnerFrom);
         final Spinner spTo = v.findViewById(R.id.spinnerTo);
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, LANG_NAMES);
+        String[] langNames = getResources().getStringArray(R.array.dict_lang_names);
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, langNames);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spFrom.setAdapter(adapter);
         spTo.setAdapter(adapter);
         spFrom.setSelection(indexOf(fromLang));
         spTo.setSelection(indexOf(toLang));
         new MaterialAlertDialogBuilder(this)
-                .setTitle("Chọn ngôn ngữ")
+                .setTitle(R.string.dict_lang_picker_title)
                 .setView(v)
-                .setPositiveButton("Dịch", (d, w) -> {
+                .setPositiveButton(R.string.dict_translate_action, (d, w) -> {
                     fromLang = LANG_CODES[spFrom.getSelectedItemPosition()];
                     toLang = LANG_CODES[spTo.getSelectedItemPosition()];
                     updateLanguageCard();
+                    updateTtsLanguage();
                     if (!selectedText.isEmpty()) analyzeText(selectedText);
                 })
-                .setNegativeButton("Hủy", null)
+                .setNegativeButton(R.string.btn_cancel, null)
                 .show();
     }
 
@@ -201,14 +208,14 @@ public class AiDictionaryActivity extends AppCompatActivity {
         final EditText edt = v.findViewById(R.id.edtApiKey);
         edt.setText(translator.getApiKey(this));
         new MaterialAlertDialogBuilder(this)
-                .setTitle("Gemini API key")
+                .setTitle(R.string.ai_api_key_dialog_title)
                 .setView(v)
-                .setPositiveButton("Lưu", (d, w) -> {
+                .setPositiveButton(R.string.btn_save, (d, w) -> {
                     translator.setApiKey(this, edt.getText().toString());
-                    Toast.makeText(this, "Đã lưu API key", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, R.string.ai_api_key_saved, Toast.LENGTH_SHORT).show();
                     if (!selectedText.isEmpty()) analyzeText(selectedText);
                 })
-                .setNegativeButton("Hủy", null)
+                .setNegativeButton(R.string.btn_cancel, null)
                 .show();
     }
 
@@ -220,23 +227,42 @@ public class AiDictionaryActivity extends AppCompatActivity {
     }
 
     private String langName(String code) {
-        return LANG_NAMES[indexOf(code)];
+        String[] langNames = getResources().getStringArray(R.array.dict_lang_names);
+        int idx = indexOf(code);
+        return idx >= 0 && idx < langNames.length ? langNames[idx] : code;
     }
 
     private void speak(String text) {
         if (ttsReady && tts != null) {
+            updateTtsLanguage();
             tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "dict_read");
         } else {
-            Toast.makeText(this, "Đang khởi tạo giọng đọc...", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.dict_tts_initializing, Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private void updateTtsLanguage() {
+        if (!ttsReady || tts == null) return;
+        String tag;
+        switch (toLang != null ? toLang.toLowerCase(Locale.ROOT) : "vi") {
+            case "en": tag = "en-US"; break;
+            case "ja": tag = "ja-JP"; break;
+            case "ko": tag = "ko-KR"; break;
+            case "zh": tag = "zh-CN"; break;
+            case "fr": tag = "fr-FR"; break;
+            case "de": tag = "de-DE"; break;
+            case "es": tag = "es-ES"; break;
+            case "th": tag = "th-TH"; break;
+            case "id": tag = "id-ID"; break;
+            default: tag = "vi-VN"; break;
+        }
+        tts.setLanguage(Locale.forLanguageTag(tag));
     }
 
     private void initTts() {
         tts = new TextToSpeech(this, status -> {
             ttsReady = status == TextToSpeech.SUCCESS;
-            if (ttsReady && tts != null) {
-                tts.setLanguage(Locale.forLanguageTag("vi-VN"));
-            }
+            updateTtsLanguage();
         });
     }
 

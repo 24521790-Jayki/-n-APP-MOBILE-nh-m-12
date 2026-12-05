@@ -60,7 +60,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="10dp"
                     android:layout_weight="1"
-                    android:text="Cài đặt thư viện"
+                    android:text="@string/library_settings_title"
                     android:textColor="#111827"
                     android:textSize="17sp"
                     android:textStyle="bold" />
@@ -70,7 +70,7 @@
                     android:layout_width="32dp"
                     android:layout_height="32dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Close"
+                    android:contentDescription="@string/btn_close"
                     android:padding="6dp"
                     android:src="@drawable/ic_close"
                     app:tint="#9CA3AF" />
@@ -80,7 +80,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Tùy chỉnh cách hiển thị và tải sách."
+                android:text="@string/library_settings_subtitle"
                 android:textColor="#6B7280"
                 android:textSize="13sp" />
 
@@ -96,7 +96,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="6dp"
-                android:text="Kiểu hiển thị"
+                android:text="@string/library_settings_display_mode"
                 android:textColor="#374151"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -120,7 +120,7 @@
                     android:insetBottom="0dp"
                     android:paddingStart="4dp"
                     android:paddingEnd="4dp"
-                    android:text="Dạng lưới"
+                    android:text="@string/library_settings_grid"
                     android:textAllCaps="false"
                     android:textColor="#FFFFFF"
                     android:textSize="12sp"
@@ -144,7 +144,7 @@
                     android:insetBottom="0dp"
                     android:paddingStart="4dp"
                     android:paddingEnd="4dp"
-                    android:text="Danh sách"
+                    android:text="@string/library_settings_list"
                     android:textAllCaps="false"
                     android:textColor="#4B5563"
                     android:textSize="12sp"
@@ -172,7 +172,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Hiện tiến độ đọc"
+                        android:text="@string/library_settings_show_progress"
                         android:textColor="#111827"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -181,7 +181,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Hiển thị phần trăm đã đọc trên sách."
+                        android:text="@string/library_settings_show_progress_desc"
                         android:textColor="#6B7280"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -218,7 +218,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Chỉ tải sách qua Wi-Fi"
+                        android:text="@string/library_settings_wifi_only"
                         android:textColor="#111827"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -227,7 +227,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Tiết kiệm dữ liệu khi tải sách offline."
+                        android:text="@string/library_settings_wifi_only_desc"
                         android:textColor="#6B7280"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -249,7 +249,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginTop="20dp"
-                android:text="Lưu cài đặt"
+                android:text="@string/btn_save_settings"
                 android:textAllCaps="false"
                 android:textColor="#FFFFFF"
                 android:textSize="15sp"

@@ -1,5 +1,6 @@
 package com.example.group12.service;
 
+import android.content.Context;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -19,10 +20,12 @@ import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.session.MediaSession;
 import androidx.media3.session.MediaSessionService;
 
+import com.example.group12.R;
 import com.example.group12.db.AppDatabase;
 import com.example.group12.db.entity.LocalAudiobookEntity;
 import com.example.group12.repository.BookRepository;
 import com.example.group12.util.AppExecutors;
+import com.example.group12.util.LanguageManager;
 
 import java.io.File;
 
@@ -181,7 +184,8 @@ public class AudiobookPlaybackService extends MediaSessionService {
             public void onPlayerError(@NonNull PlaybackException error) {
                 Log.e(TAG, "ExoPlayer error: " + error.getMessage(), error);
                 flushListeningSegment();
-                errorEventLive.postValue("Không thể phát file audio: " + error.getMessage());
+                Context loc = LanguageManager.getLocalizedContext(AudiobookPlaybackService.this);
+                errorEventLive.postValue(loc.getString(R.string.svc_audio_play_error, error.getMessage()));
                 emitState();
             }
         });
@@ -212,14 +216,15 @@ public class AudiobookPlaybackService extends MediaSessionService {
         this.currentEntity = entity;
         this.currentSpeed = entity.getPlaybackSpeed() > 0f ? entity.getPlaybackSpeed() : 1.0f;
 
+        Context loc = LanguageManager.getLocalizedContext(this);
         Uri uri = resolvePlayableUri(entity);
         if (uri == null) {
-            errorEventLive.postValue("Đường dẫn file audio không hợp lệ.");
+            errorEventLive.postValue(loc.getString(R.string.svc_audio_invalid_uri));
             return;
         }
 
         MediaMetadata.Builder metaBuilder = new MediaMetadata.Builder()
-                .setTitle(entity.getTitle() != null ? entity.getTitle() : "Sách nói")
+                .setTitle(entity.getTitle() != null ? entity.getTitle() : loc.getString(R.string.svc_audio_default_title))
                 .setArtist(entity.getAuthor() != null ? entity.getAuthor() : "Audio")
                 .setDisplayTitle(entity.getTitle());
         if (entity.getCoverPath() != null && !entity.getCoverPath().isEmpty()) {

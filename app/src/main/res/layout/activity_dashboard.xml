@@ -52,7 +52,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Trạm đọc thông minh"
+                            android:text="@string/dashboard_brand_subtitle"
                             android:textColor="#93C5FD"
                             android:textSize="11sp" />
 
@@ -63,7 +63,7 @@
                             android:layout_marginTop="2dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Xin chào, Nhóm 12!"
+                            android:text="@string/dashboard_greeting_default"
                             android:textColor="#FFFFFF"
                             android:textSize="19sp"
                             android:textStyle="bold" />
@@ -111,7 +111,7 @@
                             android:layout_marginStart="10dp"
                             android:autofillHints="name"
                             android:background="@null"
-                            android:hint="Tìm sách, tác giả, file cá nhân..."
+                            android:hint="@string/dashboard_search_hint"
                             android:inputType="text"
                             android:textColor="#111827"
                             android:textColorHint="#9CA3AF"
@@ -152,7 +152,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="🔥 GỢI Ý DÀNH CHO BẠN"
+                                android:text="@string/dashboard_rec_title"
                                 android:textColor="#1E293B"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -173,7 +173,7 @@
                                     android:paddingTop="1dp"
                                     android:paddingEnd="6dp"
                                     android:paddingBottom="1dp"
-                                    android:text="AI"
+                                    android:text="@string/dashboard_rec_badge"
                                     android:textColor="#FFFFFF"
                                     android:textSize="10sp"
                                     android:textStyle="bold" />
@@ -182,7 +182,7 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginStart="6dp"
-                                    android:text="Chọn riêng theo gu đọc"
+                                    android:text="@string/dashboard_rec_subtitle"
                                     android:textColor="#64748B"
                                     android:textSize="11sp" />
                             </LinearLayout>
@@ -198,7 +198,7 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:padding="4dp"
-                            android:text="Xem tất cả →"
+                            android:text="@string/dashboard_see_all"
                             android:textColor="#2563EB"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -241,7 +241,7 @@
                                             android:id="@+id/imgRec1Cover"
                                             android:layout_width="match_parent"
                                             android:layout_height="match_parent"
-                                            android:contentDescription="Bìa sách"
+                                            android:contentDescription="@string/book_cover_desc"
                                             android:scaleType="centerCrop"
                                             android:visibility="gone" />
 
@@ -251,7 +251,7 @@
                                             android:layout_height="match_parent"
                                             android:gravity="center"
                                             android:padding="8dp"
-                                            android:text="SÁCH\nGỢI Ý"
+                                            android:text="@string/dashboard_rec_cover_placeholder"
                                             android:textColor="#FFFFFF"
                                             android:textSize="11sp"
                                             android:textStyle="bold" />
@@ -265,7 +265,7 @@
                                     android:layout_marginTop="6dp"
                                     android:ellipsize="end"
                                     android:maxLines="2"
-                                    android:text="Đang tải sách..."
+                                    android:text="@string/dashboard_rec_loading"
                                     android:textColor="#0F172A"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
@@ -277,7 +277,7 @@
                                     android:layout_marginTop="2dp"
                                     android:ellipsize="end"
                                     android:maxLines="1"
-                                    android:text="Tác giả"
+                                    android:text="@string/dashboard_rec_author_placeholder"
                                     android:textColor="#64748B"
                                     android:textSize="10sp" />
                             </LinearLayout>
@@ -306,7 +306,7 @@
                                             android:id="@+id/imgRec2Cover"
                                             android:layout_width="match_parent"
                                             android:layout_height="match_parent"
-                                            android:contentDescription="Bìa sách"
+                                            android:contentDescription="@string/book_cover_desc"
                                             android:scaleType="centerCrop"
                                             android:visibility="gone" />
 
@@ -316,7 +316,7 @@
                                             android:layout_height="match_parent"
                                             android:gravity="center"
                                             android:padding="8dp"
-                                            android:text="SÁCH\nGỢI Ý"
+                                            android:text="@string/dashboard_rec_cover_placeholder"
                                             android:textColor="#FFFFFF"
                                             android:textSize="11sp"
                                             android:textStyle="bold" />
@@ -330,7 +330,7 @@
                                     android:layout_marginTop="6dp"
                                     android:ellipsize="end"
                                     android:maxLines="2"
-                                    android:text="Đang tải sách..."
+                                    android:text="@string/dashboard_rec_loading"
                                     android:textColor="#0F172A"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
@@ -342,7 +342,7 @@
                                     android:layout_marginTop="2dp"
                                     android:ellipsize="end"
                                     android:maxLines="1"
-                                    android:text="Tác giả"
+                                    android:text="@string/dashboard_rec_author_placeholder"
                                     android:textColor="#64748B"
                                     android:textSize="10sp" />
                             </LinearLayout>
@@ -370,7 +370,7 @@
                                             android:id="@+id/imgRec3Cover"
                                             android:layout_width="match_parent"
                                             android:layout_height="match_parent"
-                                            android:contentDescription="Bìa sách"
+                                            android:contentDescription="@string/book_cover_desc"
                                             android:scaleType="centerCrop"
                                             android:visibility="gone" />
 
@@ -380,7 +380,7 @@
                                             android:layout_height="match_parent"
                                             android:gravity="center"
                                             android:padding="8dp"
-                                            android:text="SÁCH\nGỢI Ý"
+                                            android:text="@string/dashboard_rec_cover_placeholder"
                                             android:textColor="#FFFFFF"
                                             android:textSize="11sp"
                                             android:textStyle="bold" />
@@ -394,7 +394,7 @@
                                     android:layout_marginTop="6dp"
                                     android:ellipsize="end"
                                     android:maxLines="2"
-                                    android:text="Đang tải sách..."
+                                    android:text="@string/dashboard_rec_loading"
                                     android:textColor="#0F172A"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
@@ -406,7 +406,7 @@
                                     android:layout_marginTop="2dp"
                                     android:ellipsize="end"
                                     android:maxLines="1"
-                                    android:text="Tác giả"
+                                    android:text="@string/dashboard_rec_author_placeholder"
                                     android:textColor="#64748B"
                                     android:textSize="10sp" />
                             </LinearLayout>
@@ -489,7 +489,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Thời gian đọc hôm nay"
+                            android:text="@string/profile_reading_time_today"
                             android:textColor="#B45309"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -499,7 +499,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="0 phút"
+                            android:text="@string/duration_zero_min"
                             android:textColor="#78350F"
                             android:textSize="13sp" />
                     </LinearLayout>
@@ -520,7 +520,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="16dp"
                 android:layout_marginTop="16dp"
-                android:text="Góc đọc của bạn"
+                android:text="@string/dashboard_corner_title"
                 android:textColor="#0F172A"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -562,7 +562,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="Sách nói / Audio"
+                            android:text="@string/dashboard_audio_title"
                             android:textColor="#1F2937"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -571,7 +571,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Bật nghe, thả chill"
+                            android:text="@string/dashboard_audio_subtitle"
                             android:textColor="#6B7280"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -605,7 +605,7 @@
                             android:paddingTop="2dp"
                             android:paddingEnd="6dp"
                             android:paddingBottom="2dp"
-                            android:text="Kiểm duyệt"
+                            android:text="@string/dashboard_upload_badge"
                             android:textColor="#64748B"
                             android:textSize="10sp" />
 
@@ -625,7 +625,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
-                                android:text="Tải sách lên"
+                                android:text="@string/dashboard_upload_title"
                                 android:textColor="#1F2937"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
@@ -634,7 +634,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="Thêm file của bạn"
+                                android:text="@string/dashboard_upload_subtitle"
                                 android:textColor="#64748B"
                                 android:textSize="11sp" />
                         </LinearLayout>
@@ -680,7 +680,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:text="Đọc Offline"
+                            android:text="@string/dashboard_offline_title"
                             android:textColor="#1F2937"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -689,7 +689,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Đọc mọi lúc, mọi nơi"
+                            android:text="@string/dashboard_offline_subtitle"
                             android:textColor="#64748B"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -725,7 +725,7 @@
                             android:layout_marginTop="8dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Lịch sử đọc"
+                            android:text="@string/dashboard_history_title"
                             android:textColor="#1F2937"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -736,7 +736,7 @@
                             android:layout_marginTop="2dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Xem sách đã đọc"
+                            android:text="@string/dashboard_history_subtitle"
                             android:textColor="#D97706"
                             android:textSize="11sp"
                             android:textStyle="bold" />
@@ -803,7 +803,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
-                        android:text="Trang chủ"
+                        android:text="@string/nav_home"
                         android:textColor="#2563EB"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -830,7 +830,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
-                    android:text="Tủ sách"
+                    android:text="@string/nav_library"
                     android:textColor="#64748B"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -855,7 +855,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
-                    android:text="Cá nhân"
+                    android:text="@string/nav_profile"
                     android:textColor="#64748B"
                     android:textSize="11sp" />
             </LinearLayout>

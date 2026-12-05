@@ -62,13 +62,13 @@ public class AgentsActivity extends BaseActivity {
     private void saveAiConfig() {
         translator.setProvider(this, PROVIDER_CODES[0]);
         translator.setModel(this, ExternalGeminiEngine.FIXED_MODEL);
-        Toast.makeText(this, "Đã lưu cấu hình OpenRouter", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, R.string.agents_openrouter_saved, Toast.LENGTH_SHORT).show();
     }
 
     private void updateApiKeyStatus() {
         String key = translator.getApiKey(this);
         binding.tvApiKeyStatus.setText(
-                key.isEmpty() ? "Chưa cấu hình API key OpenRouter" : "Đã cấu hình API key OpenRouter");
+                key.isEmpty() ? R.string.agents_key_not_configured : R.string.agents_key_configured);
     }
 
     private void showApiKeyDialog() {
@@ -76,14 +76,14 @@ public class AgentsActivity extends BaseActivity {
         final EditText edt = v.findViewById(R.id.edtApiKey);
         edt.setText(translator.getApiKey(this));
         new MaterialAlertDialogBuilder(this)
-                .setTitle("OpenRouter API key")
+                .setTitle(R.string.ai_api_key_dialog_title)
                 .setView(v)
-                .setPositiveButton("Lưu", (d, w) -> {
+                .setPositiveButton(R.string.btn_save, (d, w) -> {
                     translator.setApiKey(this, edt.getText().toString());
                     updateApiKeyStatus();
-                    Toast.makeText(this, "Đã lưu API key", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, R.string.ai_api_key_saved, Toast.LENGTH_SHORT).show();
                 })
-                .setNegativeButton("Hủy", null)
+                .setNegativeButton(R.string.btn_cancel, null)
                 .show();
     }
 }

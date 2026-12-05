@@ -59,7 +59,7 @@ public class DashboardActivity extends BaseActivity {
         // Hiển thị tên người dùng
         String fullName = sessionManager.getFullName();
         if (fullName != null && !fullName.trim().isEmpty()) {
-            binding.tvGreeting.setText("Xin chào, " + fullName + "!");
+            binding.tvGreeting.setText(getString(R.string.dashboard_greeting_format, fullName));
         }
 
         // Avatar -> Trang cá nhân
@@ -181,17 +181,17 @@ public class DashboardActivity extends BaseActivity {
     }
 
     private String formatDuration(long durationMs) {
-        if (durationMs <= 0) return "0 phút";
+        if (durationMs <= 0) return getString(R.string.duration_zero_min);
 
         long hours = durationMs / (1000 * 60 * 60);
         long minutes = (durationMs / (1000 * 60)) % 60;
 
         if (hours > 0) {
-            return hours + " giờ " + minutes + " phút";
+            return getString(R.string.duration_hours_minutes, hours, minutes);
         } else if (minutes > 0) {
-            return minutes + " phút";
+            return getString(R.string.duration_minutes, minutes);
         } else {
-            return "< 1 phút";
+            return getString(R.string.duration_less_than_one_min);
         }
     }
 
@@ -242,20 +242,21 @@ public class DashboardActivity extends BaseActivity {
 
     private void renderRecommendedBooks() {
         if (binding == null || recommendedBooks.isEmpty()) return;
+        String unknownAuthor = getString(R.string.unknown_author);
         Book b1 = recommendedBooks.get(0);
         binding.tvRec1Title.setText(b1.getTitle());
-        binding.tvRec1Author.setText(b1.getAuthor() != null ? b1.getAuthor() : "Khuyết danh");
+        binding.tvRec1Author.setText(b1.getAuthor() != null ? b1.getAuthor() : unknownAuthor);
         BookCoverHelper.loadCoverInto(binding.imgRec1Cover, binding.tvRec1Cover, b1.getTitle(), b1.getCoverImagePath());
         if (recommendedBooks.size() >= 2) {
             Book b2 = recommendedBooks.get(1);
             binding.tvRec2Title.setText(b2.getTitle());
-            binding.tvRec2Author.setText(b2.getAuthor() != null ? b2.getAuthor() : "Khuyết danh");
+            binding.tvRec2Author.setText(b2.getAuthor() != null ? b2.getAuthor() : unknownAuthor);
             BookCoverHelper.loadCoverInto(binding.imgRec2Cover, binding.tvRec2Cover, b2.getTitle(), b2.getCoverImagePath());
         }
         if (recommendedBooks.size() >= 3) {
             Book b3 = recommendedBooks.get(2);
             binding.tvRec3Title.setText(b3.getTitle());
-            binding.tvRec3Author.setText(b3.getAuthor() != null ? b3.getAuthor() : "Khuyết danh");
+            binding.tvRec3Author.setText(b3.getAuthor() != null ? b3.getAuthor() : unknownAuthor);
             BookCoverHelper.loadCoverInto(binding.imgRec3Cover, binding.tvRec3Cover, b3.getTitle(), b3.getCoverImagePath());
         }
     }

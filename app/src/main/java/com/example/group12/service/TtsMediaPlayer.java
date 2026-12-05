@@ -34,6 +34,7 @@ public class TtsMediaPlayer extends SimpleBasePlayer {
 
     private final ControlCallback callback;
     private boolean playing = false;
+    private String defaultTitle = "Trạm Đọc TTS";
     private String currentTitle = "Trạm Đọc TTS";
     private String currentSubtitle = "";
     private Uri artworkUri = null;
@@ -41,6 +42,17 @@ public class TtsMediaPlayer extends SimpleBasePlayer {
     public TtsMediaPlayer(ControlCallback callback) {
         super(Looper.getMainLooper());
         this.callback = callback;
+    }
+
+    public void updateDefaultTitle(String defaultTitle) {
+        if (defaultTitle != null && !defaultTitle.trim().isEmpty()) {
+            boolean wasDefault = this.currentTitle.equals(this.defaultTitle);
+            this.defaultTitle = defaultTitle.trim();
+            if (wasDefault) {
+                this.currentTitle = this.defaultTitle;
+                invalidateState();
+            }
+        }
     }
 
     public void updatePlayingState(boolean isPlaying) {
@@ -53,7 +65,7 @@ public class TtsMediaPlayer extends SimpleBasePlayer {
     }
 
     public void updateMetadata(String title, String subtitle, String coverImagePath) {
-        this.currentTitle = (title != null && !title.trim().isEmpty()) ? title.trim() : "Trạm Đọc TTS";
+        this.currentTitle = (title != null && !title.trim().isEmpty()) ? title.trim() : defaultTitle;
         this.currentSubtitle = subtitle != null ? subtitle.trim() : "";
         if (coverImagePath != null && !coverImagePath.trim().isEmpty()) {
             String trimmed = coverImagePath.trim();

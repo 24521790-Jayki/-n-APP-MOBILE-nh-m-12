@@ -10,15 +10,13 @@ import android.util.Log;
 import android.util.Patterns;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
-
 import com.example.group12.api.ApiClient;
 import com.example.group12.api.AuthApi;
 import com.example.group12.api.LoginRequest;
 import com.example.group12.api.LoginResponse;
 import com.example.group12.api.SessionManager;
 import com.example.group12.databinding.ActivityLoginBinding;
-import com.example.group12.util.WindowInsetsHelper;
+import com.example.group12.util.BaseActivity;
 
 import org.json.JSONObject;
 
@@ -26,7 +24,7 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-public class LoginActivity extends AppCompatActivity {
+public class LoginActivity extends BaseActivity {
 
 private ActivityLoginBinding binding;
     private SessionManager sessionManager;
@@ -38,7 +36,7 @@ private ActivityLoginBinding binding;
         binding = ActivityLoginBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        WindowInsetsHelper.applyRootInsets(this, binding.getRoot(), true);
+        applyRootInsets(binding.getRoot(), true);
 
         sessionManager = new SessionManager(this);
 
@@ -68,7 +66,7 @@ private ActivityLoginBinding binding;
         binding.btnGoogle.setOnClickListener(v ->
                 Toast.makeText(
                         this,
-                        "Đăng nhập Google chưa được tích hợp.",
+                        getString(R.string.login_google_unimplemented),
                         Toast.LENGTH_SHORT
                 ).show()
         );
@@ -77,7 +75,7 @@ private ActivityLoginBinding binding;
         binding.btnFacebook.setOnClickListener(v ->
                 Toast.makeText(
                         this,
-                        "Đăng nhập Facebook chưa được tích hợp.",
+                        getString(R.string.login_facebook_unimplemented),
                         Toast.LENGTH_SHORT
                 ).show()
         );
@@ -108,20 +106,20 @@ private ActivityLoginBinding binding;
 
         // Kiểm tra email
         if (TextUtils.isEmpty(email)) {
-            binding.edtUsername.setError("Vui lòng nhập email");
+            binding.edtUsername.setError(getString(R.string.login_err_empty_email));
             binding.edtUsername.requestFocus();
             return;
         }
 
         if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-            binding.edtUsername.setError("Email không hợp lệ");
+            binding.edtUsername.setError(getString(R.string.login_err_invalid_email));
             binding.edtUsername.requestFocus();
             return;
         }
 
         // Kiểm tra mật khẩu
         if (TextUtils.isEmpty(password)) {
-            binding.edtPassword.setError("Vui lòng nhập mật khẩu");
+            binding.edtPassword.setError(getString(R.string.login_err_empty_password));
             binding.edtPassword.requestFocus();
             return;
         }
@@ -147,7 +145,7 @@ private ActivityLoginBinding binding;
 
                     LoginResponse result = response.body();
 
-                    Log.d("TEST_API", "Đăng nhập thành công! Token: " + result.getToken());
+                    Log.d("TEST_API", "Login success! Token: " + result.getToken());
 
                     if (result.getToken() != null && result.getUser() != null) {
 
@@ -164,7 +162,7 @@ private ActivityLoginBinding binding;
 
                         Toast.makeText(
                                 LoginActivity.this,
-                                "Đăng nhập thành công!",
+                                getString(R.string.login_success),
                                 Toast.LENGTH_SHORT
                         ).show();
 
@@ -180,14 +178,14 @@ private ActivityLoginBinding binding;
                     } else {
                         Toast.makeText(
                                 LoginActivity.this,
-                                "Dữ liệu đăng nhập không hợp lệ.",
+                                getString(R.string.login_invalid_data),
                                 Toast.LENGTH_LONG
                         ).show();
                     }
 
                 } else {
 
-                    String errorMessage = "Đăng nhập thất bại.";
+                    String errorMessage = getString(R.string.login_failed);
 
                     try {
                         if (response.errorBody() != null) {
@@ -222,7 +220,7 @@ private ActivityLoginBinding binding;
 
                 Toast.makeText(
                         LoginActivity.this,
-                        "Không thể kết nối Backend: " + t.getMessage(),
+                        getString(R.string.login_connect_err, t.getMessage()),
                         Toast.LENGTH_LONG
                 ).show();
             }

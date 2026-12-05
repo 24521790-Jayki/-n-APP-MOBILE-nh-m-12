@@ -34,7 +34,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:scaleType="centerCrop"
-                android:contentDescription="Bìa sách" />
+                android:contentDescription="@string/book_cover_desc" />
 
             <TextView
                 android:id="@+id/txtBookCoverTitle"
@@ -43,7 +43,7 @@
                 android:layout_gravity="center"
                 android:gravity="center"
                 android:padding="6dp"
-                android:text="Bìa"
+                android:text="@string/book_cover_label"
                 android:textColor="#FFFFFF"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -64,7 +64,7 @@
                 android:layout_height="wrap_content"
                 android:maxLines="2"
                 android:ellipsize="end"
-                android:text="Tên sách"
+                android:text="@string/book_placeholder_title"
                 android:textColor="#0F172A"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -76,7 +76,7 @@
                 android:layout_marginTop="3dp"
                 android:maxLines="1"
                 android:ellipsize="end"
-                android:text="Tác giả"
+                android:text="@string/book_placeholder_author"
                 android:textColor="#64748B"
                 android:textSize="13sp" />
 
@@ -98,7 +98,7 @@
                     android:maxWidth="140dp"
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="3dp"
-                    android:text="Thể loại"
+                    android:text="@string/book_placeholder_category"
                     android:textColor="#2563EB"
                     android:textSize="11sp" />
 
@@ -110,7 +110,7 @@
                     android:background="#DCFCE7"
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="3dp"
-                    android:text="Có sẵn"
+                    android:text="@string/book_available"
                     android:textColor="#15803D"
                     android:textSize="10sp"
                     android:textStyle="bold" />
@@ -131,7 +131,7 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Tiến độ: Chưa đọc"
+                    android:text="@string/book_progress_unread"
                     android:textColor="#2563EB"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -155,7 +155,7 @@
             android:layout_height="36dp"
             android:layout_marginStart="4dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Tùy chọn sách"
+            android:contentDescription="@string/book_options_desc"
             android:padding="6dp"
             android:scaleType="centerInside"
             android:src="@drawable/ic_more_vert"

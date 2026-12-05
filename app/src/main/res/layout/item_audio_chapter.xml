@@ -28,7 +28,7 @@
         android:layout_weight="1"
         android:ellipsize="end"
         android:maxLines="2"
-        android:text="Chương 1: Mở đầu"
+        android:text="@string/audio_player_dock_chapters"
         android:textColor="#1E293B"
         android:textSize="14sp" />
 
@@ -37,7 +37,7 @@
         android:layout_width="18dp"
         android:layout_height="18dp"
         android:layout_marginStart="8dp"
-        android:contentDescription="Đang phát"
+        android:contentDescription="@string/audio_chapter_playing_desc"
         android:visibility="gone"
         app:srcCompat="@drawable/ic_volume_up"
         app:tint="#7C3AED" />

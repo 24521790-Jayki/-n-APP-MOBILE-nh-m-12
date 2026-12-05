@@ -7,6 +7,7 @@ import android.util.Log;
 
 import androidx.lifecycle.LiveData;
 
+import com.example.group12.R;
 import com.example.group12.api.ApiClient;
 import com.example.group12.api.Book;
 import com.example.group12.api.BooksApi;
@@ -22,6 +23,7 @@ import com.example.group12.model.BookContent;
 import com.example.group12.parser.EpubContentParser;
 import com.example.group12.parser.EpubMetadata;
 import com.example.group12.util.BookCoverHelper;
+import com.example.group12.util.LanguageManager;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -241,7 +243,8 @@ public class BookRepository {
     public void downloadEpub(int bookId, String remoteEpubPath, DownloadCallback callback) {
         if (bookId <= 0) {
             if (callback != null) {
-                callback.onError("Ma sach khong hop le de tai tu server (" + bookId + ")");
+                Context loc = LanguageManager.getLocalizedContext(this.context);
+                callback.onError(loc.getString(R.string.repo_book_invalid_id, bookId));
             }
             return;
         }
@@ -262,6 +265,7 @@ public class BookRepository {
         }
 
         executor.execute(() -> {
+            Context loc = LanguageManager.getLocalizedContext(this.context);
             File resultFile = null;
             String errorMsg = null;
 
@@ -303,7 +307,7 @@ public class BookRepository {
                         if (response.isSuccessful() && response.body() != null) {
                             okhttp3.MediaType contentType = response.body().contentType();
                             if (contentType != null && isNonEpubTextContentType(contentType.toString())) {
-                                errorMsg = "Server tra ve dinh dang khong phai EPUB (" + contentType + ")";
+                                errorMsg = loc.getString(R.string.repo_book_non_epub, contentType.toString());
                             } else {
                                 try (InputStream is = response.body().byteStream()) {
                                     File savedFile = saveEpubFromStream(bookId, is);
@@ -315,13 +319,13 @@ public class BookRepository {
                         } else {
                             String errorText = readErrorBodyString(response.errorBody());
                             String parsedMsg = extractServerErrorMessage(response.code(), errorText);
-                            errorMsg = "Khong the tai file EPUB tu server (" + parsedMsg + ")";
+                            errorMsg = loc.getString(R.string.repo_book_server_err, parsedMsg);
                         }
                     }
                 }
             } catch (Exception e) {
                 Log.e(TAG, "Loi khi download file epub: " + e.getMessage(), e);
-                errorMsg = "Loi ket noi tai file epub: " + e.getMessage();
+                errorMsg = loc.getString(R.string.repo_book_conn_err, e.getMessage());
             }
 
             List<DownloadCallback> callbacks;
@@ -333,7 +337,7 @@ public class BookRepository {
                     if (resultFile != null) {
                         cb.onSuccess(resultFile);
                     } else {
-                        cb.onError(errorMsg != null ? errorMsg : "Khong the tai file EPUB");
+                        cb.onError(errorMsg != null ? errorMsg : loc.getString(R.string.repo_book_download_err));
                     }
                 }
             }
@@ -389,7 +393,8 @@ public class BookRepository {
 
         if (!isValidZipEpubFile(tempFile)) {
             tempFile.delete();
-            throw new IOException("Du lieu tai ve khong phai file EPUB hop le");
+            Context loc = LanguageManager.getLocalizedContext(this.context);
+            throw new IOException(loc.getString(R.string.repo_book_invalid_zip));
         }
 
         if (epubFile.exists()) {

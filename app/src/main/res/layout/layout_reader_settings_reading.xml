@@ -14,7 +14,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginBottom="8dp"
-        android:text="CHẾ ĐỘ ĐỌC"
+        android:text="@string/reader_settings_mode_section"
         android:textColor="#2563EB"
         android:textSize="11sp"
         android:textStyle="bold" />
@@ -51,7 +51,7 @@
                     android:id="@+id/txtModeScrollTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Cuộn dọc"
+                    android:text="@string/reader_settings_mode_scroll"
                     android:textColor="#1D4ED8"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -61,7 +61,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Đọc liền mạch"
+                    android:text="@string/reader_settings_mode_scroll_sub"
                     android:textColor="#64748B"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -92,7 +92,7 @@
                     android:id="@+id/txtModePaginatedTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Lật trang ngang"
+                    android:text="@string/reader_settings_mode_paginated"
                     android:textColor="#334155"
                     android:textSize="14sp"
                     android:textStyle="bold" />
@@ -102,7 +102,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Như trang sách giấy"
+                    android:text="@string/reader_settings_mode_paginated_sub"
                     android:textColor="#64748B"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -115,7 +115,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
         android:layout_marginBottom="8dp"
-        android:text="TRẢI NGHIỆM &amp; HIỂN THỊ"
+        android:text="@string/reader_settings_behavior_section"
         android:textColor="#2563EB"
         android:textSize="11sp"
         android:textStyle="bold" />
@@ -155,7 +155,7 @@
                         android:id="@+id/txtTapToTurnTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Chạm mép để lật trang"
+                        android:text="@string/reader_settings_tap_turn_title"
                         android:textColor="#111827"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -164,7 +164,7 @@
                         android:id="@+id/txtTapToTurnSub"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Chạm trái/phải khi ở chế độ lật trang"
+                        android:text="@string/reader_settings_tap_turn_sub"
                         android:textColor="#64748B"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -199,7 +199,7 @@
                         android:id="@+id/txtKeepScreenTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Giữ màn hình luôn sáng"
+                        android:text="@string/reader_settings_keep_screen_title"
                         android:textColor="#111827"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -208,7 +208,7 @@
                         android:id="@+id/txtKeepScreenSub"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Không tự tắt màn hình khi đang đọc"
+                        android:text="@string/reader_settings_keep_screen_sub"
                         android:textColor="#64748B"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -243,7 +243,7 @@
                         android:id="@+id/txtHideSysTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Ẩn thanh hệ thống khi đọc"
+                        android:text="@string/reader_settings_hide_sys_title"
                         android:textColor="#111827"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -252,7 +252,7 @@
                         android:id="@+id/txtHideSysSub"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Toàn màn hình khi ẩn thanh công cụ"
+                        android:text="@string/reader_settings_hide_sys_sub"
                         android:textColor="#64748B"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -287,7 +287,7 @@
                         android:id="@+id/txtBottomInfoTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Thanh thông tin trang ở đáy"
+                        android:text="@string/reader_settings_bottom_info_title"
                         android:textColor="#111827"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -296,7 +296,7 @@
                         android:id="@+id/txtBottomInfoSub"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Hiện chương, phần trăm và đồng hồ nhỏ"
+                        android:text="@string/reader_settings_bottom_info_sub"
                         android:textColor="#64748B"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -316,7 +316,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
         android:layout_marginBottom="8dp"
-        android:text="CÔNG CỤ NHANH"
+        android:text="@string/reader_settings_tools_section"
         android:textColor="#2563EB"
         android:textSize="11sp"
         android:textStyle="bold" />
@@ -335,7 +335,7 @@
             android:layout_height="44dp"
             android:layout_marginEnd="6dp"
             android:layout_weight="1"
-            android:text="Tự động cuộn"
+            android:text="@string/reader_settings_autoscroll_btn"
             android:textAllCaps="false"
             android:textSize="13sp" />
 
@@ -346,7 +346,7 @@
             android:layout_height="44dp"
             android:layout_marginStart="6dp"
             android:layout_weight="1"
-            android:text="Cài đặt TTS"
+            android:text="@string/reader_settings_tts_btn"
             android:textAllCaps="false"
             android:textSize="13sp" />
     </LinearLayout>

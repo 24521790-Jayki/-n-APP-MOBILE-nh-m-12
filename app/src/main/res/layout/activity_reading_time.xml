@@ -27,7 +27,7 @@
         android:layout_width="40dp"
         android:layout_height="40dp"
         android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="Back"
+        android:contentDescription="@string/btn_back"
         android:padding="8dp"
         app:srcCompat="@drawable/ic_arrow_back"
         app:tint="#111827" />
@@ -39,7 +39,7 @@
         android:ellipsize="end"
         android:gravity="center"
         android:maxLines="1"
-        android:text="Thời gian đọc"
+        android:text="@string/reading_time_title"
         android:textColor="#111827"
         android:textSize="18sp"
         android:textStyle="bold" />
@@ -92,7 +92,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="Chưa có dữ liệu đọc"
+                android:text="@string/reading_time_empty_title"
                 android:textColor="#1F2937"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -102,7 +102,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:gravity="center"
-                android:text="Bắt đầu đọc sách để xem thời gian đọc tại đây"
+                android:text="@string/reading_time_empty_desc"
                 android:textColor="#9CA3AF"
                 android:textSize="13sp" />
 

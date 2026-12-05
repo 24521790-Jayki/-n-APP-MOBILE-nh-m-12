@@ -3,12 +3,11 @@ package com.example.group12;
 import android.os.Bundle;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
-
 import com.example.group12.databinding.ActivityAiChatBinding;
+import com.example.group12.util.BaseActivity;
 import com.example.group12.util.WindowInsetsHelper;
 
-public class AiChatActivity extends AppCompatActivity {
+public class AiChatActivity extends BaseActivity {
 
     private ActivityAiChatBinding binding;
 
@@ -34,7 +33,7 @@ public class AiChatActivity extends AppCompatActivity {
             String msg = binding.edtMessage.getText() != null ? binding.edtMessage.getText().toString().trim() : "";
             if (!msg.isEmpty()) {
                 binding.edtMessage.setText("");
-                Toast.makeText(this, "AI đang suy nghĩ câu trả lời...", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.ai_chat_thinking_toast, Toast.LENGTH_SHORT).show();
             }
         });
     }

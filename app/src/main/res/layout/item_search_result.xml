@@ -85,7 +85,7 @@
                 android:layout_marginTop="4dp"
                 android:maxLines="1"
                 android:ellipsize="end"
-                android:text="Tên sách"
+                android:text="@string/book_placeholder_title"
                 android:textColor="#0F172A"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -98,7 +98,7 @@
                 android:layout_marginTop="2dp"
                 android:maxLines="1"
                 android:ellipsize="end"
-                android:text="Tác giả"
+                android:text="@string/book_placeholder_author"
                 android:textColor="#64748B"
                 android:textSize="12sp" />
         </LinearLayout>

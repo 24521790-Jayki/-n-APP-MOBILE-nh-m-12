@@ -24,6 +24,7 @@ import com.example.group12.parser.EpubContentParser;
 import com.example.group12.repository.BookRepository;
 import com.example.group12.util.AppExecutors;
 import com.example.group12.util.BaseActivity;
+import com.example.group12.util.LanguageManager;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
@@ -191,6 +192,7 @@ public class ReadingHistoryActivity extends BaseActivity {
             }
         }
 
+        android.content.Context loc = LanguageManager.getLocalizedContext(this);
         List<ReadingProgress> progressList = db.readingProgressDao().getAllProgressSync();
         BookRepository repo = BookRepository.getInstance(getApplicationContext());
         if (progressList != null) {
@@ -205,18 +207,18 @@ public class ReadingHistoryActivity extends BaseActivity {
                         ? meta.title
                         : ((book != null && EpubContentParser.isUsableTitle(book.getTitle()))
                             ? book.getTitle().trim()
-                            : "Sách #" + bookId);
+                            : loc.getString(R.string.offline_book_fallback, bookId));
                 String author = (meta != null && EpubContentParser.isUsableAuthor(meta.author))
                         ? meta.author
                         : ((book != null && EpubContentParser.isUsableAuthor(book.getAuthor()))
                             ? book.getAuthor().trim()
-                            : "Khuyết danh");
+                            : loc.getString(R.string.unknown_author));
                 String epubPath = book != null ? book.getEpubStoragePath() : null;
 
                 int chapterNum = Math.max(1, p.getChapterIndex() + 1);
                 String positionLabel = p.getParagraphIndex() > 0
-                        ? "Đang đọc chương " + chapterNum + " · Đoạn " + (p.getParagraphIndex() + 1)
-                        : "Đang đọc chương " + chapterNum;
+                        ? loc.getString(R.string.history_reading_chap_para, chapterNum, p.getParagraphIndex() + 1)
+                        : loc.getString(R.string.history_reading_chap, chapterNum);
 
                 Long totalDurObj = durationMap.get(bookId);
                 long totalDur = totalDurObj != null ? totalDurObj : 0L;
@@ -233,8 +235,8 @@ public class ReadingHistoryActivity extends BaseActivity {
                         author,
                         epubPath,
                         positionLabel,
-                        formatLastRead(lastReadTs),
-                        formatDuration(totalDur),
+                        formatLastRead(loc, lastReadTs),
+                        formatDuration(loc, totalDur),
                         lastReadTs
                 ));
             }
@@ -257,12 +259,12 @@ public class ReadingHistoryActivity extends BaseActivity {
                     ? meta.title
                     : ((book != null && EpubContentParser.isUsableTitle(book.getTitle()))
                         ? book.getTitle().trim()
-                        : "Sách #" + bookId);
+                        : loc.getString(R.string.offline_book_fallback, bookId));
             String author = (meta != null && EpubContentParser.isUsableAuthor(meta.author))
                     ? meta.author
                     : ((book != null && EpubContentParser.isUsableAuthor(book.getAuthor()))
                         ? book.getAuthor().trim()
-                        : "Khuyết danh");
+                        : loc.getString(R.string.unknown_author));
             String epubPath = book != null ? book.getEpubStoragePath() : null;
             long lastReadTs = entry.getValue();
 
@@ -271,9 +273,9 @@ public class ReadingHistoryActivity extends BaseActivity {
                     title,
                     author,
                     epubPath,
-                    "Đã mở đọc gần đây",
-                    formatLastRead(lastReadTs),
-                    formatDuration(totalDur),
+                    loc.getString(R.string.history_opened_recently),
+                    formatLastRead(loc, lastReadTs),
+                    formatDuration(loc, totalDur),
                     lastReadTs
             ));
         }
@@ -285,6 +287,8 @@ public class ReadingHistoryActivity extends BaseActivity {
             Map<Integer, ReadingHistoryItem> merged,
             List<ReadingHistory> serverItems
     ) {
+        android.content.Context loc = LanguageManager.getLocalizedContext(this);
+        String unknownAuthor = loc.getString(R.string.unknown_author);
         BookRepository repo = BookRepository.getInstance(getApplicationContext());
         for (ReadingHistory sh : serverItems) {
             int bookId = sh.getBookID();
@@ -301,36 +305,34 @@ public class ReadingHistoryActivity extends BaseActivity {
             String serverAuthor = (meta != null && EpubContentParser.isUsableAuthor(meta.author))
                     ? meta.author
                     : (sh.getAuthor() != null ? sh.getAuthor().trim() : "");
-            String serverPos = buildServerPositionLabel(sh);
+            String serverPos = buildServerPositionLabel(loc, sh);
 
             ReadingHistoryItem existing = merged.get(bookId);
             if (existing != null) {
-                if ((existing.getTitle() == null || existing.getTitle().startsWith("Sách #"))
-                        && !serverTitle.isEmpty()) {
+                if (isFallbackTitle(existing.getTitle()) && !serverTitle.isEmpty()) {
                     existing.setTitle(serverTitle);
                 }
-                if ((existing.getAuthor() == null || "Khuyết danh".equals(existing.getAuthor()))
-                        && !serverAuthor.isEmpty()) {
+                if (isFallbackAuthor(existing.getAuthor(), unknownAuthor) && !serverAuthor.isEmpty()) {
                     existing.setAuthor(serverAuthor);
                 }
                 if (serverTs > existing.getLastReadTimestamp()) {
                     existing.setLastReadTimestamp(serverTs);
-                    existing.setLastReadLabel(formatLastRead(serverTs));
+                    existing.setLastReadLabel(formatLastRead(loc, serverTs));
                     if (!serverPos.isEmpty()) {
                         existing.setPositionLabel(serverPos);
                     }
                 }
             } else {
-                String title = !serverTitle.isEmpty() ? serverTitle : "Sách #" + bookId;
-                String author = !serverAuthor.isEmpty() ? serverAuthor : "Khuyết danh";
-                String pos = !serverPos.isEmpty() ? serverPos : "Đã đọc trên tài khoản";
+                String title = !serverTitle.isEmpty() ? serverTitle : loc.getString(R.string.offline_book_fallback, bookId);
+                String author = !serverAuthor.isEmpty() ? serverAuthor : unknownAuthor;
+                String pos = !serverPos.isEmpty() ? serverPos : loc.getString(R.string.history_read_on_account);
                 merged.put(bookId, new ReadingHistoryItem(
                         bookId,
                         title,
                         author,
                         null,
                         pos,
-                        formatLastRead(serverTs),
+                        formatLastRead(loc, serverTs),
                         "",
                         serverTs
                 ));
@@ -339,9 +341,10 @@ public class ReadingHistoryActivity extends BaseActivity {
     }
 
     private boolean hasMissingBookMetadata(Map<Integer, ReadingHistoryItem> merged) {
+        String unknownAuthor = LanguageManager.getLocalizedContext(this).getString(R.string.unknown_author);
         for (ReadingHistoryItem item : merged.values()) {
-            if (item.getTitle() == null || item.getTitle().startsWith("Sách #")
-                    || item.getAuthor() == null || "Khuyết danh".equals(item.getAuthor())
+            if (isFallbackTitle(item.getTitle())
+                    || isFallbackAuthor(item.getAuthor(), unknownAuthor)
                     || item.getEpubStoragePath() == null || item.getEpubStoragePath().trim().isEmpty()) {
                 return true;
             }
@@ -350,6 +353,7 @@ public class ReadingHistoryActivity extends BaseActivity {
     }
 
     private void enrichMissingBookMetadata(Map<Integer, ReadingHistoryItem> merged, String token) {
+        String unknownAuthor = LanguageManager.getLocalizedContext(this).getString(R.string.unknown_author);
         ApiClient.getApiService()
                 .getBooks("Bearer " + token, null, null, null)
                 .enqueue(new Callback<>() {
@@ -376,11 +380,11 @@ public class ReadingHistoryActivity extends BaseActivity {
                                     if (b == null) {
                                         continue;
                                     }
-                                    if ((item.getTitle() == null || item.getTitle().startsWith("Sách #"))
+                                    if (isFallbackTitle(item.getTitle())
                                             && b.getTitle() != null && !b.getTitle().trim().isEmpty()) {
                                         item.setTitle(b.getTitle().trim());
                                     }
-                                    if ((item.getAuthor() == null || "Khuyết danh".equals(item.getAuthor()))
+                                    if (isFallbackAuthor(item.getAuthor(), unknownAuthor)
                                             && b.getAuthor() != null && !b.getAuthor().trim().isEmpty()) {
                                         item.setAuthor(b.getAuthor().trim());
                                     }
@@ -407,6 +411,19 @@ public class ReadingHistoryActivity extends BaseActivity {
                 });
     }
 
+    private static boolean isFallbackTitle(String title) {
+        return title == null || title.trim().isEmpty()
+                || title.startsWith("Sách #")
+                || title.startsWith("Book #");
+    }
+
+    private static boolean isFallbackAuthor(String author, String unknownAuthor) {
+        return author == null || author.trim().isEmpty()
+                || "Khuyết danh".equals(author)
+                || "Unknown author".equals(author)
+                || (unknownAuthor != null && unknownAuthor.equals(author));
+    }
+
     private void renderHistoryList(Map<Integer, ReadingHistoryItem> merged) {
         binding.progressBar.setVisibility(View.GONE);
         List<ReadingHistoryItem> list = new ArrayList<>(merged.values());
@@ -422,12 +439,12 @@ public class ReadingHistoryActivity extends BaseActivity {
         }
     }
 
-    private String buildServerPositionLabel(ReadingHistory sh) {
+    private String buildServerPositionLabel(android.content.Context loc, ReadingHistory sh) {
         if (sh.getProgressPercent() > 0) {
-            return String.format(Locale.getDefault(), "Tiến độ: %.0f%%", sh.getProgressPercent());
+            return loc.getString(R.string.history_progress_percent, Math.round(sh.getProgressPercent()));
         }
         if (sh.getLastReadPosition() != null && !sh.getLastReadPosition().trim().isEmpty()) {
-            return "Vị trí: " + sh.getLastReadPosition().trim();
+            return loc.getString(R.string.history_position_prefix, sh.getLastReadPosition().trim());
         }
         return "";
     }
@@ -459,9 +476,9 @@ public class ReadingHistoryActivity extends BaseActivity {
         return 0L;
     }
 
-    private String formatLastRead(long timestampMs) {
+    private String formatLastRead(android.content.Context loc, long timestampMs) {
         if (timestampMs <= 0L) {
-            return "Gần đây";
+            return loc.getString(R.string.history_recently);
         }
         Calendar target = Calendar.getInstance();
         target.setTimeInMillis(timestampMs);
@@ -474,10 +491,10 @@ public class ReadingHistoryActivity extends BaseActivity {
         SimpleDateFormat dateTimeFmt = new SimpleDateFormat("dd/MM/yyyy · HH:mm", Locale.getDefault());
 
         if (isSameDay(target, today)) {
-            return "Hôm nay · " + timeFmt.format(target.getTime());
+            return loc.getString(R.string.history_today_format, timeFmt.format(target.getTime()));
         }
         if (isSameDay(target, yesterday)) {
-            return "Hôm qua · " + timeFmt.format(target.getTime());
+            return loc.getString(R.string.history_yesterday_format, timeFmt.format(target.getTime()));
         }
         return dateTimeFmt.format(target.getTime());
     }
@@ -487,18 +504,18 @@ public class ReadingHistoryActivity extends BaseActivity {
                 && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR);
     }
 
-    private String formatDuration(long durationMs) {
+    private String formatDuration(android.content.Context loc, long durationMs) {
         if (durationMs <= 0L) {
             return "";
         }
         long hours = TimeUnit.MILLISECONDS.toHours(durationMs);
         long minutes = TimeUnit.MILLISECONDS.toMinutes(durationMs) % 60;
         if (hours > 0) {
-            return String.format(Locale.getDefault(), "%dh %dp", hours, minutes);
+            return loc.getString(R.string.history_hours_mins_short, hours, minutes);
         }
         if (minutes > 0) {
-            return String.format(Locale.getDefault(), "%d phút", minutes);
+            return loc.getString(R.string.duration_minutes, minutes);
         }
-        return "< 1 phút";
+        return loc.getString(R.string.duration_less_than_one_min);
     }
 }

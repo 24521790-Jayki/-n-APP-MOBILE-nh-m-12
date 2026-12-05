@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
 import com.example.group12.R;
+import com.example.group12.util.LanguageManager;
 import com.google.android.material.button.MaterialButton;
 
 import java.util.ArrayList;
@@ -107,11 +108,12 @@ public class OfflineBookAdapter extends RecyclerView.Adapter<OfflineBookAdapter.
             holder.tvCoverInitial.setVisibility(View.VISIBLE);
         }
 
+        android.content.Context loc = LanguageManager.getLocalizedContext(holder.itemView.getContext());
         if (item.isAudio) {
-            holder.btnPrimaryAction.setText("Nghe ngay");
+            holder.btnPrimaryAction.setText(loc.getString(R.string.offline_action_listen));
             holder.ivFormatIcon.setImageResource(R.drawable.ic_audio_badge);
         } else {
-            holder.btnPrimaryAction.setText("Đọc ngay");
+            holder.btnPrimaryAction.setText(loc.getString(R.string.offline_action_read));
             holder.ivFormatIcon.setImageResource(R.drawable.ic_book_open);
         }
 

@@ -80,7 +80,7 @@ public class MyUploadedBooksActivity extends BaseActivity {
 
         updateChipStyles(currentFilterType);
         updateChipCounts();
-        filterBooks(statusForType(currentFilterType));
+        filterBooks(currentFilterType);
 
         binding.chipAll.setOnClickListener(v -> {
             currentFilterType = "all";
@@ -91,13 +91,13 @@ public class MyUploadedBooksActivity extends BaseActivity {
         binding.chipApproved.setOnClickListener(v -> {
             currentFilterType = "approved";
             updateChipStyles(currentFilterType);
-            filterBooks("Đã duyệt");
+            filterBooks("approved");
         });
 
         binding.chipPending.setOnClickListener(v -> {
             currentFilterType = "pending";
             updateChipStyles(currentFilterType);
-            filterBooks("Đang chờ duyệt");
+            filterBooks("pending");
         });
 
         adapter.setOnItemClickListener(item -> {
@@ -127,7 +127,7 @@ public class MyUploadedBooksActivity extends BaseActivity {
         if (token == null || token.trim().isEmpty() || uploadedIds.isEmpty()) {
             allBooks.clear();
             updateChipCounts();
-            filterBooks(statusForType(currentFilterType));
+            filterBooks(currentFilterType);
             return;
         }
 
@@ -157,10 +157,10 @@ public class MyUploadedBooksActivity extends BaseActivity {
                             repo.enrichBookFromEpubCache(b);
                             String title = (b.getTitle() != null && !b.getTitle().trim().isEmpty())
                                     ? b.getTitle().trim()
-                                    : "Không tiêu đề";
+                                    : getString(R.string.book_untitled);
                             String author = (b.getAuthor() != null && !b.getAuthor().trim().isEmpty())
                                     ? b.getAuthor().trim()
-                                    : "Khuyết danh";
+                                    : getString(R.string.unknown_author);
                             String initial = buildInitial(title);
                             String dateStr = formatDate(b.getCreatedAt());
                             built.add(new MyUploadedBookItem(
@@ -168,7 +168,7 @@ public class MyUploadedBooksActivity extends BaseActivity {
                                     title,
                                     author,
                                     dateStr,
-                                    "Đã duyệt",
+                                    "approved",
                                     initial,
                                     b.getCategoryName(),
                                     b.getDescription(),
@@ -183,7 +183,7 @@ public class MyUploadedBooksActivity extends BaseActivity {
                         allBooks.clear();
                         allBooks.addAll(built);
                         updateChipCounts();
-                        filterBooks(statusForType(currentFilterType));
+                        filterBooks(currentFilterType);
                     });
                 });
             }
@@ -195,7 +195,7 @@ public class MyUploadedBooksActivity extends BaseActivity {
                 }
                 allBooks.clear();
                 updateChipCounts();
-                filterBooks(statusForType(currentFilterType));
+                filterBooks(currentFilterType);
             }
         });
     }
@@ -205,15 +205,15 @@ public class MyUploadedBooksActivity extends BaseActivity {
         int approved = 0;
         int pending = 0;
         for (MyUploadedBookItem item : allBooks) {
-            if ("Đã duyệt".equals(item.getStatus())) {
+            if ("approved".equals(item.getStatus()) || "Đã duyệt".equals(item.getStatus())) {
                 approved++;
             } else {
                 pending++;
             }
         }
-        binding.chipAll.setText("Tất cả (" + total + ")");
-        binding.chipApproved.setText("Đã duyệt (" + approved + ")");
-        binding.chipPending.setText("Đang chờ duyệt (" + pending + ")");
+        binding.chipAll.setText(getString(R.string.uploaded_filter_all_count, total));
+        binding.chipApproved.setText(getString(R.string.uploaded_filter_approved_count, approved));
+        binding.chipPending.setText(getString(R.string.uploaded_filter_pending_count, pending));
     }
 
     private void updateChipStyles(String type) {
@@ -241,10 +241,13 @@ public class MyUploadedBooksActivity extends BaseActivity {
         activeChip.setTypeface(null, Typeface.BOLD);
     }
 
-    private void filterBooks(String status) {
+    private void filterBooks(String statusKey) {
         List<MyUploadedBookItem> filtered = new ArrayList<>();
         for (MyUploadedBookItem item : allBooks) {
-            if ("all".equals(status) || item.getStatus().equals(status)) {
+            boolean isApproved = "approved".equals(item.getStatus()) || "Đã duyệt".equals(item.getStatus());
+            if ("all".equals(statusKey)
+                    || ("approved".equals(statusKey) && isApproved)
+                    || ("pending".equals(statusKey) && !isApproved)) {
                 filtered.add(item);
             }
         }
@@ -265,16 +268,6 @@ public class MyUploadedBooksActivity extends BaseActivity {
         outState.putString(STATE_FILTER_TYPE, currentFilterType);
     }
 
-    private String statusForType(String type) {
-        if ("approved".equals(type)) {
-            return "Đã duyệt";
-        }
-        if ("pending".equals(type)) {
-            return "Đang chờ duyệt";
-        }
-        return "all";
-    }
-
     private String buildInitial(String title) {
         String trimmed = title != null ? title.trim() : "";
         if (trimmed.isEmpty()) {
@@ -285,7 +278,7 @@ public class MyUploadedBooksActivity extends BaseActivity {
 
     private String formatDate(String rawIso) {
         if (rawIso == null || rawIso.trim().isEmpty()) {
-            return "Chưa rõ";
+            return getString(R.string.date_unknown);
         }
         String[] patterns = {
                 "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",

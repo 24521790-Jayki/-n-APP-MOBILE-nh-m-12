@@ -90,9 +90,9 @@ public class TocAndAnnotationsBottomSheet extends BottomSheetDialogFragment {
             });
         }
 
-        tabLayout.addTab(tabLayout.newTab().setText("Mục lục (" + chapters.size() + ")"));
-        tabLayout.addTab(tabLayout.newTab().setText("Đánh dấu"));
-        tabLayout.addTab(tabLayout.newTab().setText("Highlight"));
+        tabLayout.addTab(tabLayout.newTab().setText(getString(R.string.toc_tab_toc, chapters.size())));
+        tabLayout.addTab(tabLayout.newTab().setText(R.string.toc_tab_bookmarks));
+        tabLayout.addTab(tabLayout.newTab().setText(R.string.toc_tab_highlights));
 
         tabLayout.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
             @Override
@@ -115,13 +115,13 @@ public class TocAndAnnotationsBottomSheet extends BottomSheetDialogFragment {
             dao.getBookmarksForBookLive(bookId).observe(getViewLifecycleOwner(), list -> {
                 bookmarks = list != null ? list : new ArrayList<>();
                 TabLayout.Tab tab = tabLayout.getTabAt(1);
-                if (tab != null) tab.setText("Đánh dấu (" + bookmarks.size() + ")");
+                if (tab != null) tab.setText(getString(R.string.toc_tab_bookmarks_count, bookmarks.size()));
                 if (selectedTab == 1) renderCurrentTab();
             });
             dao.getHighlightsForBookLive(bookId).observe(getViewLifecycleOwner(), list -> {
                 highlights = list != null ? list : new ArrayList<>();
                 TabLayout.Tab tab = tabLayout.getTabAt(2);
-                if (tab != null) tab.setText("Highlight (" + highlights.size() + ")");
+                if (tab != null) tab.setText(getString(R.string.toc_tab_highlights_count, highlights.size()));
                 if (selectedTab == 2) renderCurrentTab();
             });
         }
@@ -133,7 +133,7 @@ public class TocAndAnnotationsBottomSheet extends BottomSheetDialogFragment {
         if (rvList == null) return;
         if (selectedTab == 0) {
             if (chapters.isEmpty()) {
-                showEmpty("Chưa có mục lục cho sách này.");
+                showEmpty(getString(R.string.toc_empty_chapters));
             } else {
                 hideEmpty();
                 rvList.setAdapter(new TocChapterAdapter(chapters, currentChapterIndex));
@@ -143,14 +143,14 @@ public class TocAndAnnotationsBottomSheet extends BottomSheetDialogFragment {
             }
         } else if (selectedTab == 1) {
             if (bookmarks.isEmpty()) {
-                showEmpty("Chưa có đánh dấu nào.\nChọn đoạn văn hoặc bấm Đánh dấu để lưu vị trí đọc.");
+                showEmpty(getString(R.string.toc_empty_bookmarks));
             } else {
                 hideEmpty();
                 rvList.setAdapter(new BookmarkListAdapter(bookmarks));
             }
         } else {
             if (highlights.isEmpty()) {
-                showEmpty("Chưa có highlight nào.\nNhấn giữ và bôi đen văn bản, sau đó chọn Highlight.");
+                showEmpty(getString(R.string.toc_empty_highlights));
             } else {
                 hideEmpty();
                 rvList.setAdapter(new HighlightListAdapter(highlights));
@@ -204,7 +204,7 @@ public class TocAndAnnotationsBottomSheet extends BottomSheetDialogFragment {
             int indent = dp(12 + Math.min(3, ch.getDepth()) * 16);
             holder.tv.setPadding(indent, dp(12), dp(12), dp(12));
             String title = ch.getTitle() != null && !ch.getTitle().isEmpty()
-                    ? ch.getTitle() : ("Chương " + (position + 1));
+                    ? ch.getTitle() : getString(R.string.chapter_numbered_format, position + 1);
             holder.tv.setText((position + 1) + ". " + title);
 
             boolean isActive = (position == activeIdx);
@@ -273,11 +273,12 @@ public class TocAndAnnotationsBottomSheet extends BottomSheetDialogFragment {
         @Override
         public void onBindViewHolder(@NonNull VH holder, int position) {
             BookmarkEntity bm = items.get(position);
-            holder.title.setText("Chương " + (bm.getChapterIndex() + 1)
-                    + (bm.getChapterTitle() != null && !bm.getChapterTitle().isEmpty() ? ": " + bm.getChapterTitle() : ""));
+            holder.title.setText(bm.getChapterTitle() != null && !bm.getChapterTitle().isEmpty()
+                    ? getString(R.string.chapter_numbered_title_format, bm.getChapterIndex() + 1, bm.getChapterTitle())
+                    : getString(R.string.chapter_numbered_format, bm.getChapterIndex() + 1));
             holder.snippet.setText(bm.getSnippet() != null && !bm.getSnippet().isEmpty()
-                    ? bm.getSnippet() : ("Đoạn " + (bm.getParagraphIndex() + 1)));
-            holder.meta.setText("Đoạn " + (bm.getParagraphIndex() + 1) + " • " + formatTime(bm.getCreatedAt()) + " (nhấn giữ để xóa)");
+                    ? bm.getSnippet() : getString(R.string.toc_para_label, bm.getParagraphIndex() + 1));
+            holder.meta.setText(getString(R.string.toc_bookmark_meta, bm.getParagraphIndex() + 1, formatTime(bm.getCreatedAt())));
 
             holder.itemView.setOnClickListener(v -> {
                 if (listener != null) listener.onBookmarkSelected(bm);
@@ -285,11 +286,11 @@ public class TocAndAnnotationsBottomSheet extends BottomSheetDialogFragment {
             });
             holder.itemView.setOnLongClickListener(v -> {
                 new MaterialAlertDialogBuilder(requireContext())
-                        .setTitle("Xóa đánh dấu")
-                        .setMessage("Bạn có chắc muốn xóa đánh dấu này?")
-                        .setPositiveButton("Xóa", (d, w) -> AppExecutors.getInstance().io().execute(() ->
+                        .setTitle(R.string.toc_delete_bookmark_title)
+                        .setMessage(R.string.toc_delete_bookmark_msg)
+                        .setPositiveButton(R.string.btn_delete, (d, w) -> AppExecutors.getInstance().io().execute(() ->
                                 AppDatabase.getInstance(requireContext()).annotationDao().deleteBookmarkById(bm.getId())))
-                        .setNegativeButton("Hủy", null)
+                        .setNegativeButton(R.string.btn_cancel, null)
                         .show();
                 return true;
             });
@@ -371,12 +372,12 @@ public class TocAndAnnotationsBottomSheet extends BottomSheetDialogFragment {
             holder.quote.setText("“" + (hl.getSelectedText() != null ? hl.getSelectedText() : "") + "”");
             if (hl.getNote() != null && !hl.getNote().trim().isEmpty()) {
                 holder.note.setVisibility(View.VISIBLE);
-                holder.note.setText("Ghi chú: " + hl.getNote().trim());
+                holder.note.setText(getString(R.string.toc_highlight_note_prefix, hl.getNote().trim()));
             } else {
                 holder.note.setVisibility(View.GONE);
             }
-            holder.meta.setText("Chương " + (hl.getChapterIndex() + 1) + " • Đoạn " + (hl.getParagraphIndex() + 1)
-                    + " • " + formatTime(hl.getCreatedAt()) + " (nhấn giữ để sửa/xóa)");
+            holder.meta.setText(getString(R.string.toc_highlight_meta,
+                    hl.getChapterIndex() + 1, hl.getParagraphIndex() + 1, formatTime(hl.getCreatedAt())));
 
             holder.itemView.setOnClickListener(v -> {
                 if (listener != null) listener.onHighlightSelected(hl);
@@ -408,22 +409,22 @@ public class TocAndAnnotationsBottomSheet extends BottomSheetDialogFragment {
 
     private void showHighlightEditDialog(HighlightEntity hl) {
         EditText editNote = new EditText(requireContext());
-        editNote.setHint("Nhập ghi chú...");
+        editNote.setHint(R.string.toc_edit_highlight_hint);
         editNote.setText(hl.getNote() != null ? hl.getNote() : "");
         int pad = dp(16);
         editNote.setPadding(pad, pad, pad, pad);
 
         new MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Chỉnh sửa Highlight")
+                .setTitle(R.string.toc_edit_highlight_title)
                 .setView(editNote)
-                .setPositiveButton("Lưu ghi chú", (d, w) -> {
+                .setPositiveButton(R.string.toc_save_note, (d, w) -> {
                     String newNote = editNote.getText().toString().trim();
                     AppExecutors.getInstance().io().execute(() ->
                             AppDatabase.getInstance(requireContext()).annotationDao().updateHighlightNote(hl.getId(), newNote));
                 })
-                .setNegativeButton("Xóa Highlight", (d, w) -> AppExecutors.getInstance().io().execute(() ->
+                .setNegativeButton(R.string.toc_delete_highlight, (d, w) -> AppExecutors.getInstance().io().execute(() ->
                         AppDatabase.getInstance(requireContext()).annotationDao().deleteHighlightById(hl.getId())))
-                .setNeutralButton("Hủy", null)
+                .setNeutralButton(R.string.btn_cancel, null)
                 .show();
     }
 }

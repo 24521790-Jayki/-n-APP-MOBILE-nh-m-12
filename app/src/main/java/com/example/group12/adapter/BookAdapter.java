@@ -338,24 +338,25 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
         }
         Book book = bookList.get(position);
 
+        Context ctx = holder.itemView.getContext();
         holder.txtBookTitle.setText(book.getTitle());
 
         holder.txtBookAuthor.setText(
                 book.getAuthor() == null || book.getAuthor().trim().isEmpty()
-                        ? "Khuyết danh"
+                        ? ctx.getString(R.string.unknown_author)
                         : book.getAuthor()
         );
 
         holder.txtBookCategory.setText(
                 book.getCategoryName() == null || book.getCategoryName().trim().isEmpty()
-                        ? "Chưa phân loại"
+                        ? ctx.getString(R.string.book_uncategorized)
                         : book.getCategoryName()
         );
 
         bindBookCover(holder, book);
 
         if (holder.txtBookStatus != null) {
-            holder.txtBookStatus.setText("Có sẵn");
+            holder.txtBookStatus.setText(ctx.getString(R.string.book_available));
         }
 
         // Hien thi tien do doc dua tren cai dat "pref_show_progress" trong LibrarySettingsActivity
@@ -380,18 +381,21 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
 
     // Bind mot nhom (series hoac sach don)
     private void bindGroup(BookViewHolder holder, int position) {
+        Context ctx = holder.itemView.getContext();
         BookGroup g = groupList.get(position);
         Book book = g.representative;
         holder.txtBookTitle.setText(g.isSeries ? g.seriesName : (book != null ? book.getTitle() : ""));
         holder.txtBookAuthor.setText(
                 book != null && book.getAuthor() != null && !book.getAuthor().trim().isEmpty()
-                        ? book.getAuthor() : "Khuyết danh");
+                        ? book.getAuthor() : ctx.getString(R.string.unknown_author));
         holder.txtBookCategory.setText(
                 book != null && book.getCategoryName() != null && !book.getCategoryName().trim().isEmpty()
-                        ? book.getCategoryName() : "Chưa phân loại");
+                        ? book.getCategoryName() : ctx.getString(R.string.book_uncategorized));
         bindBookCover(holder, book);
         if (holder.txtBookStatus != null) {
-            holder.txtBookStatus.setText(g.isSeries ? (g.volumes.size() + " tập") : "Có sẵn");
+            holder.txtBookStatus.setText(g.isSeries
+                    ? ctx.getString(R.string.book_series_volumes_count, g.volumes.size())
+                    : ctx.getString(R.string.book_available));
             holder.txtBookStatus.setVisibility(View.VISIBLE);
         }
 
@@ -451,14 +455,15 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
             int chapNum = progress.getChapterIndex() + 1;
             int estPercent = Math.min(100, Math.max(10, chapNum * 15));
             if (holder.txtReadingProgress != null) {
-                holder.txtReadingProgress.setText("Đã đọc: Chương " + chapNum + " (" + estPercent + "%)");
+                holder.txtReadingProgress.setText(
+                        ctx.getString(R.string.book_progress_chapter_pct, chapNum, estPercent));
             }
             if (holder.progressBarReading != null) {
                 holder.progressBarReading.setProgress(estPercent);
             }
         } else {
             if (holder.txtReadingProgress != null) {
-                holder.txtReadingProgress.setText("Chưa đọc");
+                holder.txtReadingProgress.setText(ctx.getString(R.string.book_unread));
             }
             if (holder.progressBarReading != null) {
                 holder.progressBarReading.setProgress(0);

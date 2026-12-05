@@ -9,6 +9,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.group12.R;
+import com.example.group12.util.LanguageManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -46,12 +47,13 @@ public class ReadingHistoryAdapter extends RecyclerView.Adapter<ReadingHistoryAd
     @Override
     public void onBindViewHolder(@NonNull HistoryViewHolder holder, int position) {
         ReadingHistoryItem item = items.get(position);
+        android.content.Context loc = LanguageManager.getLocalizedContext(holder.itemView.getContext());
         String title = item.getTitle() != null && !item.getTitle().trim().isEmpty()
                 ? item.getTitle().trim()
-                : "Sách #" + item.getBookId();
+                : loc.getString(R.string.offline_book_fallback, item.getBookId());
         String author = item.getAuthor() != null && !item.getAuthor().trim().isEmpty()
                 ? item.getAuthor().trim()
-                : "Khuyết danh";
+                : loc.getString(R.string.unknown_author);
 
         holder.tvBookTitle.setText(title);
         holder.tvBookAuthor.setText(author);

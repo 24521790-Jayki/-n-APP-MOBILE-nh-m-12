@@ -4,12 +4,10 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
-
 import com.example.group12.databinding.ActivitySignUpBinding;
-import com.example.group12.util.WindowInsetsHelper;
+import com.example.group12.util.BaseActivity;
 
-public class SignUpActivity extends AppCompatActivity {
+public class SignUpActivity extends BaseActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -17,7 +15,7 @@ public class SignUpActivity extends AppCompatActivity {
         ActivitySignUpBinding binding = ActivitySignUpBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        WindowInsetsHelper.applyRootInsets(this, binding.getRoot(), true);
+        applyRootInsets(binding.getRoot(), true);
 
         // Nút Quay lại
         binding.btnBack.setOnClickListener(v -> finish());
@@ -35,20 +33,20 @@ public class SignUpActivity extends AppCompatActivity {
 
             boolean valid = true;
             if (fullName.isEmpty()) {
-                binding.tilFullName.setError("Vui lòng nhập họ và tên!");
+                binding.tilFullName.setError(getString(R.string.signup_err_fullname));
                 valid = false;
             }
             if (email.isEmpty()) {
-                binding.tilEmail.setError("Vui lòng nhập địa chỉ email!");
+                binding.tilEmail.setError(getString(R.string.signup_err_email));
                 valid = false;
             }
             if (!binding.cbTerms.isChecked()) {
-                Toast.makeText(this, "Bạn cần đồng ý với Điều khoản sử dụng!", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.signup_err_terms), Toast.LENGTH_SHORT).show();
                 valid = false;
             }
 
             if (valid) {
-                Toast.makeText(this, "Đăng ký thành công! Vui lòng đăng nhập.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.signup_success), Toast.LENGTH_SHORT).show();
                 Intent intent = new Intent(SignUpActivity.this, LoginActivity.class);
                 startActivity(intent);
                 finishAffinity();

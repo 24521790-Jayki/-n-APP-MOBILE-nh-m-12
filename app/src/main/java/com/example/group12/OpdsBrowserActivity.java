@@ -152,7 +152,7 @@ public class OpdsBrowserActivity extends AppCompatActivity {
         edtUrl.setText(url);
         progressBar.setVisibility(View.VISIBLE);
         txtStatus.setVisibility(View.VISIBLE);
-        txtStatus.setText("Đang tải danh mục OPDS...");
+        txtStatus.setText(getString(R.string.opds_loading));
         btnNextPage.setVisibility(View.GONE);
 
         AppExecutors.getInstance().io().execute(() -> {
@@ -166,12 +166,12 @@ public class OpdsBrowserActivity extends AppCompatActivity {
                 try (Response resp = httpClient.newCall(req).execute()) {
                     if (!resp.isSuccessful() || resp.body() == null) {
                         int code = resp.code();
-                        runOnUiThread(() -> showError("Không thể tải OPDS (HTTP " + code + ")."));
+                        runOnUiThread(() -> showError(getString(R.string.opds_load_failed, code)));
                         return;
                     }
                     String body = resp.body().string();
                     String finalUrl = resp.request().url().toString();
-                    OpdsFeed feed = OpdsParser.parse(body, finalUrl);
+                    OpdsFeed feed = OpdsParser.parse(OpdsBrowserActivity.this, body, finalUrl);
 
                     runOnUiThread(() -> {
                         if (isFinishing() || isDestroyed()) return;
@@ -186,15 +186,15 @@ public class OpdsBrowserActivity extends AppCompatActivity {
                         );
                         if (feed.entries.isEmpty()) {
                             txtStatus.setVisibility(View.VISIBLE);
-                            txtStatus.setText("Danh mục không có sách hoặc mục con nào.");
+                            txtStatus.setText(getString(R.string.opds_empty));
                         } else {
                             txtStatus.setVisibility(View.VISIBLE);
-                            txtStatus.setText("Tìm thấy " + feed.entries.size() + " mục");
+                            txtStatus.setText(getString(R.string.opds_found_count, feed.entries.size()));
                         }
                     });
                 }
             } catch (Exception e) {
-                runOnUiThread(() -> showError("Lỗi kết nối OPDS: " + e.getMessage()));
+                runOnUiThread(() -> showError(getString(R.string.opds_connect_error, e.getMessage())));
             }
         });
     }
@@ -208,7 +208,7 @@ public class OpdsBrowserActivity extends AppCompatActivity {
 
     private void downloadAndImportBook(OpdsFeed.OpdsEntry entry) {
         if (entry == null || entry.epubDownloadUrl == null) return;
-        Toast.makeText(this, "Đang tải EPUB: " + entry.title, Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, getString(R.string.opds_downloading_epub, entry.title), Toast.LENGTH_SHORT).show();
         progressBar.setVisibility(View.VISIBLE);
 
         AppExecutors.getInstance().io().execute(() -> {
@@ -224,7 +224,7 @@ public class OpdsBrowserActivity extends AppCompatActivity {
                         int code = resp.code();
                         runOnUiThread(() -> {
                             progressBar.setVisibility(View.GONE);
-                            Toast.makeText(this, "Tải thất bại (HTTP " + code + ")", Toast.LENGTH_LONG).show();
+                            Toast.makeText(this, getString(R.string.opds_download_failed, code), Toast.LENGTH_LONG).show();
                         });
                         return;
                     }
@@ -248,11 +248,11 @@ public class OpdsBrowserActivity extends AppCompatActivity {
                             progressBar.setVisibility(View.GONE);
                             if (result.success) {
                                 String msg = result.isDuplicate
-                                        ? "Sách đã có sẵn trong tủ sách cục bộ!"
-                                        : "Đã tải vào tủ sách: " + result.bookEntity.getTitle();
+                                        ? getString(R.string.opds_duplicate)
+                                        : getString(R.string.opds_imported, result.bookEntity.getTitle());
                                 Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
                             } else {
-                                Toast.makeText(this, "Lỗi nhập sách: " + result.errorMessage, Toast.LENGTH_LONG).show();
+                                Toast.makeText(this, getString(R.string.library_import_error, result.errorMessage), Toast.LENGTH_LONG).show();
                             }
                         });
                     });
@@ -262,7 +262,7 @@ public class OpdsBrowserActivity extends AppCompatActivity {
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
                     progressBar.setVisibility(View.GONE);
-                    Toast.makeText(this, "Lỗi tải sách: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, getString(R.string.opds_download_error, e.getMessage()), Toast.LENGTH_LONG).show();
                 });
             }
         });
@@ -378,12 +378,12 @@ public class OpdsBrowserActivity extends AppCompatActivity {
             }
 
             if (entry.isBook()) {
-                h.tvAction.setText("Tải EPUB");
+                h.tvAction.setText(getString(R.string.opds_action_download));
                 h.tvAction.setTextColor(Color.WHITE);
                 h.tvAction.setBackgroundColor(Color.parseColor("#2563EB"));
                 h.itemView.setOnClickListener(v -> downloadAndImportBook(entry));
             } else {
-                h.tvAction.setText("Mở ›");
+                h.tvAction.setText(getString(R.string.opds_action_open));
                 h.tvAction.setTextColor(Color.parseColor("#1E293B"));
                 h.tvAction.setBackgroundColor(Color.parseColor("#F1F5F9"));
                 h.itemView.setOnClickListener(v -> loadFeed(entry.navigationUrl, true));

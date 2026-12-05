@@ -14,6 +14,7 @@ import com.example.group12.db.dao.BookDao;
 import com.example.group12.db.dao.CustomFontDao;
 import com.example.group12.db.dao.ReadingProgressDao;
 import com.example.group12.db.dao.ReadingSessionDao;
+import com.example.group12.db.dao.TranslatedParagraphDao;
 import com.example.group12.db.entity.BookEntity;
 import com.example.group12.db.entity.BookmarkEntity;
 import com.example.group12.db.entity.CustomFontEntity;
@@ -21,8 +22,9 @@ import com.example.group12.db.entity.HighlightEntity;
 import com.example.group12.db.entity.LocalAudiobookEntity;
 import com.example.group12.db.entity.ReadingProgress;
 import com.example.group12.db.entity.ReadingSession;
+import com.example.group12.db.entity.TranslatedParagraphEntity;
 
-// Room database chinh cua ung dung - luu tien do doc, bookmark, highlight, custom font, sach offline va sach noi
+// Room database chinh cua ung dung - luu tien do doc, bookmark, highlight, custom font, sach offline, sach noi va ban dich de
 @Database(
         entities = {
                 ReadingProgress.class,
@@ -31,9 +33,10 @@ import com.example.group12.db.entity.ReadingSession;
                 BookmarkEntity.class,
                 HighlightEntity.class,
                 CustomFontEntity.class,
-                LocalAudiobookEntity.class
+                LocalAudiobookEntity.class,
+                TranslatedParagraphEntity.class
         },
-        version = 6,
+        version = 7,
         exportSchema = false
 )
 public abstract class AppDatabase extends RoomDatabase {
@@ -46,6 +49,7 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract AnnotationDao annotationDao();
     public abstract CustomFontDao customFontDao();
     public abstract AudiobookDao audiobookDao();
+    public abstract TranslatedParagraphDao translatedParagraphDao();
 
     // Migration tu version 1 -> 2 (them bang reading_sessions)
     static final Migration MIGRATION_1_2 = new Migration(1, 2) {
@@ -163,6 +167,26 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    // Migration tu version 6 -> 7 (them bang translated_paragraphs cho dich de tai cho)
+    static final Migration MIGRATION_6_7 = new Migration(6, 7) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            database.execSQL("CREATE TABLE IF NOT EXISTS `translated_paragraphs` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`bookId` INTEGER NOT NULL, " +
+                    "`chapterIndex` INTEGER NOT NULL, " +
+                    "`paragraphIndex` INTEGER NOT NULL, " +
+                    "`targetLang` TEXT, " +
+                    "`sourceHash` TEXT, " +
+                    "`translatedText` TEXT, " +
+                    "`engineName` TEXT, " +
+                    "`updatedAt` INTEGER NOT NULL)");
+            database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS " +
+                    "`index_translated_paragraphs_bookId_chapterIndex_targetLang_paragraphIndex` " +
+                    "ON `translated_paragraphs` (`bookId`, `chapterIndex`, `targetLang`, `paragraphIndex`)");
+        }
+    };
+
     // Singleton pattern - dam bao chi co 1 instance duy nhat
     public static AppDatabase getInstance(Context context) {
         if (INSTANCE == null) {
@@ -172,7 +196,7 @@ public abstract class AppDatabase extends RoomDatabase {
                             context.getApplicationContext(),
                             AppDatabase.class,
                             "group12_reader_db")
-                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                             .fallbackToDestructiveMigration()
                             .build();
                 }

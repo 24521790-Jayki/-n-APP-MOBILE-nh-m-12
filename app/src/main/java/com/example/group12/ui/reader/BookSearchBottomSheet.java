@@ -92,7 +92,7 @@ public class BookSearchBottomSheet extends BottomSheetDialogFragment {
         Runnable doSearch = () -> {
             String query = edtQuery.getText() != null ? edtQuery.getText().toString().trim() : "";
             if (query.length() < 2) {
-                txtStatus.setText("Vui lòng nhập ít nhất 2 ký tự.");
+                txtStatus.setText(R.string.book_search_min_chars_err);
                 adapter.setHits(new ArrayList<>());
                 return;
             }
@@ -111,18 +111,20 @@ public class BookSearchBottomSheet extends BottomSheetDialogFragment {
 
     private void runSearchAsync(String query) {
         if (bookContent == null || bookContent.getChapters() == null) {
-            txtStatus.setText("Chưa có nội dung sách để tìm kiếm.");
+            txtStatus.setText(R.string.book_search_no_content);
             return;
         }
-        txtStatus.setText("Đang tìm kiếm “" + query + "”...");
+        txtStatus.setText(getString(R.string.book_search_searching, query));
         AppExecutors.getInstance().cpu().execute(() -> {
             List<SearchHit> hits = searchContent(bookContent, query, 120);
             AppExecutors.getInstance().main().execute(() -> {
                 if (!isAdded()) return;
                 if (hits.isEmpty()) {
-                    txtStatus.setText("Không tìm thấy kết quả nào cho “" + query + "”.");
+                    txtStatus.setText(getString(R.string.book_search_no_results, query));
+                } else if (hits.size() >= 120) {
+                    txtStatus.setText(getString(R.string.book_search_found_limited, hits.size()));
                 } else {
-                    txtStatus.setText("Tìm thấy " + hits.size() + " kết quả" + (hits.size() >= 120 ? " (hiển thị 120 đầu tiên)" : ""));
+                    txtStatus.setText(getString(R.string.book_search_found_count, hits.size()));
                 }
                 adapter.setHits(hits);
             });
@@ -156,7 +158,7 @@ public class BookSearchBottomSheet extends BottomSheetDialogFragment {
                     int matchStartInSnippet = prefix.length() + (idx - start);
                     hits.add(new SearchHit(
                             c,
-                            ch.getTitle() != null ? ch.getTitle() : ("Chương " + (c + 1)),
+                            ch.getTitle() != null ? ch.getTitle() : "",
                             p,
                             snippet,
                             matchStartInSnippet,
@@ -210,8 +212,11 @@ public class BookSearchBottomSheet extends BottomSheetDialogFragment {
         @Override
         public void onBindViewHolder(@NonNull VH holder, int position) {
             SearchHit hit = hits.get(position);
-            holder.tvChapter.setText("Chương " + (hit.chapterIndex + 1) + ": " + hit.chapterTitle
-                    + " • Đoạn " + (hit.paragraphIndex + 1));
+            String chTitle = (hit.chapterTitle != null && !hit.chapterTitle.trim().isEmpty())
+                    ? hit.chapterTitle
+                    : getString(R.string.mini_bar_chapter_format, hit.chapterIndex + 1);
+            holder.tvChapter.setText(getString(R.string.book_search_hit_header,
+                    hit.chapterIndex + 1, chTitle, hit.paragraphIndex + 1));
 
             SpannableStringBuilder ssb = new SpannableStringBuilder(hit.snippet);
             int s = Math.max(0, Math.min(hit.matchStartInSnippet, ssb.length()));

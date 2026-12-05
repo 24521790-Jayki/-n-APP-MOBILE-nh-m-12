@@ -12,7 +12,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Cài đặt chế độ đọc"
+        android:text="@string/reading_settings_title"
         android:textColor="#111827"
         android:textSize="18sp"
         android:textStyle="bold" />
@@ -21,7 +21,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:text="Tùy chỉnh giao diện, màu sắc và cỡ chữ khi đọc sách"
+        android:text="@string/reading_settings_subtitle"
         android:textColor="#6B7280"
         android:textSize="13sp" />
 
@@ -36,7 +36,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Chọn giao diện đọc"
+        android:text="@string/reading_settings_theme_label"
         android:textColor="#1F2937"
         android:textSize="14sp"
         android:textStyle="bold" />
@@ -70,7 +70,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Sáng (Light)"
+                android:text="@string/reading_theme_light_full"
                 android:textColor="#111827"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -97,7 +97,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Tối (Dark)"
+                android:text="@string/reading_theme_dark_full"
                 android:textColor="#111827"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -124,7 +124,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Bảo vệ mắt"
+                android:text="@string/reading_theme_sepia"
                 android:textColor="#111827"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -152,7 +152,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:maxLines="1"
-                android:text="Hệ thống"
+                android:text="@string/reading_theme_system"
                 android:textColor="#111827"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -169,7 +169,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Cỡ chữ"
+        android:text="@string/reading_settings_font_size"
         android:textColor="#1F2937"
         android:textSize="14sp"
         android:textStyle="bold" />
@@ -212,7 +212,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:text="Font chữ"
+        android:text="@string/reading_settings_font_family"
         android:textColor="#1F2937"
         android:textSize="14sp"
         android:textStyle="bold" />
@@ -342,7 +342,7 @@
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:layout_marginTop="20dp"
-        android:text="Lưu cài đặt"
+        android:text="@string/btn_save_settings"
         android:textAllCaps="false"
         android:textColor="#FFFFFF"
         android:textSize="15sp"

@@ -24,6 +24,8 @@ import android.util.TypedValue;
 import android.view.MotionEvent;
 import android.widget.TextView;
 
+import androidx.annotation.Nullable;
+
 import com.example.group12.db.entity.HighlightEntity;
 import com.example.group12.model.InlineSpan;
 import com.example.group12.model.Paragraph;
@@ -142,6 +144,18 @@ public final class TextPaginator {
             ReaderStyleConfig config,
             Map<Integer, List<HighlightEntity>> highlightsByPara
     ) {
+        return paginate(context, paragraphs, viewportWidthPx, viewportHeightPx, config, highlightsByPara, null);
+    }
+
+    public static List<PageItem> paginate(
+            Context context,
+            List<Paragraph> paragraphs,
+            int viewportWidthPx,
+            int viewportHeightPx,
+            ReaderStyleConfig config,
+            Map<Integer, List<HighlightEntity>> highlightsByPara,
+            @Nullable Map<Integer, String> translatedOverrides
+    ) {
         List<PageItem> pages = new ArrayList<>();
         if (paragraphs == null || paragraphs.isEmpty() || viewportWidthPx <= 0 || viewportHeightPx <= 0) {
             return pages;
@@ -194,14 +208,18 @@ public final class TextPaginator {
                 continue;
             }
 
-            String fullText = para.getFullText();
+            String overrideText = (translatedOverrides != null) ? translatedOverrides.get(i) : null;
+            boolean hasOverride = overrideText != null && !overrideText.trim().isEmpty();
+            String fullText = hasOverride ? overrideText : para.getFullText();
             if (fullText == null || fullText.isEmpty()) continue;
 
-            SpannableStringBuilder styledText = buildStyledText(
-                    para,
-                    highlightsByPara != null ? highlightsByPara.get(i) : null,
-                    config.accentColor
-            );
+            SpannableStringBuilder styledText = hasOverride
+                    ? new SpannableStringBuilder(overrideText)
+                    : buildStyledText(
+                            para,
+                            highlightsByPara != null ? highlightsByPara.get(i) : null,
+                            config.accentColor
+                    );
 
             // Include first-line indent in StaticLayout measurement so page height matches rendered TextView
             if ("body".equals(type) && config.firstLineIndent && styledText.length() > 0) {

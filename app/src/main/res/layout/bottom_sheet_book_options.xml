@@ -61,7 +61,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="2"
-                android:text="Tên sách"
+                android:text="@string/book_placeholder_title"
                 android:textColor="#0F172A"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -73,7 +73,7 @@
                 android:layout_marginTop="2dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Tác giả"
+                android:text="@string/book_placeholder_author"
                 android:textColor="#64748B"
                 android:textSize="12sp" />
 
@@ -93,7 +93,7 @@
                     android:backgroundTint="#DCFCE7"
                     android:paddingHorizontal="7dp"
                     android:paddingVertical="2dp"
-                    android:text="Đã tải Offline"
+                    android:text="@string/library_option_offline_badge"
                     android:textColor="#15803D"
                     android:textSize="10sp"
                     android:textStyle="bold"
@@ -107,7 +107,7 @@
                     android:backgroundTint="#FEE2E2"
                     android:paddingHorizontal="7dp"
                     android:paddingVertical="2dp"
-                    android:text="Yêu thích"
+                    android:text="@string/btn_favorite"
                     android:textColor="#DC2626"
                     android:textSize="10sp"
                     android:textStyle="bold"
@@ -159,7 +159,7 @@
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Đọc ngay"
+                    android:text="@string/library_option_read_now"
                     android:textColor="#0F172A"
                     android:textSize="15sp"
                     android:textStyle="bold" />
@@ -192,7 +192,7 @@
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Xem danh sách tập"
+                    android:text="@string/library_option_view_volumes"
                     android:textColor="#1E293B"
                     android:textSize="15sp" />
             </LinearLayout>
@@ -224,7 +224,7 @@
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Tải xuống đọc Offline"
+                    android:text="@string/library_option_download_offline"
                     android:textColor="#1E293B"
                     android:textSize="15sp" />
             </LinearLayout>
@@ -256,7 +256,7 @@
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Thêm vào Yêu thích"
+                    android:text="@string/library_option_add_favorite"
                     android:textColor="#1E293B"
                     android:textSize="15sp" />
             </LinearLayout>
@@ -286,7 +286,7 @@
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Nghe sách nói (TTS)"
+                    android:text="@string/library_option_listen_audio"
                     android:textColor="#1E293B"
                     android:textSize="15sp" />
             </LinearLayout>
@@ -316,7 +316,7 @@
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Xem chi tiết sách"
+                    android:text="@string/library_option_book_detail"
                     android:textColor="#1E293B"
                     android:textSize="15sp" />
             </LinearLayout>
@@ -347,7 +347,7 @@
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Đặt lại tiến độ đọc"
+                    android:text="@string/library_option_reset_progress"
                     android:textColor="#1E293B"
                     android:textSize="15sp" />
             </LinearLayout>
@@ -377,7 +377,7 @@
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Chia sẻ thông tin sách"
+                    android:text="@string/library_option_share"
                     android:textColor="#1E293B"
                     android:textSize="15sp" />
             </LinearLayout>
@@ -408,7 +408,7 @@
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Xóa khỏi tủ sách cục bộ"
+                    android:text="@string/library_option_delete_local"
                     android:textColor="#DC2626"
                     android:textSize="15sp" />
             </LinearLayout>

@@ -68,7 +68,7 @@ public class LibrarySettingsActivity extends BaseActivity {
                     .putBoolean(KEY_WIFI_ONLY, binding.switchWifiOnly.isChecked())
                     .apply();
 
-            Toast.makeText(this, "Đã lưu cài đặt thư viện thành công!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.library_settings_saved), Toast.LENGTH_SHORT).show();
             setResult(RESULT_OK);
             finish();
         });

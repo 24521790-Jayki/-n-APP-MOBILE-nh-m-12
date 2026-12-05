@@ -26,13 +26,18 @@ public class LibrarySortActivity extends BaseActivity {
     public static final String EXTRA_SORT_TYPE = "extra_sort_type";
     public static final String EXTRA_SORT_NAME = "extra_sort_name";
 
-    private final String[] sortNames = {
-            "Mới nhất",
-            "Cũ nhất",
-            "Tên A-Z",
-            "Tác giả A-Z",
-            "Đọc gần đây"
+    private static final int[] SORT_LABEL_RES = {
+            R.string.library_sort_newest,
+            R.string.library_sort_oldest,
+            R.string.library_sort_title_az_short,
+            R.string.library_sort_author_az_short,
+            R.string.library_sort_recent
     };
+
+    public static String getSortLabel(@NonNull Context context, int sortType) {
+        int idx = (sortType >= 0 && sortType < SORT_LABEL_RES.length) ? sortType : 0;
+        return context.getString(SORT_LABEL_RES[idx]);
+    }
 
     private int selectedIndex = 0;
     private SharedPreferences preferences;
@@ -54,7 +59,7 @@ public class LibrarySortActivity extends BaseActivity {
         } else {
             selectedIndex = getIntent().getIntExtra(EXTRA_SORT_TYPE, preferences.getInt(KEY_SORT_TYPE, 0));
         }
-        if (selectedIndex < 0 || selectedIndex >= sortNames.length) {
+        if (selectedIndex < 0 || selectedIndex >= SORT_LABEL_RES.length) {
             selectedIndex = 0;
         }
 
@@ -86,7 +91,7 @@ public class LibrarySortActivity extends BaseActivity {
         selectSortOption(selectedIndex, rbs, layouts);
 
         binding.btnApplySort.setOnClickListener(v -> {
-            String selectedName = sortNames[selectedIndex];
+            String selectedName = getSortLabel(this, selectedIndex);
 
             preferences.edit()
                     .putInt(KEY_SORT_TYPE, selectedIndex)
@@ -98,7 +103,7 @@ public class LibrarySortActivity extends BaseActivity {
             resultIntent.putExtra(EXTRA_SORT_NAME, selectedName);
             setResult(RESULT_OK, resultIntent);
 
-            Toast.makeText(this, "Đã áp dụng sắp xếp: " + selectedName, Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.library_sort_applied, selectedName), Toast.LENGTH_SHORT).show();
             finish();
         });
     }

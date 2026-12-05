@@ -149,7 +149,7 @@ public class SearchResultsActivity extends AppCompatActivity {
         authorAdapter.setOnAuthorClickListener(author -> {
             binding.edtSearchQuery.setText(author.getAuthorName());
             switchFilter("all");
-            Toast.makeText(this, "Sách của tác giả: " + author.getAuthorName(), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.search_results_author_books_toast, author.getAuthorName()), Toast.LENGTH_SHORT).show();
         });
 
         // Nút Sắp xếp
@@ -157,7 +157,7 @@ public class SearchResultsActivity extends AppCompatActivity {
             hasCustomSort = true;
             isSortedAsc = !isSortedAsc;
             applyCurrentSort();
-            String sortMsg = isSortedAsc ? "Sắp xếp: Tên A-Z" : "Sắp xếp: Tên Z-A";
+            String sortMsg = getString(isSortedAsc ? R.string.search_results_sort_az : R.string.search_results_sort_za);
             Toast.makeText(this, sortMsg, Toast.LENGTH_SHORT).show();
             applyFilterAndSearch(binding.edtSearchQuery.getText().toString().trim(), currentFilter);
         });
@@ -221,11 +221,11 @@ public class SearchResultsActivity extends AppCompatActivity {
                     seenIds.add(b.getBookID());
                     repo.enrichBookFromEpubCache(b);
                     String tag = (b.getCategoryName() != null && !b.getCategoryName().trim().isEmpty())
-                            ? b.getCategoryName().trim() : "Sách điện tử";
+                            ? b.getCategoryName().trim() : getString(R.string.book_ebook_category);
                     String author = (b.getAuthor() != null && !b.getAuthor().trim().isEmpty())
-                            ? b.getAuthor().trim() : "Khuyết danh";
+                            ? b.getAuthor().trim() : getString(R.string.unknown_author);
                     String title = (b.getTitle() != null && !b.getTitle().trim().isEmpty())
-                            ? b.getTitle().trim() : "Không tiêu đề";
+                            ? b.getTitle().trim() : getString(R.string.book_untitled);
                     String initial = title.substring(0, Math.min(2, title.length())).toUpperCase(Locale.getDefault());
 
                     builtBooks.add(new SearchResultItem(
@@ -251,13 +251,13 @@ public class SearchResultsActivity extends AppCompatActivity {
                     BookRepository.CachedEpubMetadata meta = repo.ensureMetadataExtractedFromEpub(entity.getBookId());
                     String title = (meta != null && EpubContentParser.isUsableTitle(meta.title))
                             ? meta.title
-                            : (entity.getTitle() != null && !entity.getTitle().trim().isEmpty() ? entity.getTitle().trim() : "Không tiêu đề");
+                            : (entity.getTitle() != null && !entity.getTitle().trim().isEmpty() ? entity.getTitle().trim() : getString(R.string.book_untitled));
                     String author = (meta != null && EpubContentParser.isUsableAuthor(meta.author))
                             ? meta.author
-                            : (entity.getAuthor() != null && !entity.getAuthor().trim().isEmpty() ? entity.getAuthor().trim() : "Khuyết danh");
+                            : (entity.getAuthor() != null && !entity.getAuthor().trim().isEmpty() ? entity.getAuthor().trim() : getString(R.string.unknown_author));
                     String tag = (meta != null && !meta.joinedGenres.isEmpty())
                             ? meta.joinedGenres
-                            : (entity.getCategoryName() != null && !entity.getCategoryName().trim().isEmpty() ? entity.getCategoryName().trim() : "Cục bộ");
+                            : (entity.getCategoryName() != null && !entity.getCategoryName().trim().isEmpty() ? entity.getCategoryName().trim() : getString(R.string.book_local_category));
                     String coverPath = (entity.getCoverImagePath() != null && !entity.getCoverImagePath().trim().isEmpty())
                             ? entity.getCoverImagePath()
                             : (meta != null ? meta.coverPath : null);
@@ -281,13 +281,13 @@ public class SearchResultsActivity extends AppCompatActivity {
             List<AuthorSearchItem> builtAuthors = new ArrayList<>();
             for (Map.Entry<String, Integer> entry : authorBookCount.entrySet()) {
                 String authorName = entry.getKey();
-                String initial = "TG";
+                String initial = getString(R.string.author_default_initial);
                 if (authorName != null && !authorName.trim().isEmpty()) {
                     initial = authorName.trim().substring(0, Math.min(2, authorName.trim().length())).toUpperCase(Locale.getDefault());
                 }
                 builtAuthors.add(new AuthorSearchItem(
                         authorName,
-                        entry.getValue() + " tác phẩm trên Trạm đọc",
+                        getString(R.string.search_results_author_works_count, entry.getValue()),
                         initial
                 ));
             }
@@ -370,11 +370,11 @@ public class SearchResultsActivity extends AppCompatActivity {
 
             int count = filteredAuthors.size();
             if (count > 0) {
-                binding.tvResultCount.setText("Tìm thấy " + count + " tác giả phù hợp");
+                binding.tvResultCount.setText(getString(R.string.search_results_authors_found, count));
                 binding.rvSearchResults.setVisibility(View.VISIBLE);
                 binding.scrollEmptyState.setVisibility(View.GONE);
             } else {
-                binding.tvResultCount.setText("Không tìm thấy tác giả phù hợp");
+                binding.tvResultCount.setText(getString(R.string.search_results_authors_not_found));
                 binding.rvSearchResults.setVisibility(View.GONE);
                 binding.scrollEmptyState.setVisibility(View.VISIBLE);
             }
@@ -415,18 +415,21 @@ public class SearchResultsActivity extends AppCompatActivity {
             bookAdapter.setItems(filteredBooks);
 
             int count = filteredBooks.size();
-            String typeName = "Tất cả";
-            if ("audio".equals(filterType)) typeName = "Sách nói";
-            else if ("ebook".equals(filterType)) typeName = "Ebook";
-            else if ("category".equals(filterType)) typeName = "Thể loại";
-            else if ("title".equals(filterType)) typeName = "Tên sách";
+            String typeName = getString(R.string.search_chip_all);
+            if ("audio".equals(filterType)) typeName = getString(R.string.search_results_chip_audio);
+            else if ("ebook".equals(filterType)) typeName = getString(R.string.search_results_chip_ebook);
+            else if ("category".equals(filterType)) typeName = getString(R.string.search_chip_category);
+            else if ("title".equals(filterType)) typeName = getString(R.string.search_chip_title);
 
             if (count > 0) {
-                binding.tvResultCount.setText("Tìm thấy " + count + " kết quả cho \"" + typeName + "\"" + (query.isEmpty() ? "" : " (" + query + ")"));
+                String trimmedQuery = query != null ? query.trim() : "";
+                binding.tvResultCount.setText(trimmedQuery.isEmpty()
+                        ? getString(R.string.search_results_count_no_query, count, typeName)
+                        : getString(R.string.search_results_count_with_query, count, typeName, trimmedQuery));
                 binding.rvSearchResults.setVisibility(View.VISIBLE);
                 binding.scrollEmptyState.setVisibility(View.GONE);
             } else {
-                binding.tvResultCount.setText("Không tìm thấy kết quả phù hợp");
+                binding.tvResultCount.setText(getString(R.string.search_results_none));
                 binding.rvSearchResults.setVisibility(View.GONE);
                 binding.scrollEmptyState.setVisibility(View.VISIBLE);
             }

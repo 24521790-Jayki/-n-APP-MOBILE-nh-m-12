@@ -866,7 +866,7 @@ public class ReaderSettingsBottomSheet extends BottomSheetDialogFragment {
                     : Layout.JUSTIFICATION_MODE_NONE);
         }
 
-        String sample = "Mỗi trang sách mở ra một thế giới mới, nơi câu chữ và ánh sáng hòa quyện êm dịu cho đôi mắt.";
+        String sample = getString(R.string.reader_settings_preview_body);
         if (styleConfig.firstLineIndent) {
             SpannableStringBuilder ssb = new SpannableStringBuilder(sample);
             ssb.setSpan(new LeadingMarginSpan.Standard(dp(18), 0), 0, ssb.length(), Spanned.SPAN_INCLUSIVE_INCLUSIVE);
@@ -907,15 +907,15 @@ public class ReaderSettingsBottomSheet extends BottomSheetDialogFragment {
             chip.setOnClickListener(v -> selectFont(key));
             chip.setOnLongClickListener(v -> {
                 new MaterialAlertDialogBuilder(requireContext())
-                        .setTitle("Xóa font tùy chỉnh")
-                        .setMessage("Xóa font “" + font.getDisplayName() + "”?")
-                        .setPositiveButton("Xóa", (d, w) -> {
+                        .setTitle(R.string.reader_settings_delete_font_title)
+                        .setMessage(getString(R.string.reader_settings_delete_font_msg, font.getDisplayName()))
+                        .setPositiveButton(R.string.btn_delete, (d, w) -> {
                             if (key.equals(styleConfig.fontKey)) {
                                 selectFont("serif");
                             }
                             if (listener != null) listener.onDeleteCustomFontRequested(font);
                         })
-                        .setNegativeButton("Hủy", null)
+                        .setNegativeButton(R.string.btn_cancel, null)
                         .show();
                 return true;
             });

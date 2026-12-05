@@ -26,7 +26,7 @@
             android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@android:drawable/ic_menu_revert"
-            android:contentDescription="Quay lại"
+            android:contentDescription="@string/btn_back"
             app:tint="#1E293B" />
 
         <TextView
@@ -35,7 +35,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:layout_marginHorizontal="8dp"
-            android:text="Thư viện OPDS"
+            android:text="@string/opds_title"
             android:textSize="17sp"
             android:textStyle="bold"
             android:textColor="#0F172A"
@@ -47,7 +47,7 @@
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="36dp"
-            android:text="Đóng"
+            android:text="@string/btn_close"
             android:textSize="13sp" />
     </LinearLayout>
 
@@ -66,7 +66,7 @@
             android:layout_width="0dp"
             android:layout_height="42dp"
             android:layout_weight="1"
-            android:hint="Nhập URL OPDS (VD: https://standardebooks.org/feeds/opds)"
+            android:hint="@string/opds_url_hint"
             android:textSize="13sp"
             android:singleLine="true"
             android:inputType="textUri"
@@ -79,7 +79,7 @@
             android:layout_width="wrap_content"
             android:layout_height="42dp"
             android:layout_marginStart="8dp"
-            android:text="Mở"
+            android:text="@string/opds_open_btn"
             android:textSize="13sp"
             app:cornerRadius="8dp" />
     </LinearLayout>
@@ -162,7 +162,7 @@
         android:layout_height="44dp"
         android:layout_marginHorizontal="12dp"
         android:layout_marginVertical="8dp"
-        android:text="Tải trang tiếp theo"
+        android:text="@string/opds_next_page"
         android:visibility="gone" />
 
 </LinearLayout>

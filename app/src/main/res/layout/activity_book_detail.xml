@@ -73,7 +73,7 @@
                 android:layout_weight="1"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:text="Nghe Audio"
+                android:text="@string/btn_listen_audio"
                 android:textAllCaps="false"
                 android:textColor="#7C3AED"
                 android:textSize="14sp"
@@ -90,7 +90,7 @@
                 android:layout_weight="1"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:text="Đọc sách ngay"
+                android:text="@string/btn_read_now"
                 android:textAllCaps="false"
                 android:textColor="#FFFFFF"
                 android:textSize="14sp"
@@ -150,7 +150,7 @@
                         android:layout_height="match_parent"
                         android:gravity="center"
                         android:padding="16dp"
-                        android:text="BÌA SÁCH"
+                        android:text="@string/book_cover_caps"
                         android:textColor="#FFFFFF"
                         android:textSize="16sp"
                         android:textStyle="bold" />
@@ -164,7 +164,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:gravity="center"
-                android:text="Tên sách"
+                android:text="@string/book_placeholder_title"
                 android:textColor="#111827"
                 android:textSize="22sp"
                 android:textStyle="bold" />
@@ -175,7 +175,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:gravity="center"
-                android:text="Tác giả"
+                android:text="@string/book_placeholder_author"
                 android:textColor="#6B7280"
                 android:textSize="14sp" />
 
@@ -197,7 +197,7 @@
                     android:paddingTop="3dp"
                     android:paddingEnd="10dp"
                     android:paddingBottom="3dp"
-                    android:text="Giả tưởng / Chữa lành"
+                    android:text="@string/book_detail_default_category"
                     android:textColor="#7C3AED"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -224,7 +224,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="8dp"
-                        android:text="Giới thiệu nội dung"
+                        android:text="@string/book_detail_intro_title"
                         android:textColor="#111827"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -236,7 +236,7 @@
                         android:ellipsize="end"
                         android:lineSpacingExtra="4dp"
                         android:maxLines="5"
-                        android:text="Mô tả nội dung cuốn sách..."
+                        android:text="@string/book_detail_intro_placeholder"
                         android:textColor="#4B5563"
                         android:textSize="13sp" />
                 </LinearLayout>
@@ -263,7 +263,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="12dp"
-                        android:text="Danh sách chương"
+                        android:text="@string/book_detail_chapters_title"
                         android:textColor="#111827"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -283,7 +283,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Chương 1"
+                            android:text="@string/book_detail_chapter_1_default"
                             android:textColor="#374151"
                             android:textSize="13sp" />
 
@@ -310,7 +310,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Chương 2"
+                            android:text="@string/book_detail_chapter_2_default"
                             android:textColor="#374151"
                             android:textSize="13sp" />
 
@@ -337,7 +337,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Chương 3"
+                            android:text="@string/book_detail_chapter_3_default"
                             android:textColor="#374151"
                             android:textSize="13sp" />
 

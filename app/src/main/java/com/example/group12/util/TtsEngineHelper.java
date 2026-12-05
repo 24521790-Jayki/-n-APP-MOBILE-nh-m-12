@@ -6,6 +6,8 @@ import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
 import android.util.Log;
 
+import com.example.group12.R;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -81,7 +83,10 @@ public class TtsEngineHelper {
     }
 
     public static String formatVoiceDisplayName(Context context, Voice voice, int index) {
-        if (voice == null) return "Giọng mặc định";
+        Context loc = context != null ? LanguageManager.getLocalizedContext(context) : null;
+        if (voice == null) {
+            return loc != null ? loc.getString(R.string.tts_helper_default_voice) : "Default voice";
+        }
         boolean isFav = context != null && isVoiceFavorite(context, voice.getName());
         String star = isFav ? "★ " : "";
         String mode = voice.isNetworkConnectionRequired() ? "Online" : "Offline";
@@ -92,9 +97,13 @@ public class TtsEngineHelper {
             shortCode = raw.substring(lastDash + 1).toUpperCase(Locale.ROOT);
         }
         if (raw.toLowerCase(Locale.ROOT).contains("vi")) {
-            return star + "Tiếng Việt #" + (index + 1) + " (" + shortCode + " · " + mode + ")";
+            return loc != null
+                    ? loc.getString(R.string.tts_helper_vi_voice_format, star, index + 1, shortCode, mode)
+                    : star + "Vietnamese #" + (index + 1) + " (" + shortCode + " · " + mode + ")";
         }
-        return star + "Giọng #" + (index + 1) + " (" + raw + " · " + mode + ")";
+        return loc != null
+                ? loc.getString(R.string.tts_helper_generic_voice_format, star, index + 1, raw, mode)
+                : star + "Voice #" + (index + 1) + " (" + raw + " · " + mode + ")";
     }
 
     public static Set<String> getFavoriteVoices(Context context) {

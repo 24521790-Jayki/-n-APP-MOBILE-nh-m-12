@@ -37,7 +37,7 @@
                 android:id="@+id/tvTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Hồ sơ cá nhân"
+                android:text="@string/profile_title"
                 android:textColor="#111827"
                 android:textSize="20sp"
                 android:textStyle="bold" />
@@ -74,7 +74,7 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:text="Nhóm 12"
+                    android:text="@string/profile_default_user_name"
                     android:textColor="#111827"
                     android:textSize="20sp"
                     android:textStyle="bold" />
@@ -115,7 +115,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
-                        android:text="Độc giả tích cực"
+                        android:text="@string/profile_default_role"
                         android:textColor="#2563EB"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -162,7 +162,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
-                        android:text="Thời gian đọc hôm nay"
+                        android:text="@string/profile_reading_time_today"
                         android:textColor="#111827"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -180,7 +180,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Mỗi phút đọc đều được ghi lại."
+                        android:text="@string/profile_reading_time_desc"
                         android:textColor="#6B7280"
                         android:textSize="12sp" />
 
@@ -188,7 +188,7 @@
                         android:id="@+id/tvTodayReadingTime"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="0 phút"
+                        android:text="@string/duration_zero_min"
                         android:textColor="#2563EB"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -217,7 +217,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
-                        android:text="0 phút"
+                        android:text="@string/duration_zero_min"
                         android:textColor="#111827"
                         android:textSize="13sp"
                         android:textStyle="bold" />
@@ -278,7 +278,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Sách tôi đã tải lên"
+                            android:text="@string/profile_uploaded_books"
                             android:textColor="#1F2937"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -299,7 +299,7 @@
                                 android:paddingTop="1dp"
                                 android:paddingEnd="5dp"
                                 android:paddingBottom="1dp"
-                                android:text="Đã duyệt: 0"
+                                android:text="@string/profile_uploaded_approved_zero"
                                 android:textColor="#10B981"
                                 android:textSize="10sp"
                                 android:textStyle="bold" />
@@ -315,7 +315,7 @@
                                 android:paddingTop="1dp"
                                 android:paddingEnd="5dp"
                                 android:paddingBottom="1dp"
-                                android:text="Chờ duyệt: 0"
+                                android:text="@string/profile_uploaded_pending_zero"
                                 android:textColor="#D97706"
                                 android:textSize="10sp"
                                 android:textStyle="bold"
@@ -365,7 +365,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Kho sách Offline &amp; Audio đã lưu"
+                            android:text="@string/profile_offline_storage"
                             android:textColor="#1F2937"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -375,7 +375,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
-                            android:text="0 sách · 0 audio"
+                            android:text="@string/profile_offline_summary_zero"
                             android:textColor="#6B7280"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -422,10 +422,67 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Cài đặt chế độ đọc (Sáng, Tối, Bảo vệ mắt)"
+                            android:text="@string/profile_reading_settings"
                             android:textColor="#1F2937"
                             android:textSize="13sp"
                             android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:contentDescription="Chevron"
+                        android:src="@drawable/ic_chevron_right" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="58dp"
+                    android:background="#F1F5F9" />
+
+                <!-- Item 4: Ngôn ngữ -->
+                <LinearLayout
+                    android:id="@+id/cardLanguage"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="10dp">
+
+                    <ImageView
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:background="@drawable/bg_home_indicator"
+                        android:backgroundTint="#EFF6FF"
+                        android:contentDescription="Language"
+                        android:padding="8dp"
+                        android:src="@drawable/ic_translate" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/profile_language"
+                            android:textColor="#1F2937"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvCurrentLanguage"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:text="@string/language_option_vi"
+                            android:textColor="#6B7280"
+                            android:textSize="11sp" />
                     </LinearLayout>
 
                     <ImageView
@@ -471,7 +528,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Agents"
+                            android:text="@string/profile_agents_title"
                             android:textColor="#111827"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -480,7 +537,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Cấu hình OpenRouter API key &amp; model AI"
+                            android:text="@string/profile_agents_subtitle"
                             android:textColor="#6B7280"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -526,7 +583,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Hỗ trợ &amp; Đóng góp"
+                            android:text="@string/profile_support"
                             android:textColor="#1F2937"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -548,7 +605,7 @@
             android:layout_height="48dp"
             android:layout_marginTop="16dp"
             android:elevation="0dp"
-            android:text="Đăng xuất"
+            android:text="@string/profile_logout"
             android:textAllCaps="false"
             android:textColor="#DC2626"
             android:textSize="14sp"
@@ -599,7 +656,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
-                    android:text="Trang chủ"
+                    android:text="@string/nav_home"
                     android:textColor="#64748B"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -624,7 +681,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
-                    android:text="Tủ sách"
+                    android:text="@string/nav_library"
                     android:textColor="#64748B"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -661,7 +718,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
-                        android:text="Cá nhân"
+                        android:text="@string/nav_profile"
                         android:textColor="#2563EB"
                         android:textSize="11sp"
                         android:textStyle="bold" />

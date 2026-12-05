@@ -3,12 +3,10 @@ package com.example.group12;
 import android.content.Intent;
 import android.os.Bundle;
 
-import androidx.appcompat.app.AppCompatActivity;
-
 import com.example.group12.databinding.ActivityForgotPasswordBinding;
-import com.example.group12.util.WindowInsetsHelper;
+import com.example.group12.util.BaseActivity;
 
-public class ForgotPasswordActivity extends AppCompatActivity {
+public class ForgotPasswordActivity extends BaseActivity {
 
     private ActivityForgotPasswordBinding binding;
 
@@ -18,7 +16,7 @@ public class ForgotPasswordActivity extends AppCompatActivity {
         binding = ActivityForgotPasswordBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        WindowInsetsHelper.applyRootInsets(this, binding.getRoot(), true);
+        applyRootInsets(binding.getRoot(), true);
 
         binding.btnBack.setOnClickListener(v -> finish());
         binding.btnBackToLogin.setOnClickListener(v -> finish());

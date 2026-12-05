@@ -1,7 +1,11 @@
 package com.example.group12;
 
 import android.annotation.SuppressLint;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.net.Uri;
 import android.os.Bundle;
@@ -55,6 +59,7 @@ import com.example.group12.parser.EpubLinkResolver;
 import com.example.group12.repository.BookRepository;
 import com.example.group12.repository.FontsRepository;
 import com.example.group12.service.TtsMediaSessionService;
+import com.example.group12.translate.ChapterOverlayTranslator;
 import com.example.group12.translate.TranslatorRepository;
 import com.example.group12.ui.reader.BookSearchBottomSheet;
 import com.example.group12.ui.reader.ReaderPageAdapter;
@@ -67,6 +72,7 @@ import com.example.group12.ui.reader.TocAndAnnotationsBottomSheet;
 import com.example.group12.ui.tts.TtsSettingsBottomSheet;
 import com.example.group12.util.AppExecutors;
 import com.example.group12.util.BaseActivity;
+import com.example.group12.util.LanguageManager;
 import com.example.group12.util.MarkdownRenderer;
 import com.example.group12.util.TtsEngineHelper;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -95,7 +101,25 @@ public class ReaderActivity extends BaseActivity
     private ReaderPageAdapter pageAdapter;
     private LinearLayoutManager linearLayoutManager;
 
-    private final String selectedText = "Có những bình yên chỉ tìm thấy khi ta thôi vội vã.";
+    private String selectedText = "";
+
+    // In-place Overlay Translation
+    private static final String PREFS_OVERLAY = "reader_overlay_prefs";
+    private static final String KEY_OVERLAY_ENABLED = "overlay_enabled";
+    private static final String KEY_OVERLAY_TARGET_LANG = "overlay_target_lang";
+    private static final String[] OVERLAY_LANG_CODES = {
+            "app", "vi", "en", "ja", "zh", "ko", "fr", "de", "es"
+    };
+    private ChapterOverlayTranslator overlayTranslator;
+    private boolean isOverlayEnabled = false;
+    private boolean isOverlayShowingOriginal = false;
+    private boolean isOverlayTranslating = false;
+    private String overlayTargetPref = "app";
+    private String lastOverlayEngine = "";
+    private String lastOverlayError = null;
+    private int overlayTranslatedCount = 0;
+    private int overlayTotalCount = 0;
+    private final Map<Integer, String> currentOverlayMap = new HashMap<>();
 
     private int currentBookId = -1;
     private int currentChapterIndex = 0;
@@ -159,7 +183,7 @@ public class ReaderActivity extends BaseActivity
             if (!isAutoScrollPausedByTouch) {
                 if (!binding.recyclerViewParagraphs.canScrollVertically(1)) {
                     stopAutoScroll(false);
-                    Toast.makeText(ReaderActivity.this, "Đã cuộn hết chương", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(ReaderActivity.this, R.string.reader_autoscroll_end_toast, Toast.LENGTH_SHORT).show();
                     return;
                 }
                 float density = getResources().getDisplayMetrics().density;
@@ -229,7 +253,9 @@ public class ReaderActivity extends BaseActivity
                 fontsRepository.importFont(uri, new FontsRepository.ImportFontCallback() {
                     @Override
                     public void onSuccess(CustomFontEntity font) {
-                        Toast.makeText(ReaderActivity.this, "Đã nhập font: " + font.getDisplayName(), Toast.LENGTH_SHORT).show();
+                        Toast.makeText(ReaderActivity.this,
+                                getString(R.string.reader_font_imported, font.getDisplayName()),
+                                Toast.LENGTH_SHORT).show();
                         applyFont(FontsRepository.CUSTOM_FONT_PREFIX + font.getFilePath());
                     }
 
@@ -250,6 +276,10 @@ public class ReaderActivity extends BaseActivity
         annotationDao = AppDatabase.getInstance(this).annotationDao();
         fontsRepository = FontsRepository.getInstance(this);
         styleConfig = ReaderStyleConfig.load(this);
+        overlayTranslator = new ChapterOverlayTranslator(this);
+        SharedPreferences overlayPrefs = getSharedPreferences(PREFS_OVERLAY, MODE_PRIVATE);
+        isOverlayEnabled = overlayPrefs.getBoolean(KEY_OVERLAY_ENABLED, false);
+        overlayTargetPref = overlayPrefs.getString(KEY_OVERLAY_TARGET_LANG, "app");
 
         setupWindowInsets();
 
@@ -257,6 +287,7 @@ public class ReaderActivity extends BaseActivity
         setupReadingViews();
         setupAutoScrollControls();
         setupTtsMiniBarControls();
+        setupTranslateOverlayControls();
 
         int bookId = getIntent().getIntExtra("bookId", getIntent().getIntExtra("book_id", -1));
         String incomingTitle = getIntent().getStringExtra("book_title");
@@ -295,7 +326,10 @@ public class ReaderActivity extends BaseActivity
         if (currentBookId != -1) {
             viewModel.loadOrDownloadBook(currentBookId, intentEpubPath);
         } else {
-            showErrorState("Không tìm thấy thông tin sách", "Thiếu mã sách hợp lệ để mở trình đọc.");
+            showErrorState(
+                    getString(R.string.book_loading_not_found_title),
+                    getString(R.string.book_loading_not_found_msg)
+            );
         }
 
         bookRepository = BookRepository.getInstance(this);
@@ -314,6 +348,7 @@ public class ReaderActivity extends BaseActivity
         aiChatBinding.getRoot().setVisibility(View.GONE);
 
         setupClickListeners();
+        updateTranslateOverlayUi();
         updatePageInfoBarVisibility();
         updatePageInfoClock();
     }
@@ -446,6 +481,16 @@ public class ReaderActivity extends BaseActivity
             @Override
             public void onBookmark(int paragraphIndex, String snippet) {
                 toggleBookmarkAt(currentChapterIndex, paragraphIndex, snippet);
+            }
+
+            @Override
+            public void onViewOriginalParagraph(int paragraphIndex) {
+                showOriginalParagraphDialog(paragraphIndex);
+            }
+
+            @Override
+            public void onRetranslateParagraph(int paragraphIndex) {
+                retranslateSingleParagraph(paragraphIndex);
             }
         });
 
@@ -591,7 +636,7 @@ public class ReaderActivity extends BaseActivity
         } else {
             if (styleConfig.paginatedMode) {
                 applyReadingMode(false, true);
-                Toast.makeText(this, "Đã chuyển sang Cuộn dọc để Tự động cuộn", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.reader_autoscroll_switched_toast, Toast.LENGTH_SHORT).show();
             }
             isAutoScrollPanelVisible = true;
             binding.cardAutoScroll.setVisibility(View.VISIBLE);
@@ -664,6 +709,114 @@ public class ReaderActivity extends BaseActivity
         });
     }
 
+    private void setupTranslateOverlayControls() {
+        binding.btnTranslateOverlay.setOnClickListener(v -> toggleOverlayTranslation());
+        binding.btnOverlayTargetLang.setOnClickListener(v -> showOverlayTargetLanguageDialog());
+        binding.btnOverlayToggleMode.setOnClickListener(v -> {
+            if (!isOverlayEnabled) return;
+            isOverlayShowingOriginal = !isOverlayShowingOriginal;
+            paragraphAdapter.setOverlayState(true, isOverlayShowingOriginal, currentOverlayMap);
+            if (styleConfig.paginatedMode) {
+                rebuildPagesForCurrentChapter(currentParagraphIndex);
+            }
+            updateTranslateOverlayUi();
+        });
+        binding.btnOverlayClose.setOnClickListener(v -> {
+            isOverlayEnabled = false;
+            isOverlayShowingOriginal = false;
+            isOverlayTranslating = false;
+            lastOverlayError = null;
+            if (overlayTranslator != null) {
+                overlayTranslator.cancel();
+            }
+            getSharedPreferences(PREFS_OVERLAY, MODE_PRIVATE)
+                    .edit()
+                    .putBoolean(KEY_OVERLAY_ENABLED, false)
+                    .apply();
+            paragraphAdapter.setOverlayState(false, false, null);
+            if (styleConfig.paginatedMode) {
+                rebuildPagesForCurrentChapter(currentParagraphIndex);
+            }
+            updateTranslateOverlayUi();
+        });
+        binding.txtOverlayStatus.setOnClickListener(v -> {
+            if (isOverlayEnabled && lastOverlayError != null && !isOverlayTranslating) {
+                startOverlayTranslationForCurrentChapter();
+            }
+        });
+    }
+
+    private void toggleOverlayTranslation() {
+        isOverlayEnabled = !isOverlayEnabled;
+        getSharedPreferences(PREFS_OVERLAY, MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_OVERLAY_ENABLED, isOverlayEnabled)
+                .apply();
+        if (isOverlayEnabled) {
+            isOverlayShowingOriginal = false;
+            startOverlayTranslationForCurrentChapter();
+        } else {
+            isOverlayShowingOriginal = false;
+            isOverlayTranslating = false;
+            lastOverlayError = null;
+            if (overlayTranslator != null) {
+                overlayTranslator.cancel();
+            }
+            paragraphAdapter.setOverlayState(false, false, null);
+            if (styleConfig.paginatedMode) {
+                rebuildPagesForCurrentChapter(currentParagraphIndex);
+            }
+            updateTranslateOverlayUi();
+        }
+    }
+
+    private String resolveEffectiveOverlayTargetLang() {
+        if (overlayTargetPref == null || overlayTargetPref.trim().isEmpty() || "app".equals(overlayTargetPref)) {
+            return LanguageManager.getCurrentLanguage(this);
+        }
+        return overlayTargetPref;
+    }
+
+    private String formatOverlayTargetBadge(String pref) {
+        if (pref == null || pref.trim().isEmpty() || "app".equals(pref)) {
+            return resolveEffectiveOverlayTargetLang().toUpperCase(Locale.ROOT);
+        }
+        return pref.toUpperCase(Locale.ROOT);
+    }
+
+    private void showOverlayTargetLanguageDialog() {
+        String[] names = getResources().getStringArray(R.array.overlay_lang_names);
+        int selectedIdx = 0;
+        for (int i = 0; i < OVERLAY_LANG_CODES.length; i++) {
+            if (OVERLAY_LANG_CODES[i].equals(overlayTargetPref)) {
+                selectedIdx = i;
+                break;
+            }
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.reader_overlay_pick_target_title)
+                .setSingleChoiceItems(names, selectedIdx, (dialog, which) -> {
+                    if (which >= 0 && which < OVERLAY_LANG_CODES.length) {
+                        overlayTargetPref = OVERLAY_LANG_CODES[which];
+                        getSharedPreferences(PREFS_OVERLAY, MODE_PRIVATE)
+                                .edit()
+                                .putString(KEY_OVERLAY_TARGET_LANG, overlayTargetPref)
+                                .apply();
+                        isOverlayEnabled = true;
+                        getSharedPreferences(PREFS_OVERLAY, MODE_PRIVATE)
+                                .edit()
+                                .putBoolean(KEY_OVERLAY_ENABLED, true)
+                                .apply();
+                        isOverlayShowingOriginal = false;
+                        currentOverlayMap.clear();
+                        startOverlayTranslationForCurrentChapter();
+                    }
+                    dialog.dismiss();
+                })
+                .setNegativeButton(R.string.btn_cancel, null)
+                .show();
+    }
+
     private boolean isTtsForCurrentBook(TtsMediaSessionService s) {
         return s != null
                 && s.getCurrentBookContent() != null
@@ -703,9 +856,9 @@ public class ReaderActivity extends BaseActivity
         binding.cardTtsMiniBar.setVisibility(View.VISIBLE);
         binding.btnTtsPlayPause.setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
         int totalParas = getCurrentChapterParagraphCount();
-        String statusPrefix = playing ? "Đang đọc" : "Tạm dừng";
-        binding.txtTtsMiniStatus.setText(String.format(
-                Locale.US, "%s • Đoạn %d/%d", statusPrefix, currentParagraphIndex + 1, totalParas));
+        String statusPrefix = getString(playing ? R.string.reader_tts_playing : R.string.reader_tts_paused);
+        binding.txtTtsMiniStatus.setText(getString(
+                R.string.reader_tts_status_format, statusPrefix, currentParagraphIndex + 1, totalParas));
         float speed = s.getCurrentSpeed();
         binding.btnTtsSpeed.setText(String.format(Locale.US, "%.1fx", speed));
     }
@@ -749,11 +902,15 @@ public class ReaderActivity extends BaseActivity
             final int h = contentHeight;
             final ReaderStyleConfig cfgCopy = styleConfig.copy();
             final Map<Integer, List<HighlightEntity>> hlMap = groupHighlightsByParagraph(currentChapterHighlights);
+            final Map<Integer, String> overlaySnapshot =
+                    (isOverlayEnabled && !isOverlayShowingOriginal && !currentOverlayMap.isEmpty())
+                            ? new HashMap<>(currentOverlayMap)
+                            : null;
             final int gen = ++paginationGeneration;
 
             AppExecutors.getInstance().cpu().execute(() -> {
                 List<TextPaginator.PageItem> pages = TextPaginator.paginate(
-                        getApplicationContext(), paras, w, h, cfgCopy, hlMap
+                        getApplicationContext(), paras, w, h, cfgCopy, hlMap, overlaySnapshot
                 );
                 AppExecutors.getInstance().main().execute(() -> {
                     if (isFinishing() || isDestroyed() || gen != paginationGeneration) return;
@@ -790,6 +947,207 @@ public class ReaderActivity extends BaseActivity
             }
         }
         return map;
+    }
+
+    private void startOverlayTranslationForCurrentChapter() {
+        if (overlayTranslator == null || currentBookContent == null || currentBookContent.getChapters() == null) {
+            return;
+        }
+        if (currentChapterIndex < 0 || currentChapterIndex >= currentBookContent.getChapters().size()) {
+            return;
+        }
+        List<Paragraph> paras = currentBookContent.getChapters().get(currentChapterIndex).getParagraphs();
+        if (paras == null || paras.isEmpty()) {
+            return;
+        }
+
+        final int chapterIdxSnapshot = currentChapterIndex;
+        final String targetLang = resolveEffectiveOverlayTargetLang();
+        int translatableCount = 0;
+        for (Paragraph p : paras) {
+            if (p != null && !"image".equals(p.getParagraphType()) && !"divider".equals(p.getParagraphType())
+                    && p.getFullText() != null && !p.getFullText().trim().isEmpty()) {
+                translatableCount++;
+            }
+        }
+
+        currentOverlayMap.clear();
+        overlayTranslatedCount = 0;
+        overlayTotalCount = translatableCount;
+        lastOverlayError = null;
+        lastOverlayEngine = "";
+        isOverlayTranslating = translatableCount > 0;
+        paragraphAdapter.setOverlayState(true, isOverlayShowingOriginal, currentOverlayMap);
+        updateTranslateOverlayUi();
+
+        overlayTranslator.translateChapter(
+                currentBookId,
+                chapterIdxSnapshot,
+                paras,
+                targetLang,
+                currentParagraphIndex,
+                new ChapterOverlayTranslator.Listener() {
+                    @Override
+                    public void onProgress(int completedCount, int totalCount, Map<Integer, String> translations, String engineName) {
+                        if (!isOverlayEnabled || chapterIdxSnapshot != currentChapterIndex) return;
+                        currentOverlayMap.clear();
+                        if (translations != null) {
+                            currentOverlayMap.putAll(translations);
+                        }
+                        overlayTranslatedCount = completedCount;
+                        overlayTotalCount = totalCount;
+                        lastOverlayEngine = engineName != null ? engineName : "";
+                        lastOverlayError = null;
+                        isOverlayTranslating = completedCount < totalCount;
+                        paragraphAdapter.setOverlayState(true, isOverlayShowingOriginal, currentOverlayMap);
+                        if (styleConfig.paginatedMode && !isOverlayShowingOriginal) {
+                            rebuildPagesForCurrentChapter(currentParagraphIndex);
+                        }
+                        updateTranslateOverlayUi();
+                    }
+
+                    @Override
+                    public void onCompleted(Map<Integer, String> translations, String engineName) {
+                        if (!isOverlayEnabled || chapterIdxSnapshot != currentChapterIndex) return;
+                        currentOverlayMap.clear();
+                        if (translations != null) {
+                            currentOverlayMap.putAll(translations);
+                        }
+                        overlayTranslatedCount = currentOverlayMap.size();
+                        overlayTotalCount = Math.max(overlayTotalCount, overlayTranslatedCount);
+                        lastOverlayEngine = engineName != null ? engineName : "";
+                        lastOverlayError = null;
+                        isOverlayTranslating = false;
+                        paragraphAdapter.setOverlayState(true, isOverlayShowingOriginal, currentOverlayMap);
+                        if (styleConfig.paginatedMode && !isOverlayShowingOriginal) {
+                            rebuildPagesForCurrentChapter(currentParagraphIndex);
+                        }
+                        updateTranslateOverlayUi();
+                    }
+
+                    @Override
+                    public void onPartialOrError(int completedCount, int totalCount, Map<Integer, String> translations, String error) {
+                        if (!isOverlayEnabled || chapterIdxSnapshot != currentChapterIndex) return;
+                        currentOverlayMap.clear();
+                        if (translations != null) {
+                            currentOverlayMap.putAll(translations);
+                        }
+                        overlayTranslatedCount = completedCount;
+                        overlayTotalCount = totalCount;
+                        lastOverlayError = error;
+                        isOverlayTranslating = false;
+                        paragraphAdapter.setOverlayState(true, isOverlayShowingOriginal, currentOverlayMap);
+                        if (styleConfig.paginatedMode && !isOverlayShowingOriginal && !currentOverlayMap.isEmpty()) {
+                            rebuildPagesForCurrentChapter(currentParagraphIndex);
+                        }
+                        updateTranslateOverlayUi();
+                    }
+                }
+        );
+    }
+
+    private void updateTranslateOverlayUi() {
+        if (binding == null || styleConfig == null) return;
+        ReaderStyleConfig.ThemePalette p = styleConfig.resolveThemePalette(this);
+        binding.btnTranslateOverlay.setImageTintList(ColorStateList.valueOf(
+                isOverlayEnabled ? p.accentColor : p.primaryTextColor));
+        binding.cardTranslateOverlayBar.setVisibility(isOverlayEnabled ? View.VISIBLE : View.GONE);
+        if (!isOverlayEnabled) {
+            binding.progressOverlayTranslate.setVisibility(View.GONE);
+            return;
+        }
+
+        String resolvedTarget = resolveEffectiveOverlayTargetLang();
+        String targetUpper = resolvedTarget.toUpperCase(Locale.ROOT);
+        binding.btnOverlayTargetLang.setText(String.format(Locale.ROOT, "%s ▾", formatOverlayTargetBadge(overlayTargetPref)));
+        binding.btnOverlayToggleMode.setText(getString(
+                isOverlayShowingOriginal
+                        ? R.string.reader_overlay_toggle_translated
+                        : R.string.reader_overlay_toggle_original));
+        binding.progressOverlayTranslate.setVisibility(isOverlayTranslating ? View.VISIBLE : View.GONE);
+
+        if (isOverlayShowingOriginal) {
+            binding.txtOverlayStatus.setText(getString(R.string.reader_overlay_original_mode, targetUpper));
+        } else if (isOverlayTranslating) {
+            binding.txtOverlayStatus.setText(getString(
+                    R.string.reader_overlay_translating,
+                    overlayTranslatedCount,
+                    Math.max(1, overlayTotalCount)));
+        } else if (lastOverlayError != null) {
+            if (overlayTranslatedCount > 0) {
+                binding.txtOverlayStatus.setText(getString(
+                        R.string.reader_overlay_partial_error,
+                        overlayTranslatedCount,
+                        Math.max(1, overlayTotalCount)));
+            } else {
+                binding.txtOverlayStatus.setText(R.string.reader_overlay_failed);
+            }
+        } else {
+            String engineDisplay = (lastOverlayEngine != null && !lastOverlayEngine.isEmpty())
+                    ? lastOverlayEngine
+                    : "Auto";
+            binding.txtOverlayStatus.setText(getString(R.string.reader_overlay_done, engineDisplay, targetUpper));
+        }
+    }
+
+    private void showOriginalParagraphDialog(int paragraphIndex) {
+        if (currentBookContent == null || currentBookContent.getChapters() == null) return;
+        if (currentChapterIndex < 0 || currentChapterIndex >= currentBookContent.getChapters().size()) return;
+        List<Paragraph> paras = currentBookContent.getChapters().get(currentChapterIndex).getParagraphs();
+        if (paras == null || paragraphIndex < 0 || paragraphIndex >= paras.size()) return;
+        String original = paras.get(paragraphIndex).getFullText();
+        if (original == null) original = "";
+        final String finalOriginal = original;
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.reader_overlay_original_dialog_title, paragraphIndex + 1))
+                .setMessage(finalOriginal)
+                .setPositiveButton(R.string.reader_overlay_copy, (d, w) -> {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) {
+                        cm.setPrimaryClip(ClipData.newPlainText("original_paragraph", finalOriginal));
+                        Toast.makeText(this, R.string.reader_overlay_copied, Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton(R.string.btn_close, null)
+                .show();
+    }
+
+    private void retranslateSingleParagraph(int paragraphIndex) {
+        if (overlayTranslator == null || currentBookContent == null || currentBookContent.getChapters() == null) return;
+        if (currentChapterIndex < 0 || currentChapterIndex >= currentBookContent.getChapters().size()) return;
+        List<Paragraph> paras = currentBookContent.getChapters().get(currentChapterIndex).getParagraphs();
+        if (paras == null || paragraphIndex < 0 || paragraphIndex >= paras.size()) return;
+        String sourceText = paras.get(paragraphIndex).getFullText();
+        if (sourceText == null || sourceText.trim().isEmpty()) return;
+
+        final int chapterSnapshot = currentChapterIndex;
+        Toast.makeText(this, getString(R.string.reader_overlay_retranslating, paragraphIndex + 1), Toast.LENGTH_SHORT).show();
+        overlayTranslator.retranslateParagraph(
+                currentBookId,
+                chapterSnapshot,
+                paragraphIndex,
+                sourceText,
+                resolveEffectiveOverlayTargetLang(),
+                new ChapterOverlayTranslator.SingleParagraphCallback() {
+                    @Override
+                    public void onSuccess(String translatedText, String engineName) {
+                        if (isFinishing() || isDestroyed() || chapterSnapshot != currentChapterIndex) return;
+                        currentOverlayMap.put(paragraphIndex, translatedText);
+                        lastOverlayEngine = engineName != null ? engineName : lastOverlayEngine;
+                        paragraphAdapter.updateSingleOverlayTranslation(paragraphIndex, translatedText);
+                        if (styleConfig.paginatedMode && isOverlayEnabled && !isOverlayShowingOriginal) {
+                            rebuildPagesForCurrentChapter(currentParagraphIndex);
+                        }
+                        updateTranslateOverlayUi();
+                    }
+
+                    @Override
+                    public void onFailure(String error) {
+                        if (isFinishing() || isDestroyed()) return;
+                        Toast.makeText(ReaderActivity.this, R.string.reader_overlay_retranslate_failed, Toast.LENGTH_SHORT).show();
+                    }
+                }
+        );
     }
 
     private void observeCustomFonts() {
@@ -840,7 +1198,12 @@ public class ReaderActivity extends BaseActivity
 
     private void showCreateHighlightDialog(String selected, int paragraphIndex, int charStart, int charEnd) {
         if (currentBookId == -1) return;
-        final String[] colorNames = new String[]{"Vàng", "Xanh lá", "Xanh dương", "Hồng"};
+        final String[] colorNames = new String[]{
+                getString(R.string.reader_highlight_yellow),
+                getString(R.string.reader_highlight_green),
+                getString(R.string.reader_highlight_blue),
+                getString(R.string.reader_highlight_pink)
+        };
         final String[] colorHexes = new String[]{
                 HighlightEntity.COLOR_YELLOW,
                 HighlightEntity.COLOR_GREEN,
@@ -896,7 +1259,7 @@ public class ReaderActivity extends BaseActivity
         container.addView(colorRow);
 
         EditText edtNote = new EditText(this);
-        edtNote.setHint("Thêm ghi chú (tùy chọn)...");
+        edtNote.setHint(R.string.reader_highlight_note_hint);
         LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         noteLp.topMargin = dp(12);
@@ -904,9 +1267,9 @@ public class ReaderActivity extends BaseActivity
         container.addView(edtNote);
 
         new MaterialAlertDialogBuilder(this)
-                .setTitle("Lưu Highlight")
+                .setTitle(R.string.reader_highlight_save_title)
                 .setView(container)
-                .setPositiveButton("Lưu", (d, w) -> {
+                .setPositiveButton(R.string.btn_save, (d, w) -> {
                     String note = edtNote.getText().toString().trim();
                     HighlightEntity entity = new HighlightEntity(
                             currentBookId, currentChapterIndex, paragraphIndex,
@@ -915,10 +1278,10 @@ public class ReaderActivity extends BaseActivity
                     AppExecutors.getInstance().io().execute(() -> {
                         annotationDao.insertHighlight(entity);
                         AppExecutors.getInstance().main().execute(() ->
-                                Toast.makeText(this, "Đã lưu Highlight!", Toast.LENGTH_SHORT).show());
+                                Toast.makeText(this, R.string.reader_highlight_saved, Toast.LENGTH_SHORT).show());
                     });
                 })
-                .setNegativeButton("Hủy", null)
+                .setNegativeButton(R.string.btn_cancel, null)
                 .show();
     }
 
@@ -944,12 +1307,16 @@ public class ReaderActivity extends BaseActivity
             if (count > 0) {
                 annotationDao.deleteBookmarkAt(currentBookId, chapterIndex, paragraphIndex);
                 AppExecutors.getInstance().main().execute(() ->
-                        Toast.makeText(this, "Đã bỏ đánh dấu đoạn " + (paragraphIndex + 1), Toast.LENGTH_SHORT).show());
+                        Toast.makeText(this,
+                                getString(R.string.reader_bookmark_removed, paragraphIndex + 1),
+                                Toast.LENGTH_SHORT).show());
             } else {
                 BookmarkEntity bm = new BookmarkEntity(currentBookId, chapterIndex, paragraphIndex, finalTitle, finalSnippet);
                 annotationDao.insertBookmark(bm);
                 AppExecutors.getInstance().main().execute(() ->
-                        Toast.makeText(this, "Đã đánh dấu Chương " + (chapterIndex + 1) + ", đoạn " + (paragraphIndex + 1), Toast.LENGTH_SHORT).show());
+                        Toast.makeText(this,
+                                getString(R.string.reader_bookmark_added, chapterIndex + 1, paragraphIndex + 1),
+                                Toast.LENGTH_SHORT).show());
             }
         });
     }
@@ -997,7 +1364,7 @@ public class ReaderActivity extends BaseActivity
 
     private void openBookSearchSheet() {
         if (currentBookContent == null) {
-            Toast.makeText(this, "Sách chưa tải xong!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.reader_not_finished_loading, Toast.LENGTH_SHORT).show();
             return;
         }
         BookSearchBottomSheet sheet = new BookSearchBottomSheet();
@@ -1099,30 +1466,30 @@ public class ReaderActivity extends BaseActivity
 
         if (EpubLinkResolver.isExternalUrl(trimmed)) {
             new MaterialAlertDialogBuilder(this)
-                    .setTitle("Mở liên kết ngoài")
-                    .setMessage("Bạn có muốn mở liên kết này bằng trình duyệt?\n\n" + trimmed)
-                    .setPositiveButton("Mở", (dialog, which) -> {
+                    .setTitle(R.string.reader_ext_link_title)
+                    .setMessage(getString(R.string.reader_ext_link_msg, trimmed))
+                    .setPositiveButton(R.string.reader_ext_link_open, (dialog, which) -> {
                         try {
                             Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(trimmed));
                             startActivity(browserIntent);
                         } catch (Exception e) {
-                            Toast.makeText(this, "Không thể mở liên kết", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(this, R.string.reader_ext_link_error, Toast.LENGTH_SHORT).show();
                         }
                     })
-                    .setNegativeButton("Hủy", null)
+                    .setNegativeButton(R.string.btn_cancel, null)
                     .show();
             return;
         }
 
         if (currentBookContent == null || currentBookContent.getChapters() == null) {
-            Toast.makeText(this, "Sách chưa tải xong!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.reader_not_finished_loading, Toast.LENGTH_SHORT).show();
             return;
         }
 
         EpubLinkResolver.LinkDestination dest =
                 EpubLinkResolver.resolveInternalLink(currentBookContent, currentChapterIndex, trimmed);
         if (dest == null) {
-            Toast.makeText(this, "Không tìm thấy vị trí liên kết trong sách", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.reader_link_not_found, Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -1134,8 +1501,8 @@ public class ReaderActivity extends BaseActivity
                 && chapters.get(dest.chapterIndex).getTitle() != null
                 && !chapters.get(dest.chapterIndex).getTitle().trim().isEmpty())
                 ? chapters.get(dest.chapterIndex).getTitle().trim()
-                : ("Chương " + (dest.chapterIndex + 1));
-        Toast.makeText(this, "Đã nhảy tới " + targetTitle, Toast.LENGTH_SHORT).show();
+                : getString(R.string.mini_bar_chapter_format, dest.chapterIndex + 1);
+        Toast.makeText(this, getString(R.string.reader_link_jumped, targetTitle), Toast.LENGTH_SHORT).show();
     }
 
     private void startTtsFrom(int paragraphIndex) {
@@ -1153,7 +1520,7 @@ public class ReaderActivity extends BaseActivity
             ttsService.seekTo(chapterIdx, paragraphIdx, sentenceIdx);
             ttsService.startReading();
             updateTtsMiniBar();
-            Toast.makeText(this, "Đang phát TTS từ đoạn " + (paragraphIdx + 1), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.reader_tts_started_toast, paragraphIdx + 1), Toast.LENGTH_SHORT).show();
         } else {
             startService(new Intent(this, TtsMediaSessionService.class));
             updateTtsMiniBar();
@@ -1213,7 +1580,7 @@ public class ReaderActivity extends BaseActivity
     private void setupViewModelObservers() {
         viewModel.getIsLoading().observe(this, loading -> {
             if (Boolean.TRUE.equals(loading) && currentBookContent == null) {
-                showLoadingState("Đang tải nội dung sách...");
+                showLoadingState(getString(R.string.reader_loading_content));
             }
         });
 
@@ -1243,13 +1610,13 @@ public class ReaderActivity extends BaseActivity
             if (error == null || error.trim().isEmpty()) {
                 return;
             }
-            if (error.contains("chưa được tải xuống")) {
+            if (error.contains("chưa được tải xuống") || error.toLowerCase(Locale.ROOT).contains("not downloaded")) {
                 binding.btnDownloadBook.setVisibility(View.VISIBLE);
             } else if (currentBookContent == null && currentBookId > 0) {
                 lastDownloadError = error;
                 loadBookChaptersFromApi(currentBookId);
             } else if (currentBookContent == null) {
-                showErrorState("Không thể mở sách", error);
+                showErrorState(getString(R.string.reader_open_error), error);
             } else {
                 Toast.makeText(this, error, Toast.LENGTH_LONG).show();
             }
@@ -1312,7 +1679,7 @@ public class ReaderActivity extends BaseActivity
             }
             if (binding != null) {
                 binding.btnAudioIcon.setImageResource(ttsCurrentlyPlaying ? R.drawable.ic_pause : R.drawable.ic_play);
-                binding.btnAudioLabel.setText(ttsCurrentlyPlaying ? "Tạm dừng" : "Nghe");
+                binding.btnAudioLabel.setText(ttsCurrentlyPlaying ? R.string.reader_nav_pause : R.string.reader_nav_listen);
                 updateTtsMiniBar();
                 refreshQuickActionsTint();
             }
@@ -1326,6 +1693,12 @@ public class ReaderActivity extends BaseActivity
 
         currentChapterIndex = chapterIdx;
         currentParagraphIndex = 0;
+        if (overlayTranslator != null) {
+            overlayTranslator.cancel();
+        }
+        currentOverlayMap.clear();
+        isOverlayTranslating = false;
+        lastOverlayError = null;
         Chapter chapter = chapters.get(chapterIdx);
 
         // Neu la sach doc qua API va chuong nay chua tai noi dung -> tai chuong tu server
@@ -1337,12 +1710,18 @@ public class ReaderActivity extends BaseActivity
         hideReaderState();
 
         String chTitle = chapter.getTitle() != null ? chapter.getTitle().trim() : "";
-        String headerTitle = chTitle.isEmpty() ? "Chương " + (chapterIdx + 1) : chTitle;
+        String headerTitle = chTitle.isEmpty() ? getString(R.string.mini_bar_chapter_format, chapterIdx + 1) : chTitle;
         binding.txtChapterNumber.setText(headerTitle);
         binding.txtPageInfoChapter.setText(headerTitle);
 
         paragraphAdapter.setParagraphs(chapter.getParagraphs());
         observeHighlightsForCurrentChapter();
+        if (isOverlayEnabled) {
+            startOverlayTranslationForCurrentChapter();
+        } else {
+            paragraphAdapter.setOverlayState(false, false, null);
+            updateTranslateOverlayUi();
+        }
 
         int totalParas = chapter.getParagraphs() != null ? chapter.getParagraphs().size() : 1;
         binding.seekBarProgress.setMax(100);
@@ -1450,10 +1829,10 @@ public class ReaderActivity extends BaseActivity
         float overallProgressFloat = ((currentChapterIndex + chapterProgressRatio) / totalChaps) * 100.0f;
         int overallPercent = Math.min(100, Math.max(0, Math.round(overallProgressFloat)));
 
-        binding.txtPageProgress.setText(String.format(Locale.US,
-                "Chương %d/%d • Đoạn %d/%d • %d%%", currentChapNum, totalChaps, currentParaIdx + 1, parasCount, overallPercent));
-        binding.txtPageInfoMetrics.setText(String.format(Locale.US,
-                "Đoạn %d/%d • %d%%", currentParaIdx + 1, parasCount, overallPercent));
+        binding.txtPageProgress.setText(getString(
+                R.string.reader_progress_para_format, currentChapNum, totalChaps, currentParaIdx + 1, parasCount, overallPercent));
+        binding.txtPageInfoMetrics.setText(getString(
+                R.string.reader_info_para_format, currentParaIdx + 1, parasCount, overallPercent));
     }
 
     private void updatePaginatedProgressUi(int pageIdx, int totalPages) {
@@ -1467,10 +1846,10 @@ public class ReaderActivity extends BaseActivity
             binding.seekBarProgress.setMax(100);
             binding.seekBarProgress.setProgress(Math.round(((float) pageIdx / Math.max(1, totalPages - 1)) * 100f));
         }
-        binding.txtPageProgress.setText(String.format(Locale.US,
-                "Chương %d/%d • Trang %d/%d • %d%%", currentChapNum, totalChaps, pageIdx + 1, totalPages, overallPercent));
-        binding.txtPageInfoMetrics.setText(String.format(Locale.US,
-                "Trang %d/%d • %d%%", pageIdx + 1, totalPages, overallPercent));
+        binding.txtPageProgress.setText(getString(
+                R.string.reader_progress_page_format, currentChapNum, totalChaps, pageIdx + 1, totalPages, overallPercent));
+        binding.txtPageInfoMetrics.setText(getString(
+                R.string.reader_info_page_format, pageIdx + 1, totalPages, overallPercent));
     }
 
     private void updatePageInfoClock() {
@@ -1508,7 +1887,7 @@ public class ReaderActivity extends BaseActivity
             TtsMediaSessionService ttsService = TtsMediaSessionService.getInstance();
             if (isTtsForCurrentBook(ttsService) && ttsService.isCurrentlyPlaying()) {
                 ttsService.pauseReading();
-                Toast.makeText(this, "Đã tạm dừng TTS", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.reader_tts_paused_toast, Toast.LENGTH_SHORT).show();
                 return;
             }
 
@@ -1518,11 +1897,11 @@ public class ReaderActivity extends BaseActivity
                 final int savedPara = pendingProgress.getParagraphIndex();
                 final int savedSent = pendingProgress.getSentenceIndex();
                 new MaterialAlertDialogBuilder(this)
-                        .setTitle("Phát TTS")
-                        .setMessage("Bạn muốn bắt đầu đọc từ đầu hay tiếp tục từ vị trí hiện tại?")
-                        .setPositiveButton("Tiếp tục", (d, w) -> startTtsAt(currentChapterIndex, savedPara, savedSent))
-                        .setNegativeButton("Từ đầu", (d, w) -> startTtsFrom(0))
-                        .setNeutralButton("Hủy", null)
+                        .setTitle(R.string.reader_tts_prompt_title)
+                        .setMessage(R.string.reader_tts_prompt_msg)
+                        .setPositiveButton(R.string.reader_tts_continue, (d, w) -> startTtsAt(currentChapterIndex, savedPara, savedSent))
+                        .setNegativeButton(R.string.reader_tts_from_start, (d, w) -> startTtsFrom(0))
+                        .setNeutralButton(R.string.btn_cancel, null)
                         .show();
             } else {
                 startTtsFrom(currentParagraphIndex);
@@ -1539,7 +1918,7 @@ public class ReaderActivity extends BaseActivity
         binding.btnRetryLoad.setOnClickListener(v -> {
             lastDownloadError = null;
             if (currentBookId <= 0) {
-                Toast.makeText(this, "Không tìm thấy mã sách hợp lệ!", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.reader_missing_book_id_toast, Toast.LENGTH_SHORT).show();
                 return;
             }
             if (currentBookContent == null) {
@@ -1631,11 +2010,13 @@ public class ReaderActivity extends BaseActivity
 
     private void showMoreOptionsMenu(View anchor) {
         PopupMenu menu = new PopupMenu(this, anchor);
-        menu.getMenu().add(0, 1, 0, styleConfig.paginatedMode ? "Chế độ Cuộn dọc" : "Chế độ Lật trang ngang");
-        menu.getMenu().add(0, 2, 1, "Cài đặt giọng đọc TTS");
-        menu.getMenu().add(0, 3, 2, "Mục lục, Đánh dấu & Highlight");
-        menu.getMenu().add(0, 4, 3, "Tìm kiếm trong sách");
-        menu.getMenu().add(0, 5, 4, "Cài đặt đọc & Hiển thị");
+        menu.getMenu().add(0, 1, 0, getString(
+                styleConfig.paginatedMode ? R.string.reader_menu_scroll_mode : R.string.reader_menu_paginated_mode));
+        menu.getMenu().add(0, 2, 1, R.string.reader_menu_tts_settings);
+        menu.getMenu().add(0, 3, 2, R.string.reader_menu_toc_annotations);
+        menu.getMenu().add(0, 4, 3, R.string.reader_menu_search);
+        menu.getMenu().add(0, 5, 4, R.string.reader_menu_reading_settings);
+        menu.getMenu().add(0, 6, 5, R.string.reader_overlay_desc);
         menu.setOnMenuItemClickListener(item -> {
             int id = item.getItemId();
             if (id == 1) {
@@ -1652,6 +2033,9 @@ public class ReaderActivity extends BaseActivity
                 return true;
             } else if (id == 5) {
                 openReaderSettingsSheet(ReaderSettingsBottomSheet.TAB_READING);
+                return true;
+            } else if (id == 6) {
+                toggleOverlayTranslation();
                 return true;
             }
             return false;
@@ -1835,7 +2219,7 @@ public class ReaderActivity extends BaseActivity
     public void onEngineChanged(String enginePackage) {
         TtsMediaSessionService ttsService = TtsMediaSessionService.getInstance();
         if (ttsService != null) ttsService.setEngine(enginePackage);
-        Toast.makeText(this, "Đã chuyển Engine TTS: " + enginePackage, Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, getString(R.string.reader_tts_engine_switched, enginePackage), Toast.LENGTH_SHORT).show();
     }
 
     private void changeChapter(int direction) {
@@ -1852,11 +2236,11 @@ public class ReaderActivity extends BaseActivity
         int nextChapter = currentChapterIndex + direction;
 
         if (nextChapter < 0) {
-            Toast.makeText(this, "Đây là chương đầu tiên!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.reader_first_chapter_toast, Toast.LENGTH_SHORT).show();
             return;
         }
         if (total > 0 && nextChapter >= total) {
-            Toast.makeText(this, "Đây là chương cuối cùng!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.reader_last_chapter_toast, Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -1883,7 +2267,7 @@ public class ReaderActivity extends BaseActivity
         if (intentBookTitle != null && !intentBookTitle.trim().isEmpty()) {
             return intentBookTitle.trim();
         }
-        return (t != null && !t.trim().isEmpty()) ? t.trim() : "Sách";
+        return (t != null && !t.trim().isEmpty()) ? t.trim() : getString(R.string.reader_default_book_title);
     }
 
     // === AI Chat (CommonMark Markdown Rendering) ===
@@ -1912,10 +2296,10 @@ public class ReaderActivity extends BaseActivity
     private void requestAiSummary() {
         String chapter = currentChapterText();
         if (chapter.trim().isEmpty()) {
-            addAiMessage("Không có nội dung chương để tóm tắt.", false);
+            addAiMessage(getString(R.string.reader_ai_no_chapter), false);
             return;
         }
-        aiLoadingView = addAiMessage("Đang tạo tóm tắt chương…", false);
+        aiLoadingView = addAiMessage(getString(R.string.reader_ai_summarizing), false);
         aiRepository.chat(
                 this,
                 getDisplayBookTitle(currentBookContent),
@@ -1946,7 +2330,7 @@ public class ReaderActivity extends BaseActivity
         if (msg.isEmpty()) return;
         aiChatBinding.edtAiMessage.setText("");
         addAiMessage(msg, false);
-        aiLoadingView = addAiMessage("Đang trả lời…", false);
+        aiLoadingView = addAiMessage(getString(R.string.reader_ai_answering), false);
         scrollAiToBottom();
         String chapter = currentChapterText();
         aiRepository.chat(
@@ -2076,6 +2460,9 @@ public class ReaderActivity extends BaseActivity
     protected void onDestroy() {
         stopAutoScroll(false);
         clockHandler.removeCallbacks(clockTickRunnable);
+        if (overlayTranslator != null) {
+            overlayTranslator.shutdown();
+        }
         try {
             pauseReadingTimeTracking();
         } catch (Exception ignored) {
@@ -2240,6 +2627,7 @@ public class ReaderActivity extends BaseActivity
         ColorStateList accentTint = ColorStateList.valueOf(p.accentColor);
 
         binding.btnBack.setImageTintList(primaryIconTint);
+        binding.btnTranslateOverlay.setImageTintList(isOverlayEnabled ? accentTint : primaryIconTint);
         binding.btnSearchInBook.setImageTintList(primaryIconTint);
         binding.btnDownloadBook.setImageTintList(accentTint);
         binding.btnMoreOptions.setImageTintList(primaryIconTint);
@@ -2279,6 +2667,16 @@ public class ReaderActivity extends BaseActivity
         binding.btnTtsSpeed.setTextColor(p.primaryTextColor);
         binding.btnTtsExpand.setImageTintList(accentTint);
         binding.btnTtsStop.setImageTintList(secondaryIconTint);
+
+        binding.cardTranslateOverlayBar.setCardBackgroundColor(p.cardBgColor);
+        binding.cardTranslateOverlayBar.setStrokeColor(p.cardStrokeColor);
+        binding.progressOverlayTranslate.setIndeterminateTintList(accentTint);
+        binding.txtOverlayStatus.setTextColor(p.primaryTextColor);
+        binding.btnOverlayTargetLang.setBackgroundTintList(ColorStateList.valueOf(p.chipUnselectedBgColor));
+        binding.btnOverlayTargetLang.setTextColor(p.primaryTextColor);
+        binding.btnOverlayToggleMode.setBackgroundTintList(ColorStateList.valueOf(p.chipSelectedBgColor));
+        binding.btnOverlayToggleMode.setTextColor(p.accentColor);
+        binding.btnOverlayClose.setImageTintList(secondaryIconTint);
 
         binding.cardFloatingToolbar.setCardBackgroundColor(p.cardBgColor);
         binding.cardFloatingToolbar.setStrokeColor(p.cardStrokeColor);
@@ -2344,7 +2742,7 @@ public class ReaderActivity extends BaseActivity
         if (binding == null) return;
         binding.layoutReaderState.setVisibility(View.VISIBLE);
         binding.progressReaderLoading.setVisibility(View.VISIBLE);
-        binding.txtReaderStateTitle.setText(message != null ? message : "Đang tải sách...");
+        binding.txtReaderStateTitle.setText(message != null ? message : getString(R.string.reader_loading_book));
         binding.txtReaderStateMessage.setText(intentBookTitle != null && !intentBookTitle.isEmpty() ? intentBookTitle : "");
         binding.layoutReaderErrorActions.setVisibility(View.GONE);
     }
@@ -2353,7 +2751,7 @@ public class ReaderActivity extends BaseActivity
         if (binding == null) return;
         binding.layoutReaderState.setVisibility(View.VISIBLE);
         binding.progressReaderLoading.setVisibility(View.GONE);
-        binding.txtReaderStateTitle.setText(title != null ? title : "Không thể mở sách");
+        binding.txtReaderStateTitle.setText(title != null ? title : getString(R.string.reader_open_error));
         binding.txtReaderStateMessage.setText(detail != null ? detail : "");
         binding.layoutReaderErrorActions.setVisibility(View.VISIBLE);
         showHeaderAndFooter();
@@ -2364,8 +2762,8 @@ public class ReaderActivity extends BaseActivity
         binding.layoutReaderState.setVisibility(View.GONE);
     }
 
-    private static String extractHttpError(Response<?> response) {
-        if (response == null) return "Lỗi không xác định";
+    private static String extractHttpError(Context ctx, Response<?> response) {
+        if (response == null) return ctx.getString(R.string.unknown_error);
         String body = "";
         try {
             if (response.errorBody() != null) {
@@ -2376,19 +2774,17 @@ public class ReaderActivity extends BaseActivity
         return BookRepository.extractServerErrorMessage(response.code(), body);
     }
 
-    private static String buildServerReadErrorMessage(String chaptersApiError, String downloadError) {
+    private static String buildServerReadErrorMessage(Context ctx, String chaptersApiError, String downloadError) {
         StringBuilder sb = new StringBuilder();
         if (chaptersApiError != null && chaptersApiError.contains("Khong the tai file EPUB tu Supabase")) {
-            sb.append("Server chưa cung cấp được nội dung EPUB từ kho lưu trữ Supabase (")
-                    .append(chaptersApiError)
-                    .append(").\n\nBạn có thể đọc các sách đã nhập cục bộ hoặc bấm Thử lại sau khi server khắc phục.");
+            sb.append(ctx.getString(R.string.reader_err_supabase_msg, chaptersApiError));
         } else {
-            sb.append("Không thể tải nội dung sách từ server.\n");
+            sb.append(ctx.getString(R.string.book_loading_server_error_prefix));
             if (chaptersApiError != null && !chaptersApiError.isEmpty()) {
-                sb.append("• API chương: ").append(chaptersApiError).append("\n");
+                sb.append(ctx.getString(R.string.book_loading_api_chapter_label)).append(chaptersApiError).append("\n");
             }
             if (downloadError != null && !downloadError.isEmpty()) {
-                sb.append("• Tải EPUB: ").append(downloadError);
+                sb.append(ctx.getString(R.string.book_loading_download_epub_label)).append(downloadError);
             }
         }
         return sb.toString().trim();
@@ -2417,10 +2813,13 @@ public class ReaderActivity extends BaseActivity
 
     private void loadBookChaptersFromApi(int bookId) {
         if (bookId <= 0) {
-            showErrorState("Không thể mở sách", lastDownloadError != null ? lastDownloadError : "Mã sách không hợp lệ.");
+            showErrorState(
+                    getString(R.string.book_loading_error_title),
+                    lastDownloadError != null ? lastDownloadError : getString(R.string.reader_err_invalid_book_id)
+            );
             return;
         }
-        showLoadingState("Đang tải mục lục từ server...");
+        showLoadingState(getString(R.string.reader_err_loading_toc));
         ApiClient.getApiService().getBookChapters(bookId).enqueue(new Callback<BookChaptersResponse>() {
             @Override
             public void onResponse(@NonNull Call<BookChaptersResponse> call, @NonNull Response<BookChaptersResponse> response) {
@@ -2448,7 +2847,7 @@ public class ReaderActivity extends BaseActivity
                             stub.setChapterIndex(i);
                             String chTitle = (sc != null && sc.getTitle() != null && !sc.getTitle().trim().isEmpty())
                                     ? sc.getTitle().trim()
-                                    : ("Chương " + (i + 1));
+                                    : getString(R.string.mini_bar_chapter_format, i + 1);
                             stub.setTitle(chTitle);
                             stub.setParagraphs(new ArrayList<>());
                             chapterStubs.add(stub);
@@ -2461,32 +2860,41 @@ public class ReaderActivity extends BaseActivity
                         loadChapterContentFromApi(bookId, currentChapterIndex + 1);
                         return;
                     }
-                    showErrorState("Sách chưa có nội dung", "Server trả về danh sách chương trống cho sách này.");
+                    showErrorState(
+                            getString(R.string.book_loading_empty_title),
+                            getString(R.string.book_loading_empty_msg)
+                    );
                     return;
                 }
 
-                String apiErr = extractHttpError(response);
-                showErrorState("Không thể đọc sách từ server", buildServerReadErrorMessage(apiErr, lastDownloadError));
+                String apiErr = extractHttpError(ReaderActivity.this, response);
+                showErrorState(
+                        getString(R.string.book_loading_server_read_failed),
+                        buildServerReadErrorMessage(ReaderActivity.this, apiErr, lastDownloadError)
+                );
             }
 
             @Override
             public void onFailure(@NonNull Call<BookChaptersResponse> call, @NonNull Throwable t) {
-                String netErr = t.getMessage() != null ? t.getMessage() : "Lỗi kết nối mạng";
-                showErrorState("Lỗi kết nối server", buildServerReadErrorMessage(netErr, lastDownloadError));
+                String netErr = t.getMessage() != null ? t.getMessage() : getString(R.string.network_error);
+                showErrorState(
+                        getString(R.string.server_connection_error),
+                        buildServerReadErrorMessage(ReaderActivity.this, netErr, lastDownloadError)
+                );
             }
         });
     }
 
     private void loadChapterContentFromApi(int bookId, int chapterNumber) {
         if (currentBookContent == null) {
-            showLoadingState("Đang tải Chương " + chapterNumber + "...");
+            showLoadingState(getString(R.string.reader_err_loading_chapter, chapterNumber));
         } else {
             int idx = chapterNumber - 1;
             List<Chapter> chaps = currentBookContent.getChapters();
             if (chaps == null || idx < 0 || idx >= chaps.size()
                     || chaps.get(idx).getParagraphs() == null
                     || chaps.get(idx).getParagraphs().isEmpty()) {
-                showLoadingState("Đang tải Chương " + chapterNumber + "...");
+                showLoadingState(getString(R.string.reader_err_loading_chapter, chapterNumber));
             }
         }
 
@@ -2500,14 +2908,18 @@ public class ReaderActivity extends BaseActivity
                             final int targetIdx = Math.max(0, chapterNumber - 1);
                             String title = binding.txtBookTitle.getText() != null
                                     ? binding.txtBookTitle.getText().toString() : intentBookTitle;
-                            BookContent parsedSingle = ApiChapterParser.parseChapter(currentBookId, title, targetIdx, data);
+                            BookContent parsedSingle = ApiChapterParser.parseChapter(
+                                    ReaderActivity.this, currentBookId, title, targetIdx, data);
                             Chapter parsedChapter = (parsedSingle.getChapters() != null && !parsedSingle.getChapters().isEmpty())
                                     ? parsedSingle.getChapters().get(0) : null;
 
                             runOnUiThread(() -> {
                                 if (isFinishing() || isDestroyed()) return;
                                 if (parsedChapter == null) {
-                                    showErrorState("Không có nội dung", "Không thể phân tích nội dung Chương " + chapterNumber);
+                                    showErrorState(
+                                            getString(R.string.book_loading_no_content_title),
+                                            getString(R.string.book_loading_chapter_parse_failed, chapterNumber)
+                                    );
                                     return;
                                 }
 
@@ -2520,7 +2932,7 @@ public class ReaderActivity extends BaseActivity
                                     while (list.size() <= targetIdx) {
                                         Chapter empty = new Chapter();
                                         empty.setChapterIndex(list.size());
-                                        empty.setTitle("Chương " + (list.size() + 1));
+                                        empty.setTitle(getString(R.string.mini_bar_chapter_format, list.size() + 1));
                                         list.add(empty);
                                     }
                                     parsedChapter.setChapterIndex(targetIdx);
@@ -2543,29 +2955,40 @@ public class ReaderActivity extends BaseActivity
                     }
                 }
 
-                String apiErr = extractHttpError(response);
+                String apiErr = extractHttpError(ReaderActivity.this, response);
                 if (currentBookContent == null || currentBookContent.getChapters() == null
                         || currentChapterIndex >= currentBookContent.getChapters().size()
                         || currentBookContent.getChapters().get(currentChapterIndex).getParagraphs() == null
                         || currentBookContent.getChapters().get(currentChapterIndex).getParagraphs().isEmpty()) {
-                    showErrorState("Không thể tải Chương " + chapterNumber, buildServerReadErrorMessage(apiErr, lastDownloadError));
+                    showErrorState(
+                            getString(R.string.book_loading_chapter_load_failed, chapterNumber),
+                            buildServerReadErrorMessage(ReaderActivity.this, apiErr, lastDownloadError)
+                    );
                 } else {
                     hideReaderState();
-                    Toast.makeText(ReaderActivity.this, "Lỗi tải Chương " + chapterNumber + ": " + apiErr, Toast.LENGTH_LONG).show();
+                    Toast.makeText(
+                            ReaderActivity.this,
+                            getString(R.string.reader_err_load_chapter_detail, chapterNumber, apiErr),
+                            Toast.LENGTH_LONG
+                    ).show();
                 }
             }
 
             @Override
             public void onFailure(@NonNull Call<ChapterContentResponse> call, @NonNull Throwable t) {
-                String netErr = t.getMessage() != null ? t.getMessage() : "Lỗi kết nối mạng";
+                String netErr = t.getMessage() != null ? t.getMessage() : getString(R.string.network_error);
                 if (currentBookContent == null || currentBookContent.getChapters() == null
                         || currentChapterIndex >= currentBookContent.getChapters().size()
                         || currentBookContent.getChapters().get(currentChapterIndex).getParagraphs() == null
                         || currentBookContent.getChapters().get(currentChapterIndex).getParagraphs().isEmpty()) {
-                    showErrorState("Lỗi tải Chương " + chapterNumber, netErr);
+                    showErrorState(getString(R.string.book_loading_chapter_load_failed, chapterNumber), netErr);
                 } else {
                     hideReaderState();
-                    Toast.makeText(ReaderActivity.this, "Lỗi tải chương: " + netErr, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(
+                            ReaderActivity.this,
+                            getString(R.string.reader_err_load_chapter_short, netErr),
+                            Toast.LENGTH_SHORT
+                    ).show();
                 }
             }
         });

@@ -8,10 +8,12 @@ import android.provider.OpenableColumns;
 
 import androidx.lifecycle.LiveData;
 
+import com.example.group12.R;
 import com.example.group12.db.AppDatabase;
 import com.example.group12.db.dao.CustomFontDao;
 import com.example.group12.db.entity.CustomFontEntity;
 import com.example.group12.util.AppExecutors;
+import com.example.group12.util.LanguageManager;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -68,12 +70,13 @@ public class FontsRepository {
 
     public void importFont(Uri uri, ImportFontCallback callback) {
         AppExecutors.getInstance().io().execute(() -> {
+            Context loc = LanguageManager.getLocalizedContext(this.context);
             File targetFile = null;
             try {
                 String originalName = resolveDisplayName(uri);
                 String lower = originalName.toLowerCase(Locale.ROOT);
                 if (!lower.endsWith(".ttf") && !lower.endsWith(".otf")) {
-                    postError(callback, "Chỉ hỗ trợ tệp font .ttf hoặc .otf");
+                    postError(callback, loc.getString(R.string.repo_font_invalid_ext));
                     return;
                 }
 
@@ -88,7 +91,7 @@ public class FontsRepository {
                 try (InputStream is = context.getContentResolver().openInputStream(uri);
                      FileOutputStream fos = new FileOutputStream(targetFile)) {
                     if (is == null) {
-                        postError(callback, "Không thể mở tệp font đã chọn.");
+                        postError(callback, loc.getString(R.string.repo_font_open_err));
                         return;
                     }
                     byte[] buffer = new byte[8192];
@@ -102,7 +105,7 @@ public class FontsRepository {
                 Typeface tf = Typeface.createFromFile(targetFile);
                 if (tf == null) {
                     targetFile.delete();
-                    postError(callback, "Tệp font không hợp lệ.");
+                    postError(callback, loc.getString(R.string.repo_font_invalid_file));
                     return;
                 }
 
@@ -125,7 +128,7 @@ public class FontsRepository {
                 if (targetFile != null && targetFile.exists()) {
                     targetFile.delete();
                 }
-                postError(callback, "Không thể nhập font: " + e.getMessage());
+                postError(callback, loc.getString(R.string.repo_font_import_err, e.getMessage()));
             }
         });
     }

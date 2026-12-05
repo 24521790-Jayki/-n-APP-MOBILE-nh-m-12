@@ -94,7 +94,7 @@ public class UploadBookActivity extends AppCompatActivity {
 
             Toast.makeText(
                     this,
-                    "Chỉ Admin mới có quyền thêm sách!",
+                    getString(R.string.upload_admin_only),
                     Toast.LENGTH_LONG
             ).show();
 
@@ -134,10 +134,10 @@ public class UploadBookActivity extends AppCompatActivity {
         }
 
         if (isEditMode) {
-            binding.btnSubmitReview.setText("Cập nhật sách");
+            binding.btnSubmitReview.setText(getString(R.string.upload_btn_update));
             binding.btnDeleteBook.setVisibility(View.VISIBLE);
         } else {
-            binding.btnSubmitReview.setText("Thêm sách");
+            binding.btnSubmitReview.setText(getString(R.string.upload_btn_add));
             binding.btnDeleteBook.setVisibility(View.GONE);
         }
 
@@ -185,7 +185,7 @@ public class UploadBookActivity extends AppCompatActivity {
         Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
         intent.setType("*/*");
         intent.addCategory(Intent.CATEGORY_OPENABLE);
-        epubPickerLauncher.launch(Intent.createChooser(intent, "Chọn file EPUB"));
+        epubPickerLauncher.launch(Intent.createChooser(intent, getString(R.string.upload_choose_epub_chooser)));
     }
 
     private String getFileName(Uri uri) {
@@ -239,7 +239,7 @@ public class UploadBookActivity extends AppCompatActivity {
                 } else {
                     Toast.makeText(
                             UploadBookActivity.this,
-                            "Không thể tải danh sách thể loại!",
+                            getString(R.string.upload_categories_load_failed),
                             Toast.LENGTH_SHORT
                     ).show();
                 }
@@ -263,7 +263,7 @@ public class UploadBookActivity extends AppCompatActivity {
             ) {
                 Toast.makeText(
                         UploadBookActivity.this,
-                        "Lỗi kết nối: " + t.getMessage(),
+                        getString(R.string.connect_error_format, t.getMessage()),
                         Toast.LENGTH_LONG
                 ).show();
             }
@@ -291,15 +291,12 @@ public class UploadBookActivity extends AppCompatActivity {
 
     private void confirmDeleteBook() {
         new AlertDialog.Builder(this)
-                .setTitle("Xác nhận xóa sách")
-                .setMessage(
-                        "Bạn có chắc chắn muốn xóa sách này không? "
-                                + "Thao tác này không thể hoàn tác."
-                )
-                .setNegativeButton("Hủy", (dialog, which) -> {
+                .setTitle(getString(R.string.upload_delete_confirm_title))
+                .setMessage(getString(R.string.upload_delete_confirm_msg))
+                .setNegativeButton(getString(R.string.btn_cancel), (dialog, which) -> {
                     dialog.dismiss();
                 })
-                .setPositiveButton("Xóa", (dialog, which) -> {
+                .setPositiveButton(getString(R.string.btn_delete), (dialog, which) -> {
                     deleteBook();
                 })
                 .show();
@@ -309,7 +306,7 @@ public class UploadBookActivity extends AppCompatActivity {
         if (bookId <= 0) {
             Toast.makeText(
                     this,
-                    "Mã sách không hợp lệ",
+                    getString(R.string.upload_invalid_book_id),
                     Toast.LENGTH_SHORT
             ).show();
             return;
@@ -339,7 +336,7 @@ public class UploadBookActivity extends AppCompatActivity {
                     );
                     Toast.makeText(
                             UploadBookActivity.this,
-                            "Xóa sách thành công",
+                            getString(R.string.upload_deleted_success),
                             Toast.LENGTH_SHORT
                     ).show();
 
@@ -350,13 +347,13 @@ public class UploadBookActivity extends AppCompatActivity {
                 String message;
 
                 if (response.code() == 401) {
-                    message = "Phiên đăng nhập hết hạn";
+                    message = getString(R.string.session_expired);
                 } else if (response.code() == 403) {
-                    message = "Bạn không có quyền xóa sách";
+                    message = getString(R.string.upload_no_delete_permission);
                 } else if (response.code() == 404) {
-                    message = "Sách không tồn tại";
+                    message = getString(R.string.upload_book_not_found);
                 } else {
-                    message = "Không thể xóa sách";
+                    message = getString(R.string.upload_delete_failed);
                 }
 
                 Toast.makeText(
@@ -375,7 +372,7 @@ public class UploadBookActivity extends AppCompatActivity {
 
                 Toast.makeText(
                         UploadBookActivity.this,
-                        "Lỗi kết nối: " + t.getMessage(),
+                        getString(R.string.connect_error_format, t.getMessage()),
                         Toast.LENGTH_LONG
                 ).show();
             }
@@ -391,24 +388,24 @@ public class UploadBookActivity extends AppCompatActivity {
         Integer categoryId = getSelectedCategoryId();
 
         if (title.isEmpty()) {
-            binding.etBookTitle.setError("Vui lòng nhập tên sách");
+            binding.etBookTitle.setError(getString(R.string.upload_err_title_required));
             return;
         }
 
         if (title.length() > 250) {
-            binding.etBookTitle.setError("Tên sách tối đa 250 ký tự");
+            binding.etBookTitle.setError(getString(R.string.upload_err_title_max));
             return;
         }
 
         if (author.length() > 200) {
-            binding.etAuthor.setError("Tên tác giả tối đa 200 ký tự");
+            binding.etAuthor.setError(getString(R.string.upload_err_author_max));
             return;
         }
 
         if (categoryId == null || categoryId == -1) {
             Toast.makeText(
                     this,
-                    "Vui lòng chọn thể loại hợp lệ",
+                    getString(R.string.upload_err_category_required),
                     Toast.LENGTH_SHORT
             ).show();
             return;
@@ -454,9 +451,7 @@ public class UploadBookActivity extends AppCompatActivity {
                     }
                     Toast.makeText(
                             UploadBookActivity.this,
-                            isEditMode
-                                    ? "Cập nhật sách thành công"
-                                    : "Thêm sách thành công",
+                            getString(isEditMode ? R.string.upload_updated_success : R.string.upload_added_success),
                             Toast.LENGTH_SHORT
                     ).show();
 
@@ -467,21 +462,19 @@ public class UploadBookActivity extends AppCompatActivity {
                 if (response.code() == 401) {
                     Toast.makeText(
                             UploadBookActivity.this,
-                            "Phiên đăng nhập hết hạn",
+                            getString(R.string.session_expired),
                             Toast.LENGTH_SHORT
                     ).show();
                 } else if (response.code() == 403) {
                     Toast.makeText(
                             UploadBookActivity.this,
-                            "Bạn không có quyền thực hiện thao tác này",
+                            getString(R.string.upload_no_action_permission),
                             Toast.LENGTH_SHORT
                     ).show();
                 } else {
                     Toast.makeText(
                             UploadBookActivity.this,
-                            isEditMode
-                                    ? "Không thể cập nhật sách"
-                                    : "Không thể thêm sách",
+                            getString(isEditMode ? R.string.upload_update_failed : R.string.upload_add_failed),
                             Toast.LENGTH_SHORT
                     ).show();
                 }
@@ -496,11 +489,11 @@ public class UploadBookActivity extends AppCompatActivity {
 
                 Toast.makeText(
                         UploadBookActivity.this,
-                        "Lỗi kết nối: " + t.getMessage(),
+                        getString(R.string.connect_error_format, t.getMessage()),
                         Toast.LENGTH_LONG
                 ).show();
             }
         });
     }
-    }
+}
 

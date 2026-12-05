@@ -3,20 +3,17 @@ package com.example.group12;
 import android.os.Bundle;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
-
 import com.example.group12.databinding.ActivityReportBinding;
-import com.example.group12.util.WindowInsetsHelper;
+import com.example.group12.util.BaseActivity;
 
-public class ReportActivity extends AppCompatActivity {
+public class ReportActivity extends BaseActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         ActivityReportBinding binding = ActivityReportBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
-        WindowInsetsHelper.applyStandardInsets(
-                this,
+        applyStandardInsets(
                 binding.getRoot(),
                 binding.topBar,
                 binding.nestedScrollView,
@@ -29,7 +26,7 @@ public class ReportActivity extends AppCompatActivity {
 
         // Nút Gửi Báo cáo
         binding.btnSubmitReport.setOnClickListener(v -> {
-            Toast.makeText(this, "Cảm ơn bạn đã gửi báo cáo vi phạm!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.report_submitted_toast), Toast.LENGTH_SHORT).show();
             finish();
         });
     }

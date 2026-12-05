@@ -24,6 +24,7 @@ import com.example.group12.repository.BookRepository;
 import com.example.group12.repository.LocalBookStorageManager;
 import com.example.group12.util.AppExecutors;
 import com.example.group12.util.BaseActivity;
+import com.example.group12.util.LanguageManager;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
@@ -109,6 +110,7 @@ public class OfflineLibraryActivity extends BaseActivity {
 
     private void loadOfflineData() {
         AppExecutors.getInstance().io().execute(() -> {
+            Context loc = LanguageManager.getLocalizedContext(this);
             AppDatabase db = AppDatabase.getInstance(getApplicationContext());
             List<OfflineItem> loaded = new ArrayList<>();
             Set<Integer> seenBookIds = new HashSet<>();
@@ -128,14 +130,14 @@ public class OfflineLibraryActivity extends BaseActivity {
                     sizeBytes = Math.max(sizeBytes, folderSize(new File(getFilesDir(), "books/" + bookId)));
                 }
                 ReadingProgress progress = db.readingProgressDao().getProgress(bookId);
-                String progressPart = formatBookProgress(progress);
+                String progressPart = formatBookProgress(loc, progress);
                 String metaInfo = progressPart + " · " + formatSize(sizeBytes);
                 String title = (meta != null && com.example.group12.parser.EpubContentParser.isUsableTitle(meta.title))
                         ? meta.title
-                        : nonEmpty(entity.getTitle(), "Sách #" + bookId);
+                        : nonEmpty(entity.getTitle(), loc.getString(R.string.offline_book_fallback, bookId));
                 String author = (meta != null && com.example.group12.parser.EpubContentParser.isUsableAuthor(meta.author))
                         ? meta.author
-                        : nonEmpty(entity.getAuthor(), "Khuyết danh");
+                        : nonEmpty(entity.getAuthor(), loc.getString(R.string.unknown_author));
                 String coverPath = (entity.getCoverImagePath() != null && !entity.getCoverImagePath().trim().isEmpty())
                         ? entity.getCoverImagePath()
                         : (meta != null ? meta.coverPath : null);
@@ -166,17 +168,17 @@ public class OfflineLibraryActivity extends BaseActivity {
                     }
                     seenBookIds.add(parsedId);
                     ReadingProgress progress = db.readingProgressDao().getProgress(parsedId);
-                    String progressPart = formatBookProgress(progress);
+                    String progressPart = formatBookProgress(loc, progress);
                     BookRepository.CachedEpubMetadata meta = bookRepository.ensureMetadataExtractedFromEpub(parsedId);
                     String cachedCover = (meta != null && !meta.coverPath.isEmpty())
                             ? meta.coverPath
                             : bookRepository.getCachedCoverPath(parsedId);
                     String title = (meta != null && com.example.group12.parser.EpubContentParser.isUsableTitle(meta.title))
                             ? meta.title
-                            : ("Sách #" + parsedId);
+                            : loc.getString(R.string.offline_book_fallback, parsedId);
                     String author = (meta != null && com.example.group12.parser.EpubContentParser.isUsableAuthor(meta.author))
                             ? meta.author
-                            : "Khuyết danh";
+                            : loc.getString(R.string.unknown_author);
                     loaded.add(new OfflineItem(
                             false,
                             parsedId,
@@ -201,14 +203,14 @@ public class OfflineLibraryActivity extends BaseActivity {
                     continue;
                 }
                 long sizeBytes = hasFile ? audioFile.length() : 0L;
-                String progressPart = formatAudioProgress(audio.getPositionMs(), audio.getDurationMs());
+                String progressPart = formatAudioProgress(loc, audio.getPositionMs(), audio.getDurationMs());
                 String meta = sizeBytes > 0 ? (progressPart + " · " + formatSize(sizeBytes)) : progressPart;
                 loaded.add(new OfflineItem(
                         true,
                         -1,
                         audio.getId(),
-                        nonEmpty(audio.getTitle(), "Sách nói"),
-                        nonEmpty(audio.getAuthor(), "Audio offline"),
+                        nonEmpty(audio.getTitle(), loc.getString(R.string.offline_audiobook_fallback)),
+                        nonEmpty(audio.getAuthor(), loc.getString(R.string.offline_audio_author_fallback)),
                         meta,
                         null,
                         audio.getCoverPath(),
@@ -234,7 +236,7 @@ public class OfflineLibraryActivity extends BaseActivity {
             final int percent = totalBytes > 0
                     ? (int) Math.min(100L, ((offlineBytes + cacheBytes) * 100L) / totalBytes)
                     : 0;
-            final String storageSummary = buildStorageText(offlineBytes, cacheBytes, freeBytes, totalBytes);
+            final String storageSummary = buildStorageText(loc, offlineBytes, cacheBytes, freeBytes, totalBytes);
 
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) {
@@ -264,7 +266,7 @@ public class OfflineLibraryActivity extends BaseActivity {
                 binding.btnClearCache.setEnabled(true);
                 Toast.makeText(
                         this,
-                        "Đã giải phóng " + formatSize(freed) + " bộ nhớ đệm",
+                        getString(R.string.offline_cache_freed, formatSize(freed)),
                         Toast.LENGTH_SHORT
                 ).show();
                 loadOfflineData();
@@ -295,10 +297,10 @@ public class OfflineLibraryActivity extends BaseActivity {
     private void showBookPopupMenu(View anchorView, OfflineItem item) {
         PopupMenu popup = new PopupMenu(this, anchorView);
         if (!item.isAudio && item.bookId > 0) {
-            popup.getMenu().add(0, 1, 0, "Xem chi tiết sách");
-            popup.getMenu().add(0, 2, 1, "Báo cáo vi phạm / lỗi");
+            popup.getMenu().add(0, 1, 0, getString(R.string.offline_menu_detail));
+            popup.getMenu().add(0, 2, 1, getString(R.string.offline_menu_report));
         }
-        popup.getMenu().add(0, 3, 2, "Xóa khỏi bộ nhớ offline");
+        popup.getMenu().add(0, 3, 2, getString(R.string.offline_menu_delete));
 
         popup.setOnMenuItemClickListener(menuItem -> {
             int id = menuItem.getItemId();
@@ -331,10 +333,10 @@ public class OfflineLibraryActivity extends BaseActivity {
 
     private void confirmDeleteOfflineItem(OfflineItem item) {
         new MaterialAlertDialogBuilder(this)
-                .setTitle("Xóa khỏi bộ nhớ offline")
-                .setMessage("Bạn có chắc muốn xóa \"" + item.title + "\" khỏi bộ nhớ thiết bị?")
-                .setPositiveButton("Xóa", (d, w) -> deleteOfflineItem(item))
-                .setNegativeButton("Hủy", null)
+                .setTitle(getString(R.string.offline_delete_title))
+                .setMessage(getString(R.string.offline_delete_msg, item.title))
+                .setPositiveButton(getString(R.string.btn_delete), (d, w) -> deleteOfflineItem(item))
+                .setNegativeButton(getString(R.string.btn_cancel), null)
                 .show();
     }
 
@@ -365,7 +367,7 @@ public class OfflineLibraryActivity extends BaseActivity {
                 if (isFinishing() || isDestroyed()) {
                     return;
                 }
-                Toast.makeText(this, "Đã xóa khỏi bộ nhớ offline", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, getString(R.string.offline_deleted), Toast.LENGTH_SHORT).show();
                 loadOfflineData();
             });
         });
@@ -382,9 +384,9 @@ public class OfflineLibraryActivity extends BaseActivity {
                 textCount++;
             }
         }
-        binding.chipAll.setText("Tất cả tải về (" + total + ")");
-        binding.chipTextBooks.setText("Sách chữ (" + textCount + ")");
-        binding.chipAudioBooks.setText("Sách nói / Audio (" + audioCount + ")");
+        binding.chipAll.setText(getString(R.string.offline_chip_all, total));
+        binding.chipTextBooks.setText(getString(R.string.offline_chip_text, textCount));
+        binding.chipAudioBooks.setText(getString(R.string.offline_chip_audio, audioCount));
     }
 
     private void applyCategoryFilter() {
@@ -471,30 +473,28 @@ public class OfflineLibraryActivity extends BaseActivity {
         return String.format(Locale.US, "%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0));
     }
 
-    private static String buildStorageText(long offlineBytes, long cacheBytes, long freeBytes, long totalBytes) {
+    private static String buildStorageText(Context loc, long offlineBytes, long cacheBytes, long freeBytes, long totalBytes) {
         StringBuilder sb = new StringBuilder();
-        sb.append("Sách & Audio: ").append(formatSize(offlineBytes))
-                .append(" · Cache: ").append(formatSize(cacheBytes));
+        sb.append(loc.getString(R.string.offline_storage_summary, formatSize(offlineBytes), formatSize(cacheBytes)));
         if (totalBytes > 0) {
-            sb.append("\nCòn trống ").append(formatSize(freeBytes))
-                    .append(" / ").append(formatSize(totalBytes));
+            sb.append(loc.getString(R.string.offline_storage_free, formatSize(freeBytes), formatSize(totalBytes)));
         }
         return sb.toString();
     }
 
-    private static String formatBookProgress(ReadingProgress progress) {
+    private static String formatBookProgress(Context loc, ReadingProgress progress) {
         if (progress != null && (progress.getChapterIndex() > 0 || progress.getParagraphIndex() > 0)) {
-            return "Đã đọc chương " + (progress.getChapterIndex() + 1);
+            return loc.getString(R.string.offline_progress_chapter, progress.getChapterIndex() + 1);
         }
-        return "Chưa đọc";
+        return loc.getString(R.string.offline_progress_unread);
     }
 
-    private static String formatAudioProgress(long posMs, long durMs) {
+    private static String formatAudioProgress(Context loc, long posMs, long durMs) {
         if (durMs > 0 && posMs > 0) {
             int pct = (int) Math.min(100L, (posMs * 100L) / durMs);
-            return "Đã nghe " + pct + "%";
+            return loc.getString(R.string.offline_progress_audio, pct);
         }
-        return "Chưa nghe";
+        return loc.getString(R.string.offline_progress_unlistened);
     }
 
     private static String nonEmpty(String s, String fallback) {

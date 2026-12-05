@@ -33,7 +33,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Cài đặt giọng đọc TTS"
+                android:text="@string/tts_settings_title"
                 android:textColor="#0F172A"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -47,7 +47,7 @@
                 android:insetBottom="0dp"
                 android:minHeight="36dp"
                 android:paddingHorizontal="12dp"
-                android:text="Nghe thử"
+                android:text="@string/tts_sample_btn"
                 android:textAllCaps="false"
                 android:textColor="#6D28D9"
                 android:textSize="12sp"
@@ -63,7 +63,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Tốc độ đọc"
+            android:text="@string/tts_speed_label"
             android:textColor="#475569"
             android:textSize="13sp"
             android:textStyle="bold" />
@@ -98,7 +98,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Cao độ giọng (Pitch)"
+            android:text="@string/tts_pitch_label"
             android:textColor="#475569"
             android:textSize="13sp"
             android:textStyle="bold" />
@@ -134,7 +134,7 @@
             android:id="@+id/txtSleepTimerLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Hẹn giờ tắt: Tắt"
+            android:text="@string/tts_timer_off_label"
             android:textColor="#475569"
             android:textSize="13sp"
             android:textStyle="bold" />
@@ -156,7 +156,7 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:padding="0dp"
-                android:text="Tắt"
+                android:text="@string/tts_timer_off"
                 android:textAllCaps="false"
                 android:textSize="11sp" />
 
@@ -170,7 +170,7 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:padding="0dp"
-                android:text="15p"
+                android:text="@string/tts_timer_15m"
                 android:textAllCaps="false"
                 android:textSize="11sp" />
 
@@ -184,7 +184,7 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:padding="0dp"
-                android:text="30p"
+                android:text="@string/tts_timer_30m"
                 android:textAllCaps="false"
                 android:textSize="11sp" />
 
@@ -198,7 +198,7 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:padding="0dp"
-                android:text="60p"
+                android:text="@string/tts_timer_60m"
                 android:textAllCaps="false"
                 android:textSize="11sp" />
 
@@ -211,7 +211,7 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:padding="0dp"
-                android:text="Tùy chỉnh"
+                android:text="@string/tts_timer_custom"
                 android:textAllCaps="false"
                 android:textSize="11sp" />
         </LinearLayout>
@@ -220,7 +220,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Giọng đọc tiếng Việt"
+            android:text="@string/tts_voice_section"
             android:textColor="#475569"
             android:textSize="13sp"
             android:textStyle="bold" />
@@ -259,7 +259,7 @@
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="Giọng tiếng Việt mặc định"
+                        android:text="@string/tts_voice_default"
                         android:textColor="#0F172A"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -269,7 +269,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Chạm để đổi giọng hoặc gắn ★ yêu thích"
+                        android:text="@string/tts_voice_meta_hint"
                         android:textColor="#64748B"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -296,7 +296,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Engine đọc"
+            android:text="@string/tts_engine_section"
             android:textColor="#475569"
             android:textSize="13sp"
             android:textStyle="bold" />
@@ -315,7 +315,7 @@
             android:layout_width="match_parent"
             android:layout_height="44dp"
             android:layout_marginBottom="8dp"
-            android:text="Từ điển sửa phát âm (Toàn app &amp; Sách này)"
+            android:text="@string/tts_pronunciation_btn"
             android:textAllCaps="false" />
 
         <!-- Nut mo cai dat TTS he thong -->
@@ -324,7 +324,7 @@
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="match_parent"
             android:layout_height="44dp"
-            android:text="Mở cài đặt giọng nói hệ thống"
+            android:text="@string/tts_system_settings_btn"
             android:textAllCaps="false" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

@@ -46,14 +46,16 @@ public class MyUploadedBookAdapter extends RecyclerView.Adapter<MyUploadedBookAd
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+        android.content.Context ctx = holder.itemView.getContext();
         MyUploadedBookItem item = items.get(position);
         holder.tvBookTitle.setText(item.getTitle());
-        holder.tvBookAuthor.setText("Tác giả: " + item.getAuthor());
-        holder.tvUploadDate.setText("Ngày tải lên: " + item.getUploadDate());
+        holder.tvBookAuthor.setText(ctx.getString(R.string.uploaded_author_prefix, item.getAuthor()));
+        holder.tvUploadDate.setText(ctx.getString(R.string.uploaded_date_prefix, item.getUploadDate()));
         holder.tvBookCoverInitial.setText(item.getInitial());
 
-        holder.tvBookStatusBadge.setText(item.getStatus());
-        if (item.getStatus().equals("Đã duyệt")) {
+        boolean isApproved = "approved".equals(item.getStatus()) || "Đã duyệt".equals(item.getStatus());
+        holder.tvBookStatusBadge.setText(ctx.getString(isApproved ? R.string.uploaded_status_approved : R.string.uploaded_status_pending));
+        if (isApproved) {
             holder.tvBookStatusBadge.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#DCFCE7")));
             holder.tvBookStatusBadge.setTextColor(Color.parseColor("#16A34A"));
         } else {

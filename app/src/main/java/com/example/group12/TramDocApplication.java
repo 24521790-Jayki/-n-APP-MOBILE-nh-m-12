@@ -5,6 +5,7 @@ import android.util.Log;
 
 import com.example.group12.api.ApiClient;
 import com.example.group12.repository.BookRepository;
+import com.example.group12.util.LanguageManager;
 
 // Application class quan ly lifecycle toan app
 public class TramDocApplication extends Application {
@@ -14,6 +15,7 @@ public class TramDocApplication extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        LanguageManager.applySavedLanguage(this);
         ApiClient.init(this);
         Log.d(TAG, "Application onCreate");
     }

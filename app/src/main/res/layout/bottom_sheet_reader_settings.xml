@@ -33,7 +33,7 @@
             android:layout_height="wrap_content"
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true"
-            android:text="Cài đặt trình đọc"
+            android:text="@string/reader_settings_title"
             android:textColor="#111827"
             android:textSize="17sp"
             android:textStyle="bold" />
@@ -53,7 +53,7 @@
                 android:layout_height="36dp"
                 android:minWidth="0dp"
                 android:paddingHorizontal="10dp"
-                android:text="Đặt lại"
+                android:text="@string/reader_settings_reset"
                 android:textAllCaps="false"
                 android:textSize="13sp" />
 
@@ -62,7 +62,7 @@
                 android:layout_width="36dp"
                 android:layout_height="36dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Đóng"
+                android:contentDescription="@string/btn_close"
                 android:padding="7dp"
                 app:srcCompat="@drawable/ic_close"
                 app:tint="#64748B" />
@@ -91,7 +91,7 @@
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:text="Giao diện"
+            android:text="@string/reader_settings_tab_appearance"
             android:textColor="#2563EB"
             android:textSize="13sp"
             android:textStyle="bold" />
@@ -105,7 +105,7 @@
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:text="Chữ &amp; Bố cục"
+            android:text="@string/reader_settings_tab_typography"
             android:textColor="#64748B"
             android:textSize="13sp" />
 
@@ -118,7 +118,7 @@
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:text="Đọc &amp; Hiển thị"
+            android:text="@string/reader_settings_tab_reading"
             android:textColor="#64748B"
             android:textSize="13sp" />
     </LinearLayout>

@@ -63,7 +63,7 @@
                 android:paddingTop="2dp"
                 android:paddingEnd="8dp"
                 android:paddingBottom="2dp"
-                android:text="Đã duyệt"
+                android:text="@string/uploaded_status_approved"
                 android:textColor="#16A34A"
                 android:textSize="10sp"
                 android:textStyle="bold" />
@@ -75,7 +75,7 @@
                 android:layout_marginTop="4dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Lịch sử kinh tế Việt Nam"
+                android:text="@string/book_placeholder_title"
                 android:textColor="#0F172A"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -87,7 +87,7 @@
                 android:layout_marginTop="2dp"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="Tác giả: Trần Văn A"
+                android:text="@string/book_placeholder_author"
                 android:textColor="#64748B"
                 android:textSize="12sp" />
 
@@ -96,7 +96,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:text="Ngày tải lên: 10/11/2024"
+                android:text=""
                 android:textColor="#9CA3AF"
                 android:textSize="11sp" />
         </LinearLayout>

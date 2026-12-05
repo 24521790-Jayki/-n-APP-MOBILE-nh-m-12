@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.group12.R;
 import com.example.group12.model.Chapter;
+import com.example.group12.util.LanguageManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -63,7 +64,8 @@ public class AudioChapterAdapter extends RecyclerView.Adapter<AudioChapterAdapte
         holder.tvNumber.setText(String.valueOf(position + 1));
         String title = chapter.getTitle() != null && !chapter.getTitle().trim().isEmpty()
                 ? chapter.getTitle().trim()
-                : "Chương " + (position + 1);
+                : LanguageManager.getLocalizedContext(holder.itemView.getContext())
+                        .getString(R.string.audio_chapter_format, position + 1);
         holder.tvName.setText(title);
 
         if (isActive) {
