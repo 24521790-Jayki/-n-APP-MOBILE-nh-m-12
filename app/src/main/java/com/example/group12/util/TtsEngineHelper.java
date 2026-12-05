@@ -19,7 +19,6 @@ import java.util.Set;
 public class TtsEngineHelper {
 
     private static final String TAG = "TtsEngineHelper";
-    private static final String GOOGLE_TTS_PACKAGE = "com.google.android.tts";
     private static final String PREFS_TTS = "tts_voice_prefs";
     private static final String KEY_FAVORITE_VOICES = "favorite_voices";
     private static final String KEY_SELECTED_VOICE = "selected_voice_name";
@@ -27,26 +26,7 @@ public class TtsEngineHelper {
     private static final String KEY_TTS_SPEED = "tts_speed";
     private static final String KEY_TTS_PITCH = "tts_pitch";
 
-    public static String getBestEnginePackage(TextToSpeech tts) {
-        if (tts == null) return GOOGLE_TTS_PACKAGE;
-        List<TextToSpeech.EngineInfo> engines = tts.getEngines();
-        if (engines == null || engines.isEmpty()) {
-            return tts.getDefaultEngine();
-        }
-
-        for (TextToSpeech.EngineInfo engine : engines) {
-            if (GOOGLE_TTS_PACKAGE.equals(engine.name)) {
-                return GOOGLE_TTS_PACKAGE;
-            }
-        }
-        return tts.getDefaultEngine();
-    }
-
     // Lay danh sach giong doc tieng Viet (vi-VN), uu tien giong yeu thich va offline len dau
-    public static List<Voice> getVietnameseVoices(TextToSpeech tts) {
-        return getVietnameseVoices(null, tts);
-    }
-
     public static List<Voice> getVietnameseVoices(Context context, TextToSpeech tts) {
         List<Voice> vietnameseVoices = new ArrayList<>();
         if (tts == null) return vietnameseVoices;
@@ -177,13 +157,6 @@ public class TtsEngineHelper {
         if (context == null) return 1.0f;
         return context.getSharedPreferences(PREFS_TTS, Context.MODE_PRIVATE)
                 .getFloat(KEY_TTS_PITCH, 1.0f);
-    }
-
-    public static boolean isVietnameseSupported(TextToSpeech tts) {
-        if (tts == null) return false;
-        Locale vietnamese = Locale.forLanguageTag("vi-VN");
-        int result = tts.isLanguageAvailable(vietnamese);
-        return result >= TextToSpeech.LANG_AVAILABLE;
     }
 
     public static boolean setVietnameseLanguage(TextToSpeech tts) {

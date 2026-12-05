@@ -1,6 +1,5 @@
 package com.example.group12;
 
-import android.content.ContentResolver;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
@@ -26,9 +25,7 @@ import com.example.group12.api.CreateBookRequest;
 import com.example.group12.api.CreateBookResponse;
 import com.example.group12.api.SessionManager;
 import com.example.group12.db.entity.BookEntity;
-import com.example.group12.repository.BookRepository;
 import com.example.group12.databinding.ActivityUploadBookBinding;
-import com.example.group12.util.FileUtil;
 import com.example.group12.util.WindowInsetsHelper;
 
 import java.io.File;
@@ -43,7 +40,6 @@ public class UploadBookActivity extends AppCompatActivity {
 
     private ActivityUploadBookBinding binding;
     private SessionManager sessionManager;
-    private BookRepository bookRepository;
 
     private final List<Category> categoryList = new ArrayList<>();
 
@@ -80,13 +76,11 @@ public class UploadBookActivity extends AppCompatActivity {
                             int dot = name.lastIndexOf('.');
                             binding.etBookTitle.setText(dot > 0 ? name.substring(0, dot) : name);
                         }
-                        extractAndFillSeriesInfo();
                     }
                 }
         );
 
         sessionManager = new SessionManager(this);
-        bookRepository = BookRepository.getInstance(this);
 
         // Chi Admin moi duoc them sach
         if (!sessionManager.isLoggedIn()
@@ -150,11 +144,6 @@ public class UploadBookActivity extends AppCompatActivity {
 
         // Nut chon file EPUB
         binding.btnChooseFile.setOnClickListener(v -> selectEpubFile());
-
-        // Neu co file EPUB da chon, trich xuat series info
-        if (selectedEpubFile != null) {
-            extractAndFillSeriesInfo();
-        }
     }
 
     @Override
@@ -164,20 +153,6 @@ public class UploadBookActivity extends AppCompatActivity {
         if (selectedEpubFile != null) {
             outState.putString("state_selected_epub_path", selectedEpubFile.getAbsolutePath());
         }
-    }
-
-    // Trich xuat thong tin series tu ten file EPUB da chon (vd: Hyouka - Tap 1)
-    private void extractAndFillSeriesInfo() {
-        if (selectedEpubFile == null) return;
-        String name = selectedEpubFile.getName();
-        int dot = name.lastIndexOf('.');
-        if (dot > 0) name = name.substring(0, dot);
-        // Ten series la phan truoc dau gach ngang hoac "Tap"
-        String series = name;
-        int sep = name.indexOf(" - ");
-        if (sep > 0) series = name.substring(0, sep).trim();
-        if (series.isEmpty()) series = name.trim();
-        // Ten series detect duoc se dung khi luu metadata sach
     }
 
     // Mo trinh chon file EPUB tu may

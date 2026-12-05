@@ -33,10 +33,6 @@ public class ExternalGeminiEngine implements GenerativeEngine {
         // Giu constructor tuong thich voi TranslatorRepository
     }
 
-    public static String defaultModel(String provider) {
-        return FIXED_MODEL;
-    }
-
     @Override
     public String name() {
         return "OpenRouter";

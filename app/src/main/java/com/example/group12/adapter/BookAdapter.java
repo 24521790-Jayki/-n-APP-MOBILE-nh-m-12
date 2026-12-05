@@ -91,10 +91,6 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
         }
     }
 
-    public int getDisplayMode() {
-        return currentDisplayMode;
-    }
-
     public void setProgressMap(Map<Integer, ReadingProgress> progressMap) {
         this.progressMap = progressMap != null ? progressMap : new HashMap<>();
         notifyDataSetChanged();
@@ -156,10 +152,6 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
     public void sortBooks(int sortType) {
         this.currentSortType = sortType;
         applyFilterAndSort();
-    }
-
-    public int getCurrentSortType() {
-        return currentSortType;
     }
 
     private void applyFilterAndSort() {

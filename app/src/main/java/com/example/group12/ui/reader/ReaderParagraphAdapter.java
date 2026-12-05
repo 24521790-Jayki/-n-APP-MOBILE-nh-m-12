@@ -75,7 +75,6 @@ public class ReaderParagraphAdapter
 
     private OnParagraphClickListener clickListener;
     private OnParagraphActionListener actionListener;
-    private OnParagraphLongClickListener longClickListener;
     private OnLinkClickListener linkClickListener;
 
     public interface OnParagraphClickListener {
@@ -95,10 +94,6 @@ public class ReaderParagraphAdapter
         default void onRetranslateParagraph(int paragraphIndex) {}
     }
 
-    public interface OnParagraphLongClickListener {
-        void onParagraphLongClick(int paragraphIndex, View view);
-    }
-
     public void setOnParagraphClickListener(OnParagraphClickListener listener) {
         this.clickListener = listener;
     }
@@ -111,24 +106,9 @@ public class ReaderParagraphAdapter
         this.actionListener = listener;
     }
 
-    public void setOnParagraphLongClickListener(OnParagraphLongClickListener listener) {
-        this.longClickListener = listener;
-    }
-
     public void applyStyleConfig(ReaderStyleConfig config) {
         if (config == null) return;
         this.styleConfig = config.copy();
-        notifyDataSetChanged();
-    }
-
-    public void setTheme(int textColor, int highlightBgColor) {
-        this.styleConfig.textColor = textColor;
-        this.styleConfig.highlightBgColor = highlightBgColor;
-        notifyDataSetChanged();
-    }
-
-    public void setFontScale(float fontScale) {
-        this.styleConfig.fontScale = fontScale;
         notifyDataSetChanged();
     }
 

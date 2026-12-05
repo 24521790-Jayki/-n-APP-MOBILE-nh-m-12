@@ -23,10 +23,6 @@ import java.util.regex.Pattern;
  */
 final class HtmlParagraphNormalizer {
 
-    // Includes trailing closing quotes/brackets with sentence-ending punctuation
-    static final Pattern SENTENCE_PATTERN =
-            Pattern.compile("[^.!?…\\n]+[.!?…]+[\"'”’»」』)\\]]*|[^.!?…\\n]+");
-
     private static final Pattern STRICT_CHAPTER_HEADING_PATTERN = Pattern.compile(
             "^(?:(?:Chương|Chapter|Hồi|Quyển|Prologue|Epilogue|Lời bạt|Lời nói đầu|Mở đầu|Sau lời bạt)"
                     + "(?:\\s+(?:\\d+|[IVXLCDM]+)|\\s*[:\\-–—].*)?"

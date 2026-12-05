@@ -57,13 +57,4 @@ public interface BooksApi {
             @Path("bookId") int bookId,
             @Body com.example.group12.db.entity.ReadingProgress progress
     );
-
-    // Upload file epub len server
-    @retrofit2.http.Multipart
-    @POST("books/upload")
-    Call<CreateBookResponse> uploadEpubFile(
-            @retrofit2.http.Part okhttp3.MultipartBody.Part file,
-            @retrofit2.http.Part("title") okhttp3.RequestBody title,
-            @retrofit2.http.Part("author") okhttp3.RequestBody author
-    );
 }

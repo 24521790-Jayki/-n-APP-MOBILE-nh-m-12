@@ -60,10 +60,6 @@ public class TtsMediaPlayer extends SimpleBasePlayer {
         invalidateState();
     }
 
-    public void updateMetadata(String title, String subtitle) {
-        updateMetadata(title, subtitle, null);
-    }
-
     public void updateMetadata(String title, String subtitle, String coverImagePath) {
         this.currentTitle = (title != null && !title.trim().isEmpty()) ? title.trim() : defaultTitle;
         this.currentSubtitle = subtitle != null ? subtitle.trim() : "";

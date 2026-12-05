@@ -70,17 +70,9 @@ public class TranslatorRepository {
                 .edit().putString(KEY_API, key != null ? key.trim() : "").apply();
     }
 
-    public String getProvider(Context ctx) {
-        return ExternalGeminiEngine.FIXED_PROVIDER;
-    }
-
     public void setProvider(Context ctx, String provider) {
         ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
                 .edit().putString("ai_provider", ExternalGeminiEngine.FIXED_PROVIDER).apply();
-    }
-
-    public String getModel(Context ctx) {
-        return ExternalGeminiEngine.FIXED_MODEL;
     }
 
     public void setModel(Context ctx, String model) {

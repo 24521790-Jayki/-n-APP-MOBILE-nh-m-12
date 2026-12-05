@@ -58,7 +58,6 @@
         <activity android:name=".ReadingHistoryActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" tools:ignore="LockedOrientationActivity" />
         <activity android:name=".AudioPlayerActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".AudioLibraryActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" tools:ignore="LockedOrientationActivity" />
-        <activity android:name=".CommunityLibraryActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" tools:ignore="LockedOrientationActivity" />
         <activity android:name=".OfflineLibraryActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" tools:ignore="LockedOrientationActivity" />
         <activity android:name=".UploadBookActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" tools:ignore="LockedOrientationActivity" />
         <activity android:name=".OpdsBrowserActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" tools:ignore="LockedOrientationActivity" />
@@ -68,16 +67,12 @@
         <activity android:name=".AdvancedSearchActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" tools:ignore="LockedOrientationActivity" />
         <activity android:name=".AdvancedSearchResultsActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" tools:ignore="LockedOrientationActivity" />
         <activity android:name=".SearchResultsActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" tools:ignore="LockedOrientationActivity" />
-        <activity android:name=".AudioSearchResultsActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" tools:ignore="LockedOrientationActivity" />
-        <activity android:name=".EbookSearchResultsActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" tools:ignore="LockedOrientationActivity" />
-        <activity android:name=".AuthorSearchResultsActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" tools:ignore="LockedOrientationActivity" />
 
         <!-- AI Assistant Tools -->
         <activity android:name=".AiChatActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" tools:ignore="LockedOrientationActivity" />
         <activity android:name=".AiDictionaryActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" tools:ignore="LockedOrientationActivity" />
 
         <!-- Stats & Community -->
-        <activity android:name=".StreakActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" tools:ignore="LockedOrientationActivity" />
         <activity android:name=".ReportActivity" android:exported="false" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" tools:ignore="LockedOrientationActivity" />
 
         <!-- Modal Dialog Activities -->

@@ -89,10 +89,6 @@ public final class TtsPronunciationStore {
                 .apply();
     }
 
-    public static void addRule(Context context, String pattern, String replacement) {
-        addRule(context, pattern, replacement, true, false, 0);
-    }
-
     public static void addRule(
             Context context,
             String pattern,
@@ -111,14 +107,6 @@ public final class TtsPronunciationStore {
                 bookId
         ));
         saveRules(context, rules);
-    }
-
-    public static void removeRuleAt(Context context, int index) {
-        List<Rule> rules = loadRules(context);
-        if (index >= 0 && index < rules.size()) {
-            rules.remove(index);
-            saveRules(context, rules);
-        }
     }
 
     public static void removeRule(Context context, Rule target) {

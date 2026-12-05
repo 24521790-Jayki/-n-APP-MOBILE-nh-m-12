@@ -61,13 +61,6 @@ public class FontsRepository {
         return customFontDao.getAllFontsLive();
     }
 
-    public void getAllFontsAsync(java.util.function.Consumer<List<CustomFontEntity>> callback) {
-        AppExecutors.getInstance().io().execute(() -> {
-            List<CustomFontEntity> list = customFontDao.getAllFontsSync();
-            AppExecutors.getInstance().main().execute(() -> callback.accept(list));
-        });
-    }
-
     public void importFont(Uri uri, ImportFontCallback callback) {
         AppExecutors.getInstance().io().execute(() -> {
             Context loc = LanguageManager.getLocalizedContext(this.context);

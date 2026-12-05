@@ -155,10 +155,6 @@ public class BookRepository {
         });
     }
 
-    public LiveData<List<ReadingSession>> getSessionsInRangeLive(long startDate, long endDate) {
-        return sessionDao.getSessionsInRangeLive(startDate, endDate);
-    }
-
     public LiveData<Long> getTodayReadingTimeLive() {
         Calendar cal = Calendar.getInstance();
         cal.set(Calendar.HOUR_OF_DAY, 0);

@@ -53,37 +53,6 @@ public class ReaderViewModel extends AndroidViewModel {
         return repository.getProgressLive(bookId);
     }
 
-    // Tai BookContent: uu tien Memory Cache -> Disk Cache -> Local EPUB -> Error "Chua tai"
-    public void loadBookContent(int bookId) {
-        errorMessage.postValue(null);
-
-        BookContent memCached = contentCache.getFromMemory(bookId);
-        if (memCached != null && memCached.getChapters() != null && !memCached.getChapters().isEmpty()) {
-            bookContentLive.setValue(memCached);
-            isLoading.setValue(false);
-            return;
-        }
-
-        isLoading.setValue(true);
-
-        ioExecutor.execute(() -> {
-            BookContent diskCached = contentCache.getFromDisk(bookId);
-            if (diskCached != null) {
-                bookContentLive.postValue(diskCached);
-                isLoading.postValue(false);
-                return;
-            }
-
-            if (repository.isEpubDownloaded(bookId)) {
-                parseAndPostContent(bookId);
-            } else {
-                isLoading.postValue(false);
-                errorMessage.postValue(LanguageManager.getLocalizedContext(getApplication())
-                        .getString(R.string.reader_err_not_downloaded));
-            }
-        });
-    }
-
     // Tai hoac download va parse epub (uu tien cache: Memory -> Disk JSON -> Local EPUB -> Download)
     public void loadOrDownloadBook(int bookId) {
         loadOrDownloadBook(bookId, null);
@@ -127,14 +96,6 @@ public class ReaderViewModel extends AndroidViewModel {
                 });
             }
         });
-    }
-
-    public void cacheBookContent(int bookId, BookContent content) {
-        if (content == null) return;
-        contentCache.putInMemory(bookId, content);
-        if (!ReaderContentCache.hasEmptyApiStubChapters(content)) {
-            contentCache.saveToDiskAsync(bookId, content);
-        }
     }
 
     public void downloadBook(int bookId) {
@@ -188,16 +149,6 @@ public class ReaderViewModel extends AndroidViewModel {
         } finally {
             isLoading.postValue(false);
         }
-    }
-
-    public void saveReadingSession(int bookId, int chapters, int paras, long durationMs) {
-        repository.saveReadingSession(bookId, chapters, paras, durationMs);
-    }
-
-    public void saveProgress(int bookId, int chapterIdx, int paraIdx,
-                             int sentIdx, float ttsSpeed) {
-        float savedPitch = com.example.group12.util.TtsEngineHelper.getSavedPitch(getApplication());
-        saveProgress(bookId, chapterIdx, paraIdx, sentIdx, ttsSpeed, savedPitch);
     }
 
     public void saveProgress(int bookId, int chapterIdx, int paraIdx,

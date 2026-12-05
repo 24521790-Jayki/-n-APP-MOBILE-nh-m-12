@@ -142,17 +142,6 @@ public final class TextPaginator {
             int viewportWidthPx,
             int viewportHeightPx,
             ReaderStyleConfig config,
-            Map<Integer, List<HighlightEntity>> highlightsByPara
-    ) {
-        return paginate(context, paragraphs, viewportWidthPx, viewportHeightPx, config, highlightsByPara, null);
-    }
-
-    public static List<PageItem> paginate(
-            Context context,
-            List<Paragraph> paragraphs,
-            int viewportWidthPx,
-            int viewportHeightPx,
-            ReaderStyleConfig config,
             Map<Integer, List<HighlightEntity>> highlightsByPara,
             @Nullable Map<Integer, String> translatedOverrides
     ) {

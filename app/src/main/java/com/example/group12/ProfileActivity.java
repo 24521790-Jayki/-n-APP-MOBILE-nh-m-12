@@ -13,10 +13,7 @@ import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
-
 import com.example.group12.api.ApiClient;
-import com.example.group12.db.entity.ReadingSession;
 import com.example.group12.repository.BookRepository;
 import com.example.group12.api.SessionManager;
 import com.example.group12.api.User;
@@ -30,7 +27,6 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-import java.util.Calendar;
 import java.util.List;
 
 import retrofit2.Call;
@@ -564,73 +560,6 @@ public class ProfileActivity extends BaseActivity {
             }
         }
         return R.id.fontDialogSerif;
-    }
-
-    // Nap phien doc 7 ngay va ve bieu do cot (dong bo) - DISABLED: Streak feature removed
-    /*
-    private void setupStreakChart() {
-        BookRepository repo = BookRepository.getInstance(this);
-        Calendar cal = Calendar.getInstance();
-        cal.set(Calendar.HOUR_OF_DAY, 0);
-        cal.set(Calendar.MINUTE, 0);
-        cal.set(Calendar.SECOND, 0);
-        cal.set(Calendar.MILLISECOND, 0);
-        cal.set(Calendar.DAY_OF_WEEK, Calendar.MONDAY);
-        long weekStart = cal.getTimeInMillis();
-        Calendar end = (Calendar) cal.clone();
-        end.add(Calendar.DAY_OF_MONTH, 6);
-        long weekEnd = end.getTimeInMillis();
-        repo.getSessionsInRangeLive(weekStart, weekEnd).observe(this, this::updateProfileChart);
-    }
-
-    // Sua loi: cot khong de che nhan ngay, can chinh layout_params de cot nam duoi textview ngay
-    private void updateProfileChart(List<ReadingSession> sessions) {
-        java.util.Map<Long, Long> durByDate = new java.util.HashMap<>();
-        if (sessions != null) {
-            for (ReadingSession s : sessions) {
-                Long prev = durByDate.get(s.getDate());
-                durByDate.put(s.getDate(), (prev != null ? prev : 0L) + s.getDurationMs());
-            }
-        }
-        Calendar cal = Calendar.getInstance();
-        cal.set(Calendar.HOUR_OF_DAY, 0);
-        cal.set(Calendar.MINUTE, 0);
-        cal.set(Calendar.SECOND, 0);
-        cal.set(Calendar.MILLISECOND, 0);
-        cal.set(Calendar.DAY_OF_WEEK, Calendar.MONDAY);
-        long[] dayMs = new long[7];
-        for (int i = 0; i < 7; i++) {
-            dayMs[i] = cal.getTimeInMillis();
-            cal.add(Calendar.DAY_OF_MONTH, 1);
-        }
-        long[] durs = new long[7];
-        long max = 0L;
-        for (int i = 0; i < 7; i++) {
-            Long d = durByDate.get(dayMs[i]);
-            durs[i] = d != null ? d : 0L;
-            if (durs[i] > max) max = durs[i];
-        }
-        View[] bars = {binding.profileBar1, binding.profileBar2, binding.profileBar3, binding.profileBar4,
-                binding.profileBar5, binding.profileBar6, binding.profileBar7};
-        int maxHeight = dp(70); // Giam de de khong gian cho nhan gia tri
-        for (int i = 0; i < 7; i++) {
-            int h = 0;
-            if (max > 0L && durs[i] > 0L) {
-                h = Math.round(((float) durs[i] / max) * maxHeight);
-                h = Math.max(dp(6), h); // Chieu cao toi thieu 6dp neu co du lieu
-            }
-            // Neu khong co du lieu -> h = 0 (an cot di)
-            android.view.ViewGroup.LayoutParams lp = bars[i].getLayoutParams();
-            if (lp != null) {
-                lp.height = h;
-                bars[i].setLayoutParams(lp);
-            }
-        }
-    }
-    */
-
-    private int dp(int v) {
-        return (int) (v * getResources().getDisplayMetrics().density);
     }
 }
 

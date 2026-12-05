@@ -119,10 +119,6 @@ public class TtsMediaSessionService extends MediaSessionService
         public final int totalChapters;
         public final String utteranceId;
 
-        public TtsPosition(int chapterIndex, int paragraphIndex, int sentenceIndex, String utteranceId) {
-            this(0, "", "", chapterIndex, paragraphIndex, sentenceIndex, 1, 1, utteranceId);
-        }
-
         public TtsPosition(
                 int bookId,
                 String bookTitle,
