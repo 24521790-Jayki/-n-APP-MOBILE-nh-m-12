@@ -5,7 +5,6 @@ import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.group12.adapter.ReadingHistoryAdapter;
@@ -21,8 +20,10 @@ import com.example.group12.db.entity.ReadingProgress;
 import com.example.group12.db.entity.ReadingSession;
 import com.example.group12.model.ReadingHistory;
 import com.example.group12.model.ReadingHistoryResponse;
+import com.example.group12.parser.EpubContentParser;
+import com.example.group12.repository.BookRepository;
 import com.example.group12.util.AppExecutors;
-import com.example.group12.util.WindowInsetsHelper;
+import com.example.group12.util.BaseActivity;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
@@ -41,7 +42,7 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-public class ReadingHistoryActivity extends AppCompatActivity {
+public class ReadingHistoryActivity extends BaseActivity {
 
     private static final String TAG = "ReadingHistory";
     private static final long MIN_READING_DURATION_MS = 30_000L;
@@ -50,14 +51,18 @@ public class ReadingHistoryActivity extends AppCompatActivity {
     private ReadingHistoryAdapter adapter;
 
     @Override
+    protected boolean isDarkStatusBarHeader() {
+        return true;
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
         binding = ActivityReadingHistoryBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        WindowInsetsHelper.applyStandardInsets(
-                this,
+        applyStandardInsets(
                 binding.getRoot(),
                 binding.topHeader,
                 binding.rvReadingHistory,
@@ -71,10 +76,13 @@ public class ReadingHistoryActivity extends AppCompatActivity {
         binding.rvReadingHistory.setAdapter(adapter);
 
         adapter.setOnItemClickListener(item -> {
-            Intent intent = new Intent(ReadingHistoryActivity.this, ReaderActivity.class);
+            Intent intent = new Intent(ReadingHistoryActivity.this, BookLoadingActivity.class);
             intent.putExtra("book_id", item.getBookId());
             if (item.getTitle() != null && !item.getTitle().isEmpty()) {
                 intent.putExtra("book_title", item.getTitle());
+            }
+            if (item.getAuthor() != null && !item.getAuthor().isEmpty()) {
+                intent.putExtra("book_author", item.getAuthor());
             }
             if (item.getEpubStoragePath() != null && !item.getEpubStoragePath().isEmpty()) {
                 intent.putExtra("book_epub_path", item.getEpubStoragePath());
@@ -184,6 +192,7 @@ public class ReadingHistoryActivity extends AppCompatActivity {
         }
 
         List<ReadingProgress> progressList = db.readingProgressDao().getAllProgressSync();
+        BookRepository repo = BookRepository.getInstance(getApplicationContext());
         if (progressList != null) {
             for (ReadingProgress p : progressList) {
                 int bookId = p.getBookId();
@@ -191,12 +200,17 @@ public class ReadingHistoryActivity extends AppCompatActivity {
                     continue;
                 }
                 BookEntity book = bookMap.get(bookId);
-                String title = (book != null && book.getTitle() != null && !book.getTitle().trim().isEmpty())
-                        ? book.getTitle().trim()
-                        : "Sách #" + bookId;
-                String author = (book != null && book.getAuthor() != null && !book.getAuthor().trim().isEmpty())
-                        ? book.getAuthor().trim()
-                        : "Khuyết danh";
+                BookRepository.CachedEpubMetadata meta = repo.ensureMetadataExtractedFromEpub(bookId);
+                String title = (meta != null && EpubContentParser.isUsableTitle(meta.title))
+                        ? meta.title
+                        : ((book != null && EpubContentParser.isUsableTitle(book.getTitle()))
+                            ? book.getTitle().trim()
+                            : "Sách #" + bookId);
+                String author = (meta != null && EpubContentParser.isUsableAuthor(meta.author))
+                        ? meta.author
+                        : ((book != null && EpubContentParser.isUsableAuthor(book.getAuthor()))
+                            ? book.getAuthor().trim()
+                            : "Khuyết danh");
                 String epubPath = book != null ? book.getEpubStoragePath() : null;
 
                 int chapterNum = Math.max(1, p.getChapterIndex() + 1);
@@ -238,12 +252,17 @@ public class ReadingHistoryActivity extends AppCompatActivity {
                 continue;
             }
             BookEntity book = bookMap.get(bookId);
-            String title = (book != null && book.getTitle() != null && !book.getTitle().trim().isEmpty())
-                    ? book.getTitle().trim()
-                    : "Sách #" + bookId;
-            String author = (book != null && book.getAuthor() != null && !book.getAuthor().trim().isEmpty())
-                    ? book.getAuthor().trim()
-                    : "Khuyết danh";
+            BookRepository.CachedEpubMetadata meta = repo.ensureMetadataExtractedFromEpub(bookId);
+            String title = (meta != null && EpubContentParser.isUsableTitle(meta.title))
+                    ? meta.title
+                    : ((book != null && EpubContentParser.isUsableTitle(book.getTitle()))
+                        ? book.getTitle().trim()
+                        : "Sách #" + bookId);
+            String author = (meta != null && EpubContentParser.isUsableAuthor(meta.author))
+                    ? meta.author
+                    : ((book != null && EpubContentParser.isUsableAuthor(book.getAuthor()))
+                        ? book.getAuthor().trim()
+                        : "Khuyết danh");
             String epubPath = book != null ? book.getEpubStoragePath() : null;
             long lastReadTs = entry.getValue();
 
@@ -266,6 +285,7 @@ public class ReadingHistoryActivity extends AppCompatActivity {
             Map<Integer, ReadingHistoryItem> merged,
             List<ReadingHistory> serverItems
     ) {
+        BookRepository repo = BookRepository.getInstance(getApplicationContext());
         for (ReadingHistory sh : serverItems) {
             int bookId = sh.getBookID();
             if (bookId <= 0) {
@@ -274,8 +294,13 @@ public class ReadingHistoryActivity extends AppCompatActivity {
             long serverTs = parseServerTimestamp(
                     sh.getLastReadAt() != null ? sh.getLastReadAt() : sh.getUpdatedAt()
             );
-            String serverTitle = sh.getTitle() != null ? sh.getTitle().trim() : "";
-            String serverAuthor = sh.getAuthor() != null ? sh.getAuthor().trim() : "";
+            BookRepository.CachedEpubMetadata meta = repo.getCachedMetadata(bookId);
+            String serverTitle = (meta != null && EpubContentParser.isUsableTitle(meta.title))
+                    ? meta.title
+                    : (sh.getTitle() != null ? sh.getTitle().trim() : "");
+            String serverAuthor = (meta != null && EpubContentParser.isUsableAuthor(meta.author))
+                    ? meta.author
+                    : (sh.getAuthor() != null ? sh.getAuthor().trim() : "");
             String serverPos = buildServerPositionLabel(sh);
 
             ReadingHistoryItem existing = merged.get(bookId);
@@ -333,34 +358,44 @@ public class ReadingHistoryActivity extends AppCompatActivity {
                         if (isFinishing() || isDestroyed()) {
                             return;
                         }
-                        if (response.isSuccessful()
+                        final List<Book> serverData = (response.isSuccessful()
                                 && response.body() != null
-                                && response.body().isSuccess()
-                                && response.body().getData() != null) {
-                            Map<Integer, Book> bookMap = new HashMap<>();
-                            for (Book b : response.body().getData()) {
-                                bookMap.put(b.getBookID(), b);
+                                && response.body().isSuccess())
+                                ? response.body().getData()
+                                : null;
+                        AppExecutors.getInstance().io().execute(() -> {
+                            if (serverData != null) {
+                                BookRepository repo = BookRepository.getInstance(getApplicationContext());
+                                Map<Integer, Book> bookMap = new HashMap<>();
+                                for (Book b : serverData) {
+                                    repo.enrichBookFromEpubCache(b);
+                                    bookMap.put(b.getBookID(), b);
+                                }
+                                for (ReadingHistoryItem item : merged.values()) {
+                                    Book b = bookMap.get(item.getBookId());
+                                    if (b == null) {
+                                        continue;
+                                    }
+                                    if ((item.getTitle() == null || item.getTitle().startsWith("Sách #"))
+                                            && b.getTitle() != null && !b.getTitle().trim().isEmpty()) {
+                                        item.setTitle(b.getTitle().trim());
+                                    }
+                                    if ((item.getAuthor() == null || "Khuyết danh".equals(item.getAuthor()))
+                                            && b.getAuthor() != null && !b.getAuthor().trim().isEmpty()) {
+                                        item.setAuthor(b.getAuthor().trim());
+                                    }
+                                    if ((item.getEpubStoragePath() == null || item.getEpubStoragePath().trim().isEmpty())
+                                            && b.getEpubStoragePath() != null && !b.getEpubStoragePath().trim().isEmpty()) {
+                                        item.setEpubStoragePath(b.getEpubStoragePath().trim());
+                                    }
+                                }
                             }
-                            for (ReadingHistoryItem item : merged.values()) {
-                                Book b = bookMap.get(item.getBookId());
-                                if (b == null) {
-                                    continue;
+                            runOnUiThread(() -> {
+                                if (!isFinishing() && !isDestroyed()) {
+                                    renderHistoryList(merged);
                                 }
-                                if ((item.getTitle() == null || item.getTitle().startsWith("Sách #"))
-                                        && b.getTitle() != null && !b.getTitle().trim().isEmpty()) {
-                                    item.setTitle(b.getTitle().trim());
-                                }
-                                if ((item.getAuthor() == null || "Khuyết danh".equals(item.getAuthor()))
-                                        && b.getAuthor() != null && !b.getAuthor().trim().isEmpty()) {
-                                    item.setAuthor(b.getAuthor().trim());
-                                }
-                                if ((item.getEpubStoragePath() == null || item.getEpubStoragePath().trim().isEmpty())
-                                        && b.getEpubStoragePath() != null && !b.getEpubStoragePath().trim().isEmpty()) {
-                                    item.setEpubStoragePath(b.getEpubStoragePath().trim());
-                                }
-                            }
-                        }
-                        renderHistoryList(merged);
+                            });
+                        });
                     }
 
                     @Override

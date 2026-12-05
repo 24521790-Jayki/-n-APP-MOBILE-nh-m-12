@@ -21,7 +21,6 @@ import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.target.Target;
 import com.example.group12.R;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -279,10 +278,17 @@ public class AudioLibraryAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
             return;
         }
         String trimmed = coverPath.trim();
-        Object model = (trimmed.startsWith("http://") || trimmed.startsWith("https://")
-                || trimmed.startsWith("content://") || trimmed.startsWith("file://"))
-                ? trimmed
-                : new File(trimmed);
+        Object model;
+        if (trimmed.startsWith("content://") || trimmed.startsWith("file://")) {
+            model = trimmed;
+        } else {
+            model = com.example.group12.util.BookCoverHelper.resolveGlideModel(trimmed);
+            if (model == null) {
+                tvInitial.setVisibility(View.VISIBLE);
+                iv.setImageDrawable(null);
+                return;
+            }
+        }
         Glide.with(iv.getContext())
                 .load(model)
                 .listener(new RequestListener<Drawable>() {

@@ -24,6 +24,7 @@ import com.example.group12.api.UserResponse;
 import com.example.group12.api.UsersApi;
 import com.example.group12.databinding.ActivityProfileBinding;
 import com.example.group12.LibraryActivity;
+import com.example.group12.util.BaseActivity;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 
@@ -34,7 +35,7 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-public class ProfileActivity extends AppCompatActivity {
+public class ProfileActivity extends BaseActivity {
 
     private ActivityProfileBinding binding;
     private SessionManager sessionManager;
@@ -50,8 +51,7 @@ public class ProfileActivity extends AppCompatActivity {
         sessionManager = new SessionManager(this);
         repository = BookRepository.getInstance(this);
 
-        com.example.group12.util.WindowInsetsHelper.applyStandardInsets(
-                this,
+        applyStandardInsets(
                 binding.getRoot(),
                 null,
                 binding.nestedScrollView,
@@ -77,12 +77,6 @@ public class ProfileActivity extends AppCompatActivity {
         // Thư viện offline / Lưu trữ
         binding.cardOfflineStorage.setOnClickListener(v -> {
             Intent intent = new Intent(ProfileActivity.this, OfflineLibraryActivity.class);
-            startActivity(intent);
-        });
-
-        // Bộ sưu tập ảnh Quote
-        binding.cardQuotes.setOnClickListener(v -> {
-            Intent intent = new Intent(ProfileActivity.this, QuoteGeneratorActivity.class);
             startActivity(intent);
         });
 
@@ -237,6 +231,99 @@ public class ProfileActivity extends AppCompatActivity {
 
         binding.navProfile.setOnClickListener(v -> {
             // Đang ở Cá nhân
+        });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshRealProfileCounts();
+    }
+
+    private void refreshRealProfileCounts() {
+        // 1. Dem sach & audio offline thuc te tren thiet bi
+        com.example.group12.util.AppExecutors.getInstance().io().execute(() -> {
+            com.example.group12.db.AppDatabase db =
+                    com.example.group12.db.AppDatabase.getInstance(getApplicationContext());
+            java.util.Set<Integer> offlineBookIds = new java.util.HashSet<>();
+            for (com.example.group12.db.entity.BookEntity b : db.bookDao().getAllBooksSync()) {
+                java.io.File epub = repository.getEpubFile(b.getBookId());
+                if (epub != null && epub.exists() && BookRepository.isValidZipEpubFile(epub)) {
+                    offlineBookIds.add(b.getBookId());
+                }
+            }
+            java.io.File epubDir = new java.io.File(getFilesDir(), "epubs");
+            java.io.File[] epubFiles = epubDir.exists() ? epubDir.listFiles() : null;
+            if (epubFiles != null) {
+                for (java.io.File f : epubFiles) {
+                    String name = f.getName();
+                    if (name.startsWith("book_") && name.endsWith(".epub")
+                            && BookRepository.isValidZipEpubFile(f)) {
+                        try {
+                            int id = Integer.parseInt(name.substring(5, name.length() - 5));
+                            offlineBookIds.add(id);
+                        } catch (NumberFormatException ignored) {
+                        }
+                    }
+                }
+            }
+            int audioCount = 0;
+            for (com.example.group12.db.entity.LocalAudiobookEntity audio : db.audiobookDao().getAllSync()) {
+                String path = audio.getFilePath();
+                boolean hasFile = path != null && new java.io.File(path).exists();
+                if (hasFile || (audio.getUriString() != null && !audio.getUriString().trim().isEmpty())) {
+                    audioCount++;
+                }
+            }
+            final int totalOfflineBooks = offlineBookIds.size();
+            final int totalOfflineAudios = audioCount;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                binding.tvOfflineSummary.setText(
+                        totalOfflineBooks + " sách · " + totalOfflineAudios + " audio");
+            });
+        });
+
+        // 2. Dem sach toi da tai len thuc te tu API + tracker
+        java.util.Set<Integer> uploadedIds =
+                com.example.group12.util.UploadedBooksTracker.getUploadedBookIds(
+                        this, sessionManager.getUserId());
+        String token = sessionManager.getToken();
+        if (token == null || token.trim().isEmpty() || uploadedIds.isEmpty()) {
+            binding.tvUploadedApprovedBadge.setText("Đã duyệt: 0");
+            binding.tvUploadedPendingBadge.setVisibility(View.GONE);
+            return;
+        }
+        com.example.group12.api.BooksApi booksApi =
+                ApiClient.getClient().create(com.example.group12.api.BooksApi.class);
+        booksApi.getBooks("Bearer " + token).enqueue(new Callback<com.example.group12.api.BooksResponse>() {
+            @Override
+            public void onResponse(
+                    Call<com.example.group12.api.BooksResponse> call,
+                    Response<com.example.group12.api.BooksResponse> response
+            ) {
+                if (isFinishing() || isDestroyed()) return;
+                int approved = 0;
+                if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
+                    List<com.example.group12.api.Book> list = response.body().getData();
+                    if (list != null) {
+                        for (com.example.group12.api.Book b : list) {
+                            if (uploadedIds.contains(b.getBookID())) {
+                                approved++;
+                            }
+                        }
+                    }
+                }
+                binding.tvUploadedApprovedBadge.setText("Đã duyệt: " + approved);
+                binding.tvUploadedPendingBadge.setVisibility(View.GONE);
+            }
+
+            @Override
+            public void onFailure(Call<com.example.group12.api.BooksResponse> call, Throwable t) {
+                if (isFinishing() || isDestroyed()) return;
+                binding.tvUploadedApprovedBadge.setText("Đã duyệt: " + uploadedIds.size());
+                binding.tvUploadedPendingBadge.setVisibility(View.GONE);
+            }
         });
     }
 

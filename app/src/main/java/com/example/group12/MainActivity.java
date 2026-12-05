@@ -3,13 +3,16 @@ package com.example.group12;
 import android.content.Intent;
 import android.os.Bundle;
 
-import androidx.appcompat.app.AppCompatActivity;
-
 import com.example.group12.api.SessionManager;
 import com.example.group12.databinding.ActivityMainBinding;
-import com.example.group12.util.WindowInsetsHelper;
+import com.example.group12.util.BaseActivity;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends BaseActivity {
+
+    @Override
+    protected boolean isDarkStatusBarHeader() {
+        return true;
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -17,7 +20,7 @@ public class MainActivity extends AppCompatActivity {
         ActivityMainBinding binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        WindowInsetsHelper.applyRootInsets(this, binding.main, false);
+        applyRootInsets(binding.main, false);
 
         SessionManager sessionManager = new SessionManager(this);
 

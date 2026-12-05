@@ -22,7 +22,6 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.bumptech.glide.Glide;
@@ -48,8 +47,8 @@ import com.example.group12.service.AudiobookPlaybackService;
 import com.example.group12.service.TtsMediaSessionService;
 import com.example.group12.ui.tts.TtsSettingsBottomSheet;
 import com.example.group12.util.AppExecutors;
+import com.example.group12.util.BaseActivity;
 import com.example.group12.util.TtsEngineHelper;
-import com.example.group12.util.WindowInsetsHelper;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
@@ -61,7 +60,7 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-public class AudioPlayerActivity extends AppCompatActivity
+public class AudioPlayerActivity extends BaseActivity
         implements TtsSettingsBottomSheet.TtsSettingsListener {
 
     public static final String EXTRA_AUDIOBOOK_ID = "audiobook_id";
@@ -122,12 +121,14 @@ public class AudioPlayerActivity extends AppCompatActivity
         binding = ActivityAudioPlayerBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        WindowInsetsHelper.applyStandardInsets(
-                this,
+        // layout-land: thanh dieu khien nam trong cot phai cua contentPane -> contentPane nhan
+        // inset trai/phai/duoi; layout doc: contentPane = null, bottomControlsContainer nhan inset duoi.
+        boolean twoPane = binding.contentPane != null;
+        applyStandardInsets(
                 binding.getRoot(),
                 binding.topBar,
-                null,
-                binding.bottomControlsContainer,
+                binding.contentPane,
+                twoPane ? null : binding.bottomControlsContainer,
                 false
         );
 
@@ -1194,10 +1195,20 @@ public class AudioPlayerActivity extends AppCompatActivity
     }
 
     private void switchToReaderActivity() {
-        Intent intent = new Intent(AudioPlayerActivity.this, ReaderActivity.class);
+        Intent intent = new Intent(AudioPlayerActivity.this, BookLoadingActivity.class);
         intent.putExtra("book_id", currentBookId);
-        if (bookContent != null && bookContent.getTitle() != null) {
-            intent.putExtra("book_title", bookContent.getTitle());
+        if (bookContent != null) {
+            if (bookContent.getTitle() != null) {
+                intent.putExtra("book_title", bookContent.getTitle());
+            }
+            if (bookContent.getAuthor() != null) {
+                intent.putExtra("book_author", bookContent.getAuthor());
+            }
+            if (bookContent.getCoverImagePath() != null) {
+                intent.putExtra("book_cover_path", bookContent.getCoverImagePath());
+            }
+            com.example.group12.ui.reader.ReaderContentCache.getInstance(this)
+                    .putInMemory(currentBookId, bookContent);
         }
         intent.putExtra("chapter_number", currentChapterIndex + 1);
         intent.putExtra("paragraph_index", currentParaIndex);

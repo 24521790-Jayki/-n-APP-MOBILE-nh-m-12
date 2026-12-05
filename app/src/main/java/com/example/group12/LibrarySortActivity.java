@@ -13,12 +13,11 @@ import android.widget.RadioButton;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.group12.databinding.ActivityLibrarySortBinding;
-import com.example.group12.util.WindowInsetsHelper;
+import com.example.group12.util.BaseActivity;
 
-public class LibrarySortActivity extends AppCompatActivity {
+public class LibrarySortActivity extends BaseActivity {
 
     public static final String PREF_NAME = "library_prefs";
     public static final String KEY_SORT_TYPE = "pref_sort_type";
@@ -45,7 +44,7 @@ public class LibrarySortActivity extends AppCompatActivity {
         ActivityLibrarySortBinding binding = ActivityLibrarySortBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        WindowInsetsHelper.applyRootInsets(this, binding.getRoot(), false);
+        applyRootInsets(binding.getRoot(), false);
 
         preferences = getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
 

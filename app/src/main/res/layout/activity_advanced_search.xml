@@ -182,6 +182,26 @@
                         android:textColorHint="#9CA3AF"
                         android:textSize="14sp" />
                 </com.google.android.material.textfield.TextInputLayout>
+
+                <TextView
+                    android:id="@+id/tvGenreQuickPickLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginBottom="6dp"
+                    android:text="Chọn nhanh thể loại (EPUB)"
+                    android:textColor="#6B7280"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chipGroupGenres"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone"
+                    app:chipSpacing="6dp"
+                    app:singleLine="false"
+                    app:singleSelection="false" />
             </LinearLayout>
 
             <!-- Khối 3: Sắp xếp theo (ChipGroup) -->

@@ -14,6 +14,7 @@ public class Paragraph implements Serializable {
     private List<InlineSpan> inlineSpans;
     private String imageUrl; // For image paragraphs (disk file path, HTTP URL, or legacy base64)
     private String imageAltText; // Alt text for accessibility
+    private List<String> anchorIds = new ArrayList<>();
 
     public Paragraph() {
         this.sentences = new ArrayList<>();
@@ -86,4 +87,11 @@ public class Paragraph implements Serializable {
 
     public String getImageAltText() { return imageAltText; }
     public void setImageAltText(String imageAltText) { this.imageAltText = imageAltText; }
+
+    public List<String> getAnchorIds() {
+        return anchorIds != null ? anchorIds : new ArrayList<>();
+    }
+    public void setAnchorIds(List<String> anchorIds) {
+        this.anchorIds = anchorIds != null ? anchorIds : new ArrayList<>();
+    }
 }

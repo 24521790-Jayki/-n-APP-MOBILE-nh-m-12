@@ -9,7 +9,9 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.example.group12.R;
+import com.example.group12.util.BookCoverHelper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -54,6 +56,18 @@ public class AdvancedSearchAdapter extends RecyclerView.Adapter<AdvancedSearchAd
         holder.tvBookLanguage.setText("• " + item.getLanguage());
         holder.tvBookCoverInitial.setText(item.getInitial());
 
+        Object coverModel = BookCoverHelper.resolveGlideModel(item.getCoverPath());
+        if (holder.ivBookCover != null && coverModel != null) {
+            holder.ivBookCover.setVisibility(View.VISIBLE);
+            holder.tvBookCoverInitial.setVisibility(View.GONE);
+            Glide.with(holder.ivBookCover).load(coverModel).centerCrop().into(holder.ivBookCover);
+        } else if (holder.ivBookCover != null) {
+            Glide.with(holder.ivBookCover).clear(holder.ivBookCover);
+            holder.ivBookCover.setImageDrawable(null);
+            holder.ivBookCover.setVisibility(View.GONE);
+            holder.tvBookCoverInitial.setVisibility(View.VISIBLE);
+        }
+
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) {
                 listener.onItemClick(item);
@@ -68,7 +82,7 @@ public class AdvancedSearchAdapter extends RecyclerView.Adapter<AdvancedSearchAd
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
         TextView tvBookTitle, tvBookAuthor, tvBookCategory, tvBookStatus, tvBookRating, tvBookLanguage, tvBookCoverInitial;
-        ImageView btnBookmark;
+        ImageView ivBookCover, btnBookmark;
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -79,6 +93,7 @@ public class AdvancedSearchAdapter extends RecyclerView.Adapter<AdvancedSearchAd
             tvBookRating = itemView.findViewById(R.id.tvBookRating);
             tvBookLanguage = itemView.findViewById(R.id.tvBookLanguage);
             tvBookCoverInitial = itemView.findViewById(R.id.tvBookCoverInitial);
+            ivBookCover = itemView.findViewById(R.id.ivBookCover);
             btnBookmark = itemView.findViewById(R.id.btnBookmark);
         }
     }

@@ -64,9 +64,14 @@ public class ReaderParagraphAdapter
     private OnParagraphClickListener clickListener;
     private OnParagraphActionListener actionListener;
     private OnParagraphLongClickListener longClickListener;
+    private OnLinkClickListener linkClickListener;
 
     public interface OnParagraphClickListener {
         void onParagraphClick(int paragraphIndex);
+    }
+
+    public interface OnLinkClickListener {
+        void onLinkClick(String target);
     }
 
     public interface OnParagraphActionListener {
@@ -82,6 +87,10 @@ public class ReaderParagraphAdapter
 
     public void setOnParagraphClickListener(OnParagraphClickListener listener) {
         this.clickListener = listener;
+    }
+
+    public void setOnLinkClickListener(OnLinkClickListener listener) {
+        this.linkClickListener = listener;
     }
 
     public void setOnParagraphActionListener(OnParagraphActionListener listener) {
@@ -399,6 +408,11 @@ public class ReaderParagraphAdapter
                     @Override
                     public boolean onSingleTapConfirmed(@NonNull MotionEvent e) {
                         if (!hadSelectionOnDown[0] && !holder.txtParagraph.hasSelection()) {
+                            String linkTarget = TextPaginator.findLinkTargetAtTouch(holder.txtParagraph, e);
+                            if (linkTarget != null && linkClickListener != null) {
+                                linkClickListener.onLinkClick(linkTarget);
+                                return true;
+                            }
                             holder.txtParagraph.clearFocus();
                             notifyParagraphTap(holder);
                         }

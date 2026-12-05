@@ -33,6 +33,7 @@ import com.example.group12.db.entity.LocalAudiobookEntity;
 import com.example.group12.db.entity.ReadingProgress;
 import com.example.group12.service.AudiobookPlaybackService;
 import com.example.group12.util.AppExecutors;
+import com.example.group12.util.AudioImportValidator;
 import com.example.group12.util.WindowInsetsHelper;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -250,8 +251,7 @@ public class AudioLibraryActivity extends AppCompatActivity {
     }
 
     private void openAudioFilePicker() {
-        String[] mimeTypes = {"audio/*", "application/ogg", "application/octet-stream"};
-        audioFilePickerLauncher.launch(mimeTypes);
+        audioFilePickerLauncher.launch(AudioImportValidator.PICKER_MIME_TYPES);
     }
 
     private void importAudioFile(Uri uri) {
@@ -260,10 +260,38 @@ public class AudioLibraryActivity extends AppCompatActivity {
         } catch (Exception ignored) {
         }
 
-        Toast.makeText(this, "Đang nhập file âm thanh...", Toast.LENGTH_SHORT).show();
+        String mimeType = null;
+        try {
+            mimeType = getContentResolver().getType(uri);
+        } catch (Exception ignored) {
+        }
+        String previewName = queryDisplayName(uri);
+        if (!AudioImportValidator.isSupportedAudioCandidate(mimeType, previewName)) {
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle("Không phải tệp âm thanh")
+                    .setMessage("Vui lòng chọn tệp âm thanh hợp lệ (.mp3, .m4a, .m4b, .ogg, .wav, .flac).")
+                    .setPositiveButton("Đóng", null)
+                    .show();
+            return;
+        }
+
+        Toast.makeText(this, "Đang kiểm tra và nhập tệp âm thanh...", Toast.LENGTH_SHORT).show();
         AppExecutors.getInstance().io().execute(() -> {
-            String filename = queryDisplayName(uri);
-            String ext = extractExtension(filename);
+            AppDatabase db = AppDatabase.getInstance(getApplicationContext());
+            LocalAudiobookEntity existing = db.audiobookDao().findByUriSync(uri.toString());
+            if (existing != null) {
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    Toast.makeText(
+                            this,
+                            "\"" + existing.getTitle() + "\" đã có trong Thư viện Sách nói.",
+                            Toast.LENGTH_SHORT
+                    ).show();
+                });
+                return;
+            }
+
+            String ext = AudioImportValidator.extractExtension(previewName);
             if (ext.isEmpty()) ext = "mp3";
 
             File audioDir = new File(getFilesDir(), "audiobooks");
@@ -284,21 +312,30 @@ public class AudioLibraryActivity extends AppCompatActivity {
                     copied = destFile.exists() && destFile.length() > 0;
                 }
             } catch (Exception e) {
-                if (destFile.exists()) destFile.delete();
+                deleteQuietly(destFile);
             }
 
-            String title = stripExtension(filename);
+            if (!copied) {
+                deleteQuietly(destFile);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    Toast.makeText(this, "Không thể đọc tệp âm thanh đã chọn.", Toast.LENGTH_LONG).show();
+                });
+                return;
+            }
+
+            String title = AudioImportValidator.stripExtension(previewName);
             String author = "File âm thanh";
             long durationMs = 0L;
+            String hasAudioFlag = null;
             String coverPath = null;
+            File coverFile = null;
+            boolean metadataReadable;
 
             MediaMetadataRetriever retriever = new MediaMetadataRetriever();
             try {
-                if (copied) {
-                    retriever.setDataSource(destFile.getAbsolutePath());
-                } else {
-                    retriever.setDataSource(this, uri);
-                }
+                retriever.setDataSource(destFile.getAbsolutePath());
+                hasAudioFlag = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO);
                 String metaTitle = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE);
                 if (metaTitle != null && !metaTitle.trim().isEmpty()) {
                     title = metaTitle.trim();
@@ -314,17 +351,19 @@ public class AudioLibraryActivity extends AppCompatActivity {
                 if (durStr != null) {
                     durationMs = Long.parseLong(durStr);
                 }
+                metadataReadable = true;
                 byte[] pic = retriever.getEmbeddedPicture();
                 if (pic != null && pic.length > 0) {
                     File coverDir = new File(getFilesDir(), "audiobook_covers");
                     if (!coverDir.exists()) coverDir.mkdirs();
-                    File coverFile = new File(coverDir, "cover_" + now + ".jpg");
+                    coverFile = new File(coverDir, "cover_" + now + ".jpg");
                     try (FileOutputStream cfos = new FileOutputStream(coverFile)) {
                         cfos.write(pic);
                         coverPath = coverFile.getAbsolutePath();
                     }
                 }
             } catch (Exception ignored) {
+                metadataReadable = false;
             } finally {
                 try {
                     retriever.release();
@@ -332,11 +371,25 @@ public class AudioLibraryActivity extends AppCompatActivity {
                 }
             }
 
+            if (!metadataReadable || !AudioImportValidator.isValidAudioMetadata(hasAudioFlag, durationMs)) {
+                deleteQuietly(destFile);
+                deleteQuietly(coverFile);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    new MaterialAlertDialogBuilder(this)
+                            .setTitle("Tệp âm thanh không hợp lệ")
+                            .setMessage("Tệp bị hỏng, không có luồng âm thanh hoặc không thể phát được.")
+                            .setPositiveButton("Đóng", null)
+                            .show();
+                });
+                return;
+            }
+
             LocalAudiobookEntity entity = new LocalAudiobookEntity();
             entity.setTitle(title != null && !title.isEmpty() ? title : "Sách nói mới");
             entity.setAuthor(author);
             entity.setUriString(uri.toString());
-            entity.setFilePath(copied ? destFile.getAbsolutePath() : null);
+            entity.setFilePath(destFile.getAbsolutePath());
             entity.setFormat(ext.toUpperCase(Locale.ROOT));
             entity.setDurationMs(durationMs);
             entity.setPositionMs(0L);
@@ -345,19 +398,69 @@ public class AudioLibraryActivity extends AppCompatActivity {
             entity.setAddedAt(now);
             entity.setLastListenedAt(0L);
 
-            long insertedId = AppDatabase.getInstance(getApplicationContext()).audiobookDao().insert(entity);
+            if (AudioImportValidator.isShortAudioTrack(durationMs)) {
+                final File tempAudio = destFile;
+                final File tempCover = coverFile;
+                final long dur = durationMs;
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) {
+                        AppExecutors.getInstance().io().execute(() -> {
+                            deleteQuietly(tempAudio);
+                            deleteQuietly(tempCover);
+                        });
+                        return;
+                    }
+                    new MaterialAlertDialogBuilder(this)
+                            .setTitle("Tệp âm thanh ngắn")
+                            .setMessage("Tệp \"" + entity.getTitle() + "\" dài "
+                                    + AudioImportValidator.formatShortTime(dur)
+                                    + " (dưới 5 phút) — có thể là bản nhạc hoặc đoạn ghi âm ngắn chứ không phải sách nói.\n\nBạn vẫn muốn thêm vào Thư viện Sách nói?")
+                            .setPositiveButton("Vẫn thêm", (d, w) -> persistImportedAudiobook(entity, tempAudio, tempCover))
+                            .setNegativeButton("Hủy", (d, w) -> AppExecutors.getInstance().io().execute(() -> {
+                                deleteQuietly(tempAudio);
+                                deleteQuietly(tempCover);
+                            }))
+                            .setOnCancelListener(d -> AppExecutors.getInstance().io().execute(() -> {
+                                deleteQuietly(tempAudio);
+                                deleteQuietly(tempCover);
+                            }))
+                            .show();
+                });
+                return;
+            }
 
-            final String finalTitle = entity.getTitle();
+            persistImportedAudiobook(entity, destFile, coverFile);
+        });
+    }
+
+    private void persistImportedAudiobook(LocalAudiobookEntity entity, File audioFile, File coverFile) {
+        AppExecutors.getInstance().io().execute(() -> {
+            long insertedId = AppDatabase.getInstance(getApplicationContext())
+                    .audiobookDao()
+                    .insert(entity);
+
+            if (insertedId <= 0L) {
+                deleteQuietly(audioFile);
+                deleteQuietly(coverFile);
+            }
+
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                if (insertedId > 0) {
-                    Toast.makeText(this, "Đã thêm: " + finalTitle, Toast.LENGTH_SHORT).show();
+                if (insertedId > 0L) {
+                    Toast.makeText(this, "Đã thêm: " + entity.getTitle(), Toast.LENGTH_SHORT).show();
                     loadAudioLibraryData();
                 } else {
                     Toast.makeText(this, "Không thể nhập file audio", Toast.LENGTH_SHORT).show();
                 }
             });
         });
+    }
+
+    private static void deleteQuietly(File file) {
+        if (file != null && file.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            file.delete();
+        }
     }
 
     private void loadAudioLibraryData() {
@@ -449,14 +552,24 @@ public class AudioLibraryActivity extends AppCompatActivity {
                 }
             }
             if (serverBooks != null) {
+                com.example.group12.repository.BookRepository repo =
+                        com.example.group12.repository.BookRepository.getInstance(getApplicationContext());
                 for (Book b : serverBooks) {
                     if (seenBookIds.contains(b.getBookID())) continue;
                     seenBookIds.add(b.getBookID());
+                    repo.enrichBookFromEpubCache(b);
+                    String coverPath = b.getCoverImagePath();
+                    if (com.example.group12.util.BookCoverHelper.resolveGlideModel(coverPath) == null) {
+                        String cached = repo.getCachedCoverPath(b.getBookID());
+                        if (cached != null) {
+                            coverPath = cached;
+                        }
+                    }
                     items.add(buildTtsItem(
                             b.getBookID(),
                             b.getTitle(),
                             b.getAuthor(),
-                            b.getCoverImagePath(),
+                            coverPath,
                             0L,
                             progressMap.get(b.getBookID())
                     ));
@@ -538,29 +651,7 @@ public class AudioLibraryActivity extends AppCompatActivity {
         return result != null ? result : "audiobook.mp3";
     }
 
-    private String extractExtension(String filename) {
-        if (filename == null) return "";
-        int dot = filename.lastIndexOf('.');
-        if (dot >= 0 && dot < filename.length() - 1) {
-            return filename.substring(dot + 1).toLowerCase(Locale.ROOT);
-        }
-        return "";
-    }
-
-    private String stripExtension(String filename) {
-        if (filename == null) return "";
-        int dot = filename.lastIndexOf('.');
-        return dot > 0 ? filename.substring(0, dot) : filename;
-    }
-
     private String formatShortTime(long ms) {
-        long totalSec = Math.max(0L, ms / 1000L);
-        long hours = totalSec / 3600L;
-        long mins = (totalSec % 3600L) / 60L;
-        long secs = totalSec % 60L;
-        if (hours > 0) {
-            return String.format(Locale.US, "%d:%02d:%02d", hours, mins, secs);
-        }
-        return String.format(Locale.US, "%02d:%02d", mins, secs);
+        return AudioImportValidator.formatShortTime(ms);
     }
 }

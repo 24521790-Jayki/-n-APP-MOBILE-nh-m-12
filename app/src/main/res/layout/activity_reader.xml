@@ -281,33 +281,6 @@
                 </LinearLayout>
 
                 <LinearLayout
-                    android:id="@+id/btnQuote"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="?attr/selectableItemBackground"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:orientation="vertical"
-                    android:paddingVertical="4dp">
-
-                    <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:src="@drawable/ic_quote"
-                        app:tint="#2563EB" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Tạo Quote"
-                        android:textColor="#2563EB"
-                        android:textSize="10sp" />
-                </LinearLayout>
-
-                <LinearLayout
                     android:id="@+id/btnAiChat"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"

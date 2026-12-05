@@ -1,16 +1,79 @@
 package com.example.group12.util;
 
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.SystemBarStyle;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.ColorUtils;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 public final class WindowInsetsHelper {
 
+    private static final int LIGHT_NAV_SCRIM = Color.argb(0xE6, 0xFF, 0xFF, 0xFF);
+    private static final int DARK_NAV_SCRIM = Color.argb(0x80, 0x1B, 0x1B, 0x1B);
+    private static final int BAR_TYPES =
+            WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout();
+
     private WindowInsetsHelper() {
+    }
+
+    /**
+     * Bat edge-to-edge va chon mau icon system bar theo mau nen thuc te cua header/bottom bar
+     * (header xanh -> icon trang, header sang -> icon toi), khong phu thuoc che do toi cua he thong.
+     */
+    public static void enableEdgeToEdge(
+            AppCompatActivity activity,
+            View statusBarBackground,
+            View navigationBarBackground
+    ) {
+        enableEdgeToEdge(
+                activity,
+                isDarkBackground(statusBarBackground),
+                isDarkBackground(navigationBarBackground)
+        );
+    }
+
+    public static void enableEdgeToEdge(
+            AppCompatActivity activity,
+            boolean darkStatus,
+            boolean darkNav
+    ) {
+        if (activity == null) {
+            return;
+        }
+        EdgeToEdge.enable(
+                activity,
+                SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT, res -> darkStatus),
+                SystemBarStyle.auto(LIGHT_NAV_SCRIM, DARK_NAV_SCRIM, res -> darkNav)
+        );
+    }
+
+    /**
+     * Mot View nen (layout_height=0dp, nam tren cung, ve sau noi dung cuon) duoc keo dai
+     * bang chieu cao status bar, giu nen header phia sau status bar khi header da cuon mat.
+     */
+    public static void applyStatusBarScrim(View scrimView) {
+        if (scrimView == null) {
+            return;
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(scrimView, (v, windowInsets) -> {
+            int top = windowInsets.getInsets(BAR_TYPES).top;
+            ViewGroup.LayoutParams lp = v.getLayoutParams();
+            if (lp != null && lp.height != top) {
+                lp.height = top;
+                v.setLayoutParams(lp);
+            }
+            return windowInsets;
+        });
+        ViewCompat.requestApplyInsets(scrimView);
     }
 
     public static void applyRootInsets(
@@ -21,7 +84,7 @@ public final class WindowInsetsHelper {
         if (activity == null || rootView == null) {
             return;
         }
-        EdgeToEdge.enable(activity);
+        enableEdgeToEdge(activity, rootView, rootView);
 
         final int baseLeft = rootView.getPaddingLeft();
         final int baseTop = rootView.getPaddingTop();
@@ -29,9 +92,7 @@ public final class WindowInsetsHelper {
         final int baseBottom = rootView.getPaddingBottom();
 
         ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, windowInsets) -> {
-            Insets bars = windowInsets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
-            );
+            Insets bars = windowInsets.getInsets(BAR_TYPES);
             Insets ime = includeIme
                     ? windowInsets.getInsets(WindowInsetsCompat.Type.ime())
                     : Insets.NONE;
@@ -45,6 +106,7 @@ public final class WindowInsetsHelper {
             );
             return windowInsets;
         });
+        ViewCompat.requestApplyInsets(rootView);
     }
 
     public static void applyStandardInsets(
@@ -78,32 +140,19 @@ public final class WindowInsetsHelper {
         if (activity == null || rootView == null) {
             return;
         }
-        EdgeToEdge.enable(activity);
+        enableEdgeToEdge(
+                activity,
+                topHeaderView != null ? topHeaderView : rootView,
+                bottomBarView != null ? bottomBarView : rootView
+        );
 
-        final int topBaseLeft = topHeaderView != null ? topHeaderView.getPaddingLeft() : 0;
-        final int topBaseTop = topHeaderView != null ? topHeaderView.getPaddingTop() : 0;
-        final int topBaseRight = topHeaderView != null ? topHeaderView.getPaddingRight() : 0;
-        final int topBaseBottom = topHeaderView != null ? topHeaderView.getPaddingBottom() : 0;
-
-        final int bottomBaseLeft = bottomBarView != null ? bottomBarView.getPaddingLeft() : 0;
-        final int bottomBaseTop = bottomBarView != null ? bottomBarView.getPaddingTop() : 0;
-        final int bottomBaseRight = bottomBarView != null ? bottomBarView.getPaddingRight() : 0;
-        final int bottomBaseBottom = bottomBarView != null ? bottomBarView.getPaddingBottom() : 0;
-
-        final int contentBaseLeft = contentView != null ? contentView.getPaddingLeft() : 0;
-        final int contentBaseTop = contentView != null ? contentView.getPaddingTop() : 0;
-        final int contentBaseRight = contentView != null ? contentView.getPaddingRight() : 0;
-        final int contentBaseBottom = contentView != null ? contentView.getPaddingBottom() : 0;
-
-        final int emptyBaseLeft = emptyStateView != null ? emptyStateView.getPaddingLeft() : 0;
-        final int emptyBaseTop = emptyStateView != null ? emptyStateView.getPaddingTop() : 0;
-        final int emptyBaseRight = emptyStateView != null ? emptyStateView.getPaddingRight() : 0;
-        final int emptyBaseBottom = emptyStateView != null ? emptyStateView.getPaddingBottom() : 0;
+        final int[] topBase = basePadding(topHeaderView);
+        final int[] bottomBase = basePadding(bottomBarView);
+        final int[] contentBase = basePadding(contentView);
+        final int[] emptyBase = basePadding(emptyStateView);
 
         ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, windowInsets) -> {
-            Insets bars = windowInsets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
-            );
+            Insets bars = windowInsets.getInsets(BAR_TYPES);
             Insets ime = includeIme
                     ? windowInsets.getInsets(WindowInsetsCompat.Type.ime())
                     : Insets.NONE;
@@ -111,44 +160,80 @@ public final class WindowInsetsHelper {
 
             if (topHeaderView != null) {
                 topHeaderView.setPadding(
-                        topBaseLeft + bars.left,
-                        topBaseTop + bars.top,
-                        topBaseRight + bars.right,
-                        topBaseBottom
+                        topBase[0] + bars.left,
+                        topBase[1] + bars.top,
+                        topBase[2] + bars.right,
+                        topBase[3]
                 );
             }
 
             if (bottomBarView != null) {
                 bottomBarView.setPadding(
-                        bottomBaseLeft + bars.left,
-                        bottomBaseTop,
-                        bottomBaseRight + bars.right,
-                        bottomBaseBottom + bottom
+                        bottomBase[0] + bars.left,
+                        bottomBase[1],
+                        bottomBase[2] + bars.right,
+                        bottomBase[3] + bottom
                 );
             }
 
             int extraTop = (topHeaderView == null) ? bars.top : 0;
             int extraBottom = (bottomBarView == null) ? bottom : 0;
-
-            if (contentView != null) {
-                contentView.setPadding(
-                        contentBaseLeft + bars.left,
-                        contentBaseTop + extraTop,
-                        contentBaseRight + bars.right,
-                        contentBaseBottom + extraBottom
-                );
-            }
-
-            if (emptyStateView != null) {
-                emptyStateView.setPadding(
-                        emptyBaseLeft + bars.left,
-                        emptyBaseTop + extraTop,
-                        emptyBaseRight + bars.right,
-                        emptyBaseBottom + extraBottom
-                );
-            }
-
+            applyContentPadding(contentView, contentBase, bars, extraTop, extraBottom);
+            applyContentPadding(emptyStateView, emptyBase, bars, extraTop, extraBottom);
             return windowInsets;
         });
+        ViewCompat.requestApplyInsets(rootView);
+    }
+
+    private static void applyContentPadding(
+            View view,
+            int[] base,
+            Insets bars,
+            int extraTop,
+            int extraBottom
+    ) {
+        if (view == null) {
+            return;
+        }
+        view.setPadding(
+                base[0] + bars.left,
+                base[1] + extraTop,
+                base[2] + bars.right,
+                base[3] + extraBottom
+        );
+    }
+
+    private static int[] basePadding(View view) {
+        if (view == null) {
+            return new int[]{0, 0, 0, 0};
+        }
+        return new int[]{
+                view.getPaddingLeft(),
+                view.getPaddingTop(),
+                view.getPaddingRight(),
+                view.getPaddingBottom()
+        };
+    }
+
+    /** Lay mau nen dac (ColorDrawable) gan nhat, leo len View cha neu nen trong suot. */
+    private static boolean isDarkBackground(View view) {
+        return isDarkBackgroundAt(view, 0);
+    }
+
+    private static boolean isDarkBackgroundAt(View view, int depth) {
+        if (view == null || depth >= 6) {
+            return false;
+        }
+        Drawable background = view.getBackground();
+        if (background instanceof ColorDrawable) {
+            int color = ((ColorDrawable) background).getColor();
+            if (Color.alpha(color) >= 0x80) {
+                return ColorUtils.calculateLuminance(color) < 0.5;
+            }
+        } else if (background != null) {
+            return false;
+        }
+        ViewParent parent = view.getParent();
+        return parent instanceof View && isDarkBackgroundAt((View) parent, depth + 1);
     }
 }

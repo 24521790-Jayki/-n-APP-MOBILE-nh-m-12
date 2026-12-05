@@ -19,7 +19,6 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -48,12 +47,13 @@ import java.util.Locale;
 import java.util.Map;
 
 import com.example.group12.util.AppExecutors;
+import com.example.group12.util.BaseActivity;
 
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-public class LibraryActivity extends AppCompatActivity {
+public class LibraryActivity extends BaseActivity {
 
     private ActivityLibraryBinding binding;
     private BookAdapter bookAdapter;
@@ -106,14 +106,14 @@ public class LibraryActivity extends AppCompatActivity {
 
         libraryPrefs = getSharedPreferences(LibrarySettingsActivity.PREF_NAME, Context.MODE_PRIVATE);
 
-        com.example.group12.util.WindowInsetsHelper.applyStandardInsets(
-                this,
+        applyStandardInsets(
                 binding.getRoot(),
                 binding.topHeader,
                 binding.recyclerBooks,
                 binding.bottomNavContainer,
                 true
         );
+        applyStatusBarScrim(binding.statusBarScrim);
 
         setupRecyclerView();
         setupSearch();
@@ -449,13 +449,19 @@ public class LibraryActivity extends AppCompatActivity {
     }
 
     private void openReaderDirectly(Book book) {
-        Intent intent = new Intent(LibraryActivity.this, ReaderActivity.class);
+        Intent intent = new Intent(LibraryActivity.this, BookLoadingActivity.class);
         intent.putExtra("book_id", book.getBookID());
         if (book.getTitle() != null && !book.getTitle().isEmpty()) {
             intent.putExtra("book_title", book.getTitle());
         }
+        if (book.getAuthor() != null && !book.getAuthor().trim().isEmpty()) {
+            intent.putExtra("book_author", book.getAuthor().trim());
+        }
         if (book.getEpubStoragePath() != null && !book.getEpubStoragePath().isEmpty()) {
             intent.putExtra("book_epub_path", book.getEpubStoragePath());
+        }
+        if (book.getCoverImagePath() != null && !book.getCoverImagePath().trim().isEmpty()) {
+            intent.putExtra("book_cover_path", book.getCoverImagePath().trim());
         }
         startActivity(intent);
     }
@@ -472,6 +478,7 @@ public class LibraryActivity extends AppCompatActivity {
                 new BookRepository.DownloadCallback() {
                     @Override
                     public void onSuccess(File file) {
+                        BookRepository.getInstance(getApplicationContext()).enrichBookFromEpubCache(book);
                         runOnUiThread(() -> {
                             Toast.makeText(LibraryActivity.this, "Đã tải xong: " + book.getTitle(), Toast.LENGTH_SHORT).show();
                             bookAdapter.refreshFilter();
@@ -659,6 +666,9 @@ public class LibraryActivity extends AppCompatActivity {
         if (book.getEpubStoragePath() != null && !book.getEpubStoragePath().isEmpty()) {
             intent.putExtra("book_epub_path", book.getEpubStoragePath());
         }
+        if (book.getCoverImagePath() != null && !book.getCoverImagePath().trim().isEmpty()) {
+            intent.putExtra("book_cover_path", book.getCoverImagePath());
+        }
         startActivity(intent);
     }
 
@@ -703,6 +713,7 @@ public class LibraryActivity extends AppCompatActivity {
     private void loadLocalBooksAndRender(List<Book> serverBooks) {
         AppExecutors.getInstance().io().execute(() -> {
             AppDatabase db = AppDatabase.getInstance(getApplicationContext());
+            BookRepository repo = BookRepository.getInstance(getApplicationContext());
             List<BookEntity> localEntities = db.bookDao().getAllBooksSync();
             List<com.example.group12.db.entity.ReadingProgress> progressList = db.readingProgressDao().getAllProgressSync();
 
@@ -710,6 +721,31 @@ public class LibraryActivity extends AppCompatActivity {
             if (progressList != null) {
                 for (com.example.group12.db.entity.ReadingProgress p : progressList) {
                     progressMap.put(p.getBookId(), p);
+                }
+            }
+
+            Map<Integer, BookEntity> localMap = new java.util.HashMap<>();
+            if (localEntities != null) {
+                for (BookEntity entity : localEntities) {
+                    localMap.put(entity.getBookId(), entity);
+                }
+            }
+
+            for (Book b : serverBooks) {
+                repo.enrichBookFromEpubCache(b);
+                if (com.example.group12.util.BookCoverHelper.resolveGlideModel(b.getCoverImagePath()) == null) {
+                    String resolvedCover = null;
+                    BookEntity matched = localMap.get(b.getBookID());
+                    if (matched != null && matched.getCoverImagePath() != null
+                            && !matched.getCoverImagePath().trim().isEmpty()) {
+                        resolvedCover = matched.getCoverImagePath().trim();
+                    }
+                    if (resolvedCover == null) {
+                        resolvedCover = repo.getCachedCoverPath(b.getBookID());
+                    }
+                    if (resolvedCover != null && !resolvedCover.isEmpty()) {
+                        b.setCoverImagePath(resolvedCover);
+                    }
                 }
             }
 

@@ -66,8 +66,6 @@ dependencies {
     implementation(libs.commonmark)
     // Horizontal pagination view
     implementation(libs.viewpager2)
-    // On-device AI (Gemini Nano) via ML Kit GenAI Prompt API
-    implementation(libs.mlkit.genai)
     implementation(libs.activity.ktx)
     implementation(libs.appcompat)
     implementation(libs.constraintlayout)

@@ -137,10 +137,12 @@
                     android:background="@drawable/bg_book_cover_midnight">
 
                     <ImageView
+                        android:id="@+id/imgBookCover"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:contentDescription="Book Cover"
-                        android:scaleType="centerCrop" />
+                        android:scaleType="centerCrop"
+                        android:visibility="gone" />
 
                     <TextView
                         android:id="@+id/tvBookCoverTitle"

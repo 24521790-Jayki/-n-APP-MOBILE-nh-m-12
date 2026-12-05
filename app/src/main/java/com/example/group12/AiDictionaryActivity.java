@@ -147,7 +147,7 @@ public class AiDictionaryActivity extends AppCompatActivity {
         if (entries == null || entries.isEmpty()) {
             binding.tvDictCount.setText("0 từ");
             TextView hint = new TextView(this);
-            hint.setText("Cần AI (Gemini Nano / Gemini AI) để trích xuất từ vựng.");
+            hint.setText("Cần cấu hình OpenRouter API key (trong Cá nhân → Agents) để trích xuất từ vựng.");
             hint.setTextColor(0xFF9CA3AF);
             hint.setTextSize(12);
             hint.setPadding(0, 24, 0, 8);

@@ -9,6 +9,7 @@ import android.text.Spanned;
 import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.style.BackgroundColorSpan;
+import android.text.style.CharacterStyle;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.LeadingMarginSpan;
 import android.text.style.RelativeSizeSpan;
@@ -20,6 +21,8 @@ import android.text.style.TypefaceSpan;
 import android.text.style.UnderlineSpan;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
+import android.view.MotionEvent;
+import android.widget.TextView;
 
 import com.example.group12.db.entity.HighlightEntity;
 import com.example.group12.model.InlineSpan;
@@ -36,6 +39,52 @@ import java.util.Map;
  * line spacing, margins, paragraph spacing, inline spans, images, and user highlights.
  */
 public final class TextPaginator {
+
+    public static final class LinkTargetSpan extends CharacterStyle {
+        private final String target;
+
+        public LinkTargetSpan(String target) {
+            this.target = target != null ? target : "";
+        }
+
+        public String getTarget() {
+            return target;
+        }
+
+        @Override
+        public void updateDrawState(TextPaint tp) {
+            // Color and underline are applied by ForegroundColorSpan and UnderlineSpan
+        }
+    }
+
+    public static String findLinkTargetAtTouch(TextView widget, MotionEvent event) {
+        if (widget == null || event == null) return null;
+        return findLinkTargetAtLocalPoint(widget, event.getX(), event.getY());
+    }
+
+    public static String findLinkTargetAtLocalPoint(TextView widget, float rawLocalX, float rawLocalY) {
+        if (widget == null) return null;
+        CharSequence text = widget.getText();
+        if (!(text instanceof Spanned)) return null;
+        Layout layout = widget.getLayout();
+        if (layout == null) return null;
+
+        int x = (int) rawLocalX - widget.getTotalPaddingLeft() + widget.getScrollX();
+        int y = (int) rawLocalY - widget.getTotalPaddingTop() + widget.getScrollY();
+        if (y < 0 || y > layout.getHeight()) return null;
+
+        int line = layout.getLineForVertical(y);
+        if (x < layout.getLineLeft(line) || x > layout.getLineRight(line)) return null;
+
+        int offset = layout.getOffsetForHorizontal(line, x);
+        Spanned spanned = (Spanned) text;
+        LinkTargetSpan[] links = spanned.getSpans(offset, offset, LinkTargetSpan.class);
+        if (links != null && links.length > 0) {
+            String target = links[0].getTarget();
+            return target.isEmpty() ? null : target;
+        }
+        return null;
+    }
 
     public static class PageSlice {
         public final int paragraphIndex;
@@ -287,6 +336,9 @@ public final class TextPaginator {
                 case InlineSpan.TYPE_LINK:
                     ssb.setSpan(new ForegroundColorSpan(linkColor), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     ssb.setSpan(new UnderlineSpan(), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    if (span.getTarget() != null && !span.getTarget().trim().isEmpty()) {
+                        ssb.setSpan(new LinkTargetSpan(span.getTarget().trim()), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    }
                     break;
                 default:
                     break;

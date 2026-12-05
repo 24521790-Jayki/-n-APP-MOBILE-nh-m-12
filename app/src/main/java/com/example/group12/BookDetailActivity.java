@@ -19,6 +19,8 @@ import java.io.File;
 import com.example.group12.databinding.ActivityBookDetailBinding;
 import com.example.group12.model.BookChaptersResponse;
 import com.example.group12.model.Chapter;
+import com.example.group12.util.AppExecutors;
+import com.example.group12.util.BookCoverHelper;
 import com.example.group12.util.WindowInsetsHelper;
 
 import java.util.List;
@@ -35,6 +37,7 @@ public class BookDetailActivity extends AppCompatActivity {
     private String bookTitle = "";
     private String bookAuthor = "";
     private String bookEpubPath = "";
+    private String bookCoverPath = "";
     private SharedPreferences favPrefs;
 
     @Override
@@ -59,6 +62,7 @@ public class BookDetailActivity extends AppCompatActivity {
         bookTitle = getIntent().getStringExtra("book_title");
         bookAuthor = getIntent().getStringExtra("book_author");
         bookEpubPath = getIntent().getStringExtra("book_epub_path");
+        bookCoverPath = getIntent().getStringExtra("book_cover_path");
         String category = getIntent().getStringExtra("book_category");
         String description = getIntent().getStringExtra("book_description");
 
@@ -74,6 +78,11 @@ public class BookDetailActivity extends AppCompatActivity {
         }
         if (description != null && !description.isEmpty()) {
             binding.tvBookDescription.setText(description);
+        }
+
+        BookCoverHelper.loadCoverInto(binding.imgBookCover, binding.tvBookCoverTitle, bookTitle, bookCoverPath);
+        if (bookId != -1) {
+            resolveAndLoadCachedMetadata(bookId);
         }
 
         // Tải trạng thái yêu thích đã lưu
@@ -111,13 +120,19 @@ public class BookDetailActivity extends AppCompatActivity {
             ).show();
         });
 
-        // Nút Đọc sách ngay -> Chuyển sang ReaderActivity
+        // Nút Đọc sách ngay -> Chuyển sang màn hình loading với nền ảnh bìa sách
         binding.btnReadNow.setOnClickListener(v -> {
-            Intent intent = new Intent(BookDetailActivity.this, ReaderActivity.class);
+            Intent intent = new Intent(BookDetailActivity.this, BookLoadingActivity.class);
             if (bookId != -1) intent.putExtra("bookId", bookId);
             intent.putExtra("book_title", bookTitle);
+            if (bookAuthor != null && !bookAuthor.isEmpty()) {
+                intent.putExtra("book_author", bookAuthor);
+            }
             if (bookEpubPath != null && !bookEpubPath.isEmpty()) {
                 intent.putExtra("book_epub_path", bookEpubPath);
+            }
+            if (bookCoverPath != null && !bookCoverPath.isEmpty()) {
+                intent.putExtra("book_cover_path", bookCoverPath);
             }
             startActivity(intent);
         });
@@ -156,7 +171,64 @@ public class BookDetailActivity extends AppCompatActivity {
             if (updated.getDescription() != null) {
                 binding.tvBookDescription.setText(updated.getDescription());
             }
+            if (updated.getCoverImagePath() != null && !updated.getCoverImagePath().trim().isEmpty()) {
+                bookCoverPath = updated.getCoverImagePath().trim();
+                BookCoverHelper.loadCoverInto(binding.imgBookCover, binding.tvBookCoverTitle, bookTitle, bookCoverPath);
+                if (bookId != -1) {
+                    AppExecutors.getInstance().io().execute(() ->
+                            BookRepository.getInstance(this).cacheBookCoverPath(bookId, bookCoverPath));
+                }
+            }
         });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (bookId != -1) {
+            resolveAndLoadCachedMetadata(bookId);
+        }
+    }
+
+    private void resolveAndLoadCachedMetadata(int id) {
+        AppExecutors.getInstance().io().execute(() -> {
+            BookRepository repo = BookRepository.getInstance(getApplicationContext());
+            BookRepository.CachedEpubMetadata meta = repo.ensureMetadataExtractedFromEpub(id);
+            String fallbackCover = meta != null && !meta.coverPath.isEmpty()
+                    ? meta.coverPath
+                    : repo.getCachedCoverPath(id);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                applyExtractedMetadataToUi(meta, fallbackCover);
+            });
+        });
+    }
+
+    private void applyExtractedMetadataToUi(BookRepository.CachedEpubMetadata meta, String fallbackCover) {
+        boolean coverNeedsReload = false;
+        if (meta != null) {
+            if (com.example.group12.parser.EpubContentParser.isUsableTitle(meta.title)) {
+                bookTitle = meta.title;
+                binding.tvBookTitle.setText(bookTitle);
+                binding.tvBookCoverTitle.setText(bookTitle);
+            }
+            if (com.example.group12.parser.EpubContentParser.isUsableAuthor(meta.author)) {
+                bookAuthor = meta.author;
+                binding.tvBookAuthor.setText(bookAuthor);
+            }
+            if (!meta.joinedGenres.isEmpty()) {
+                binding.tvBookCategory.setText(meta.joinedGenres);
+            }
+        }
+        String candidateCover = (meta != null && !meta.coverPath.isEmpty()) ? meta.coverPath : fallbackCover;
+        if (candidateCover != null && !candidateCover.isEmpty()
+                && BookCoverHelper.resolveGlideModel(bookCoverPath) == null) {
+            bookCoverPath = candidateCover;
+            coverNeedsReload = true;
+        }
+        if (coverNeedsReload || (meta != null && com.example.group12.parser.EpubContentParser.isUsableTitle(meta.title))) {
+            BookCoverHelper.loadCoverInto(binding.imgBookCover, binding.tvBookCoverTitle, bookTitle, bookCoverPath);
+        }
     }
 
     private void updateFavoriteIcon() {
@@ -166,11 +238,17 @@ public class BookDetailActivity extends AppCompatActivity {
     }
 
     private void openReaderAtChapter(int chapterNumber, String chapterTitle) {
-        Intent intent = new Intent(BookDetailActivity.this, ReaderActivity.class);
+        Intent intent = new Intent(BookDetailActivity.this, BookLoadingActivity.class);
         if (bookId != -1) intent.putExtra("bookId", bookId);
         intent.putExtra("book_title", bookTitle);
+        if (bookAuthor != null && !bookAuthor.isEmpty()) {
+            intent.putExtra("book_author", bookAuthor);
+        }
         if (bookEpubPath != null && !bookEpubPath.isEmpty()) {
             intent.putExtra("book_epub_path", bookEpubPath);
+        }
+        if (bookCoverPath != null && !bookCoverPath.isEmpty()) {
+            intent.putExtra("book_cover_path", bookCoverPath);
         }
         intent.putExtra("chapter_number", chapterNumber);
         intent.putExtra("chapter_title", chapterTitle);
@@ -179,21 +257,33 @@ public class BookDetailActivity extends AppCompatActivity {
 
     private void preloadEpubCache(int bookId) {
         if (bookId <= 0) return;
-        new Thread(() -> {
+        AppExecutors.getInstance().io().execute(() -> {
             try {
                 BookRepository repo = BookRepository.getInstance(this);
                 if (!repo.isEpubDownloaded(bookId)) {
                     repo.downloadEpub(bookId, bookEpubPath, new BookRepository.DownloadCallback() {
                         @Override
-                        public void onSuccess(File file) {}
+                        public void onSuccess(File file) {
+                            BookRepository.CachedEpubMetadata meta = repo.ensureMetadataExtractedFromEpub(bookId);
+                            runOnUiThread(() -> {
+                                if (isFinishing() || isDestroyed()) return;
+                                applyExtractedMetadataToUi(meta, meta != null ? meta.coverPath : null);
+                            });
+                        }
 
                         @Override
                         public void onError(String message) {}
                     });
+                } else {
+                    BookRepository.CachedEpubMetadata meta = repo.ensureMetadataExtractedFromEpub(bookId);
+                    runOnUiThread(() -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        applyExtractedMetadataToUi(meta, meta != null ? meta.coverPath : null);
+                    });
                 }
             } catch (Exception ignored) {
             }
-        }).start();
+        });
     }
 
     private void loadBookChapters(int id) {

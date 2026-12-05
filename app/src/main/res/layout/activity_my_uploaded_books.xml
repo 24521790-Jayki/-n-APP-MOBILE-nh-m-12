@@ -85,7 +85,7 @@
                 android:paddingTop="6dp"
                 android:paddingEnd="16dp"
                 android:paddingBottom="6dp"
-                android:text="Tất cả (10)"
+                android:text="Tất cả (0)"
                 android:textColor="#FFFFFF"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -101,7 +101,7 @@
                 android:paddingTop="6dp"
                 android:paddingEnd="16dp"
                 android:paddingBottom="6dp"
-                android:text="Đã duyệt (8)"
+                android:text="Đã duyệt (0)"
                 android:textColor="#4B5563"
                 android:textSize="12sp" />
 
@@ -116,7 +116,7 @@
                 android:paddingTop="6dp"
                 android:paddingEnd="16dp"
                 android:paddingBottom="6dp"
-                android:text="Đang chờ duyệt (2)"
+                android:text="Đang chờ duyệt (0)"
                 android:textColor="#4B5563"
                 android:textSize="12sp" />
         </LinearLayout>

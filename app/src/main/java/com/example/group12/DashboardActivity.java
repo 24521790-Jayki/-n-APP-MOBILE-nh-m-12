@@ -8,8 +8,6 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
 
-import androidx.appcompat.app.AppCompatActivity;
-
 import com.example.group12.api.ApiClient;
 import com.example.group12.api.Book;
 import com.example.group12.api.BooksApi;
@@ -17,6 +15,9 @@ import com.example.group12.api.BooksResponse;
 import com.example.group12.api.SessionManager;
 import com.example.group12.databinding.ActivityDashboardBinding;
 import com.example.group12.repository.BookRepository;
+import com.example.group12.util.AppExecutors;
+import com.example.group12.util.BaseActivity;
+import com.example.group12.util.BookCoverHelper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +26,12 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-public class DashboardActivity extends AppCompatActivity {
+public class DashboardActivity extends BaseActivity {
+
+    @Override
+    protected boolean isDarkStatusBarHeader() {
+        return true;
+    }
 
     private ActivityDashboardBinding binding;
     private SessionManager sessionManager;
@@ -41,14 +47,14 @@ public class DashboardActivity extends AppCompatActivity {
         sessionManager = new SessionManager(this);
         repository = BookRepository.getInstance(this);
 
-        com.example.group12.util.WindowInsetsHelper.applyStandardInsets(
-                this,
+        applyStandardInsets(
                 binding.getRoot(),
                 binding.topHeader,
-                null,
+                binding.scrollContent,
                 binding.bottomNavContainer,
-                false
+                true
         );
+        applyStatusBarScrim(binding.statusBarScrim);
 
         // Hiển thị tên người dùng
         String fullName = sessionManager.getFullName();
@@ -146,6 +152,14 @@ public class DashboardActivity extends AppCompatActivity {
         com.example.group12.ui.audio.GlobalAudioMiniBarHelper.attach(this, binding.getRoot());
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (!recommendedBooks.isEmpty()) {
+            enrichAndRenderRecommendedCovers();
+        }
+    }
+
     private void disableTransitionAnimation() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0);
@@ -190,6 +204,12 @@ public class DashboardActivity extends AppCompatActivity {
             intent.putExtra("book_author", book.getAuthor());
             intent.putExtra("book_category", book.getCategoryName());
             intent.putExtra("book_description", book.getDescription());
+            if (book.getEpubStoragePath() != null && !book.getEpubStoragePath().isEmpty()) {
+                intent.putExtra("book_epub_path", book.getEpubStoragePath());
+            }
+            if (book.getCoverImagePath() != null && !book.getCoverImagePath().trim().isEmpty()) {
+                intent.putExtra("book_cover_path", book.getCoverImagePath());
+            }
         }
         startActivity(intent);
     }
@@ -207,25 +227,8 @@ public class DashboardActivity extends AppCompatActivity {
                     if (books != null && !books.isEmpty()) {
                         recommendedBooks.clear();
                         recommendedBooks.addAll(books);
-
-                        if (books.size() >= 1) {
-                            Book b1 = books.get(0);
-                            binding.tvRec1Title.setText(b1.getTitle());
-                            binding.tvRec1Cover.setText(b1.getTitle());
-                            binding.tvRec1Author.setText(b1.getAuthor() != null ? b1.getAuthor() : "Khuyết danh");
-                        }
-                        if (books.size() >= 2) {
-                            Book b2 = books.get(1);
-                            binding.tvRec2Title.setText(b2.getTitle());
-                            binding.tvRec2Cover.setText(b2.getTitle());
-                            binding.tvRec2Author.setText(b2.getAuthor() != null ? b2.getAuthor() : "Khuyết danh");
-                        }
-                        if (books.size() >= 3) {
-                            Book b3 = books.get(2);
-                            binding.tvRec3Title.setText(b3.getTitle());
-                            binding.tvRec3Cover.setText(b3.getTitle());
-                            binding.tvRec3Author.setText(b3.getAuthor() != null ? b3.getAuthor() : "Khuyết danh");
-                        }
+                        renderRecommendedBooks();
+                        enrichAndRenderRecommendedCovers();
                     }
                 }
             }
@@ -233,6 +236,45 @@ public class DashboardActivity extends AppCompatActivity {
             @Override
             public void onFailure(Call<BooksResponse> call, Throwable t) {
                 // Keep default recommendation UI
+            }
+        });
+    }
+
+    private void renderRecommendedBooks() {
+        if (binding == null || recommendedBooks.isEmpty()) return;
+        Book b1 = recommendedBooks.get(0);
+        binding.tvRec1Title.setText(b1.getTitle());
+        binding.tvRec1Author.setText(b1.getAuthor() != null ? b1.getAuthor() : "Khuyết danh");
+        BookCoverHelper.loadCoverInto(binding.imgRec1Cover, binding.tvRec1Cover, b1.getTitle(), b1.getCoverImagePath());
+        if (recommendedBooks.size() >= 2) {
+            Book b2 = recommendedBooks.get(1);
+            binding.tvRec2Title.setText(b2.getTitle());
+            binding.tvRec2Author.setText(b2.getAuthor() != null ? b2.getAuthor() : "Khuyết danh");
+            BookCoverHelper.loadCoverInto(binding.imgRec2Cover, binding.tvRec2Cover, b2.getTitle(), b2.getCoverImagePath());
+        }
+        if (recommendedBooks.size() >= 3) {
+            Book b3 = recommendedBooks.get(2);
+            binding.tvRec3Title.setText(b3.getTitle());
+            binding.tvRec3Author.setText(b3.getAuthor() != null ? b3.getAuthor() : "Khuyết danh");
+            BookCoverHelper.loadCoverInto(binding.imgRec3Cover, binding.tvRec3Cover, b3.getTitle(), b3.getCoverImagePath());
+        }
+    }
+
+    private void enrichAndRenderRecommendedCovers() {
+        final List<Book> snapshot = new ArrayList<>(recommendedBooks);
+        AppExecutors.getInstance().io().execute(() -> {
+            boolean updated = false;
+            for (Book b : snapshot) {
+                if (repository.enrichBookFromEpubCache(b)) {
+                    updated = true;
+                }
+            }
+            if (updated) {
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        renderRecommendedBooks();
+                    }
+                });
             }
         });
     }

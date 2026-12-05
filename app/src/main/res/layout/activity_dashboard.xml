@@ -10,6 +10,7 @@
 
     <!-- 1. VÙNG NỘI DUNG CHÍNH CUỘN Ở TRÊN -->
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/scrollContent"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_above="@id/bottomChromeContainer"
@@ -236,6 +237,14 @@
                                         android:layout_height="match_parent"
                                         android:background="@drawable/bg_book_cover_midnight">
 
+                                        <ImageView
+                                            android:id="@+id/imgRec1Cover"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="match_parent"
+                                            android:contentDescription="Bìa sách"
+                                            android:scaleType="centerCrop"
+                                            android:visibility="gone" />
+
                                         <TextView
                                             android:id="@+id/tvRec1Cover"
                                             android:layout_width="match_parent"
@@ -293,6 +302,14 @@
                                         android:layout_height="match_parent"
                                         android:background="@drawable/bg_book_cover_sunset">
 
+                                        <ImageView
+                                            android:id="@+id/imgRec2Cover"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="match_parent"
+                                            android:contentDescription="Bìa sách"
+                                            android:scaleType="centerCrop"
+                                            android:visibility="gone" />
+
                                         <TextView
                                             android:id="@+id/tvRec2Cover"
                                             android:layout_width="match_parent"
@@ -348,6 +365,14 @@
                                         android:layout_width="match_parent"
                                         android:layout_height="match_parent"
                                         android:background="@drawable/bg_book_cover_gold">
+
+                                        <ImageView
+                                            android:id="@+id/imgRec3Cover"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="match_parent"
+                                            android:contentDescription="Bìa sách"
+                                            android:scaleType="centerCrop"
+                                            android:visibility="gone" />
 
                                         <TextView
                                             android:id="@+id/tvRec3Cover"
@@ -838,4 +863,13 @@
         </LinearLayout>
 
     </LinearLayout>
+
+    <!-- Nen status bar: giu mau header khi header da cuon mat (chieu cao = inset status bar) -->
+    <View
+        android:id="@+id/statusBarScrim"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_alignParentTop="true"
+        android:background="#2563EB"
+        android:importantForAccessibility="no" />
 </RelativeLayout>

@@ -39,6 +39,7 @@ public class EpubMetadata {
     private String coverPath;
     private String coverBase64;
     private String coverType; // "EPUB3_PROPERTY", "EPUB2_META", "TITLE_PAGE", "PLACEHOLDER"
+    private final List<String> subjects = new ArrayList<>();
 
     private final Map<String, Provenance> fieldProvenance = new HashMap<>();
 
@@ -47,6 +48,31 @@ public class EpubMetadata {
         this.author = "";
         this.language = "vi";
         this.coverType = "NONE";
+    }
+
+    public List<String> getSubjects() { return subjects; }
+
+    public void addSubject(String subject) {
+        if (subject == null) return;
+        String clean = subject.trim();
+        if (clean.isEmpty()) return;
+        for (String existing : subjects) {
+            if (existing.equalsIgnoreCase(clean)) {
+                return;
+            }
+        }
+        subjects.add(clean);
+    }
+
+    public void addSubjects(List<String> list) {
+        if (list == null) return;
+        for (String s : list) {
+            addSubject(s);
+        }
+    }
+
+    public String getJoinedSubjects() {
+        return subjects.isEmpty() ? "" : String.join(", ", subjects);
     }
 
     // Getters and Setters

@@ -11,6 +11,7 @@ public class BookContent implements Serializable {
     private String title;
     private String author;
     private String coverImagePath;
+    private List<String> genres = new ArrayList<>();
     private List<Chapter> chapters;
 
     public BookContent() {
@@ -35,6 +36,16 @@ public class BookContent implements Serializable {
 
     public String getCoverImagePath() { return coverImagePath; }
     public void setCoverImagePath(String coverImagePath) { this.coverImagePath = coverImagePath; }
+
+    public List<String> getGenres() { return genres; }
+    public void setGenres(List<String> genres) {
+        this.genres = genres != null ? new ArrayList<>(genres) : new ArrayList<>();
+    }
+
+    public String getJoinedGenres() {
+        if (genres == null || genres.isEmpty()) return "";
+        return String.join(", ", genres);
+    }
 
     public List<Chapter> getChapters() { return chapters; }
     public void setChapters(List<Chapter> chapters) { this.chapters = chapters; }

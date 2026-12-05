@@ -1,12 +1,14 @@
 package com.example.group12.repository;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.util.Log;
 
 import androidx.lifecycle.LiveData;
 
 import com.example.group12.api.ApiClient;
+import com.example.group12.api.Book;
 import com.example.group12.api.BooksApi;
 import com.example.group12.api.ProgressResponse;
 import com.example.group12.db.AppDatabase;
@@ -18,15 +20,21 @@ import com.example.group12.db.entity.ReadingProgress;
 import com.example.group12.db.entity.ReadingSession;
 import com.example.group12.model.BookContent;
 import com.example.group12.parser.EpubContentParser;
+import com.example.group12.parser.EpubMetadata;
+import com.example.group12.util.BookCoverHelper;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import okhttp3.ResponseBody;
 import retrofit2.Call;
@@ -46,6 +54,7 @@ public class BookRepository {
     private final ExecutorService executor;
     private final BooksApi booksApi;
     private final LocalBookStorageManager localBookStorageManager;
+    private final Map<Integer, List<DownloadCallback>> inFlightDownloads = new HashMap<>();
 
     public interface DownloadCallback {
         void onSuccess(File file);
@@ -230,67 +239,102 @@ public class BookRepository {
     }
 
     public void downloadEpub(int bookId, String remoteEpubPath, DownloadCallback callback) {
-        executor.execute(() -> {
-            if (bookId <= 0) {
+        if (bookId <= 0) {
+            if (callback != null) {
+                callback.onError("Ma sach khong hop le de tai tu server (" + bookId + ")");
+            }
+            return;
+        }
+
+        synchronized (inFlightDownloads) {
+            List<DownloadCallback> waiters = inFlightDownloads.get(bookId);
+            if (waiters != null) {
                 if (callback != null) {
-                    callback.onError("Ma sach khong hop le de tai tu server (" + bookId + ")");
+                    waiters.add(callback);
                 }
                 return;
             }
+            List<DownloadCallback> newWaiters = new ArrayList<>();
+            if (callback != null) {
+                newWaiters.add(callback);
+            }
+            inFlightDownloads.put(bookId, newWaiters);
+        }
+
+        executor.execute(() -> {
+            File resultFile = null;
+            String errorMsg = null;
 
             try {
-                // 1. Neu co URL HTTP/HTTPS truc tiep trong EpubStoragePath thi uu tien thu tai truc tiep
-                String resolvedPath = remoteEpubPath;
-                if (resolvedPath == null || resolvedPath.trim().isEmpty()) {
-                    try {
-                        BookEntity entity = bookDao.getBookSync(bookId);
-                        if (entity != null) {
-                            resolvedPath = entity.getEpubStoragePath();
-                        }
-                    } catch (Exception ignored) {
-                    }
-                }
-
-                if (resolvedPath != null) {
-                    String trimmed = resolvedPath.trim();
-                    if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-                        File directFile = tryDownloadDirectUrl(bookId, trimmed);
-                        if (directFile != null) {
-                            markBookDownloaded(bookId);
-                            if (callback != null) callback.onSuccess(directFile);
-                            return;
-                        }
-                    }
-                }
-
-                // 2. Thu endpoint download EPUB cua API server: GET books/{id}/download
-                Call<ResponseBody> call = booksApi.downloadEpubFile(bookId);
-                Response<ResponseBody> response = call.execute();
-
-                if (response.isSuccessful() && response.body() != null) {
-                    okhttp3.MediaType contentType = response.body().contentType();
-                    if (contentType != null && isNonEpubTextContentType(contentType.toString())) {
-                        if (callback != null) {
-                            callback.onError("Server tra ve dinh dang khong phai EPUB (" + contentType + ")");
-                        }
-                        return;
-                    }
-                    try (InputStream is = response.body().byteStream()) {
-                        File savedFile = saveEpubFromStream(bookId, is);
-                        markBookDownloaded(bookId);
-                        if (callback != null) callback.onSuccess(savedFile);
-                    }
+                // Neu file da ton tai hop le trong luc cho thi dung ngay
+                if (isEpubDownloaded(bookId)) {
+                    ensureMetadataExtractedFromEpub(bookId);
+                    resultFile = getEpubFile(bookId);
                 } else {
-                    String errorText = readErrorBodyString(response.errorBody());
-                    String parsedMsg = extractServerErrorMessage(response.code(), errorText);
-                    if (callback != null) {
-                        callback.onError("Khong the tai file EPUB tu server (" + parsedMsg + ")");
+                    // 1. Neu co URL HTTP/HTTPS truc tiep trong EpubStoragePath thi uu tien thu tai truc tiep
+                    String resolvedPath = remoteEpubPath;
+                    if (resolvedPath == null || resolvedPath.trim().isEmpty()) {
+                        try {
+                            BookEntity entity = bookDao.getBookSync(bookId);
+                            if (entity != null) {
+                                resolvedPath = entity.getEpubStoragePath();
+                            }
+                        } catch (Exception ignored) {
+                        }
+                    }
+
+                    if (resolvedPath != null) {
+                        String trimmed = resolvedPath.trim();
+                        if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+                            File directFile = tryDownloadDirectUrl(bookId, trimmed);
+                            if (directFile != null) {
+                                markBookDownloaded(bookId);
+                                ensureMetadataExtractedFromEpub(bookId);
+                                resultFile = directFile;
+                            }
+                        }
+                    }
+
+                    if (resultFile == null) {
+                        // 2. Thu endpoint download EPUB cua API server: GET books/{id}/download
+                        Call<ResponseBody> call = booksApi.downloadEpubFile(bookId);
+                        Response<ResponseBody> response = call.execute();
+
+                        if (response.isSuccessful() && response.body() != null) {
+                            okhttp3.MediaType contentType = response.body().contentType();
+                            if (contentType != null && isNonEpubTextContentType(contentType.toString())) {
+                                errorMsg = "Server tra ve dinh dang khong phai EPUB (" + contentType + ")";
+                            } else {
+                                try (InputStream is = response.body().byteStream()) {
+                                    File savedFile = saveEpubFromStream(bookId, is);
+                                    markBookDownloaded(bookId);
+                                    ensureMetadataExtractedFromEpub(bookId);
+                                    resultFile = savedFile;
+                                }
+                            }
+                        } else {
+                            String errorText = readErrorBodyString(response.errorBody());
+                            String parsedMsg = extractServerErrorMessage(response.code(), errorText);
+                            errorMsg = "Khong the tai file EPUB tu server (" + parsedMsg + ")";
+                        }
                     }
                 }
             } catch (Exception e) {
                 Log.e(TAG, "Loi khi download file epub: " + e.getMessage(), e);
-                if (callback != null) {
-                    callback.onError("Loi ket noi tai file epub: " + e.getMessage());
+                errorMsg = "Loi ket noi tai file epub: " + e.getMessage();
+            }
+
+            List<DownloadCallback> callbacks;
+            synchronized (inFlightDownloads) {
+                callbacks = inFlightDownloads.remove(bookId);
+            }
+            if (callbacks != null) {
+                for (DownloadCallback cb : callbacks) {
+                    if (resultFile != null) {
+                        cb.onSuccess(resultFile);
+                    } else {
+                        cb.onError(errorMsg != null ? errorMsg : "Khong the tai file EPUB");
+                    }
                 }
             }
         });
@@ -322,7 +366,12 @@ public class BookRepository {
 
     public File saveEpubFromStream(int bookId, InputStream inputStream) throws IOException {
         File epubFile = getEpubFile(bookId);
-        File tempFile = new File(epubFile.getParentFile(), epubFile.getName() + ".tmp");
+        File parentDir = epubFile.getParentFile();
+        if (parentDir != null && !parentDir.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            parentDir.mkdirs();
+        }
+        File tempFile = File.createTempFile("epub_" + bookId + "_", ".tmp", parentDir);
 
         try (FileOutputStream fos = new FileOutputStream(tempFile)) {
             byte[] buffer = new byte[8192];
@@ -411,28 +460,296 @@ public class BookRepository {
         }
     }
 
+    private File getAssetsDirForBook(int bookId, File epubFile) {
+        File localBookDir = new File(context.getFilesDir(), "books/" + bookId);
+        if (epubFile != null && epubFile.getParentFile() != null && epubFile.getParentFile().equals(localBookDir)) {
+            return new File(localBookDir, "assets");
+        }
+        return new File(context.getCacheDir(), "epub_assets/book_" + Math.abs(bookId));
+    }
+
+    public String getCachedCoverPath(int bookId) {
+        if (bookId == 0) return null;
+        String cached = context.getSharedPreferences("epub_prefs", Context.MODE_PRIVATE)
+                .getString("epub_cover_" + bookId, null);
+        if (cached != null && !cached.trim().isEmpty()) {
+            File f = new File(cached);
+            if (f.exists() && f.length() > 0) {
+                return cached;
+            }
+        }
+        try {
+            BookEntity entity = bookDao.getBookSync(bookId);
+            if (entity != null && entity.getCoverImagePath() != null) {
+                String path = entity.getCoverImagePath().trim();
+                if (!path.isEmpty()) {
+                    if (path.startsWith("http://") || path.startsWith("https://")) {
+                        return path;
+                    }
+                    File f = new File(path);
+                    if (f.exists() && f.length() > 0) {
+                        return path;
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
+    public void cacheBookCoverPath(int bookId, String coverPath) {
+        if (bookId == 0 || coverPath == null) return;
+        String trimmed = coverPath.trim();
+        if (trimmed.isEmpty()) return;
+        context.getSharedPreferences("epub_prefs", Context.MODE_PRIVATE)
+                .edit()
+                .putString("epub_cover_" + bookId, trimmed)
+                .apply();
+        try {
+            BookEntity entity = bookDao.getBookSync(bookId);
+            if (entity != null && (entity.getCoverImagePath() == null || entity.getCoverImagePath().trim().isEmpty())) {
+                entity.setCoverImagePath(trimmed);
+                bookDao.updateBook(entity);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static final int META_CACHE_VERSION = 2;
+
+    public static class CachedEpubMetadata {
+        public final String title;
+        public final String author;
+        public final List<String> genres;
+        public final String joinedGenres;
+        public final String coverPath;
+
+        public CachedEpubMetadata(String title, String author, List<String> genres, String coverPath) {
+            this.title = title != null ? title.trim() : "";
+            this.author = author != null ? author.trim() : "";
+            this.genres = genres != null ? new ArrayList<>(genres) : new ArrayList<>();
+            this.joinedGenres = this.genres.isEmpty() ? "" : String.join(", ", this.genres);
+            this.coverPath = coverPath != null ? coverPath.trim() : "";
+        }
+    }
+
+    public CachedEpubMetadata getCachedMetadata(int bookId) {
+        if (bookId == 0) return null;
+        SharedPreferences prefs = context.getSharedPreferences("epub_prefs", Context.MODE_PRIVATE);
+        if (prefs.getInt("epub_meta_ver_" + bookId, 0) < META_CACHE_VERSION) {
+            return null;
+        }
+        String title = prefs.getString("epub_title_" + bookId, "");
+        String author = prefs.getString("epub_author_" + bookId, "");
+        String genresRaw = prefs.getString("epub_genres_" + bookId, "");
+        String cover = getCachedCoverPath(bookId);
+        List<String> genres = EpubContentParser.parseGenreTokens(genresRaw);
+        return new CachedEpubMetadata(title, author, genres, cover);
+    }
+
+    public void cacheMetadata(int bookId, EpubMetadata meta) {
+        if (bookId == 0 || meta == null) return;
+        String usableTitle = EpubContentParser.isUsableTitle(meta.getTitle()) ? meta.getTitle().trim() : "";
+        String usableAuthor = EpubContentParser.isUsableAuthor(meta.getAuthor()) ? meta.getAuthor().trim() : "";
+        String joinedGenres = meta.getJoinedSubjects();
+        String coverPath = meta.getCoverPath() != null ? meta.getCoverPath().trim() : "";
+        persistMetadata(bookId, usableTitle, usableAuthor, joinedGenres, coverPath);
+    }
+
+    public void cacheMetadataFromContent(int bookId, BookContent content) {
+        if (bookId == 0 || content == null) return;
+        String usableTitle = EpubContentParser.isUsableTitle(content.getTitle()) ? content.getTitle().trim() : "";
+        String usableAuthor = EpubContentParser.isUsableAuthor(content.getAuthor()) ? content.getAuthor().trim() : "";
+        String joinedGenres = content.getJoinedGenres();
+        String coverPath = content.getCoverImagePath() != null ? content.getCoverImagePath().trim() : "";
+        persistMetadata(bookId, usableTitle, usableAuthor, joinedGenres, coverPath);
+    }
+
+    private void persistMetadata(int bookId, String usableTitle, String usableAuthor, String joinedGenres, String coverPath) {
+        SharedPreferences.Editor editor = context.getSharedPreferences("epub_prefs", Context.MODE_PRIVATE).edit();
+        editor.putInt("epub_meta_ver_" + bookId, META_CACHE_VERSION);
+        editor.putString("epub_title_" + bookId, usableTitle);
+        editor.putString("epub_author_" + bookId, usableAuthor);
+        editor.putString("epub_genres_" + bookId, joinedGenres != null ? joinedGenres : "");
+        if (coverPath != null && !coverPath.isEmpty()) {
+            editor.putString("epub_cover_" + bookId, coverPath);
+        }
+        editor.apply();
+
+        try {
+            BookEntity entity = bookDao.getBookSync(bookId);
+            if (entity != null) {
+                boolean changed = false;
+                if (!usableTitle.isEmpty() && !usableTitle.equals(entity.getTitle())) {
+                    entity.setTitle(usableTitle);
+                    changed = true;
+                }
+                if (!usableAuthor.isEmpty() && !usableAuthor.equals(entity.getAuthor())) {
+                    entity.setAuthor(usableAuthor);
+                    changed = true;
+                }
+                if (joinedGenres != null && !joinedGenres.isEmpty() && !joinedGenres.equals(entity.getCategoryName())) {
+                    entity.setCategoryName(joinedGenres);
+                    changed = true;
+                }
+                if (coverPath != null && !coverPath.isEmpty()
+                        && (entity.getCoverImagePath() == null || entity.getCoverImagePath().trim().isEmpty())) {
+                    entity.setCoverImagePath(coverPath);
+                    changed = true;
+                }
+                if (changed) {
+                    bookDao.updateBook(entity);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    public CachedEpubMetadata ensureMetadataExtractedFromEpub(int bookId) {
+        if (bookId == 0) return null;
+        CachedEpubMetadata cached = getCachedMetadata(bookId);
+        if (cached != null) {
+            if (cached.coverPath.isEmpty() && isEpubDownloaded(bookId)) {
+                File epubFile = getEpubFile(bookId);
+                File assetsDir = getAssetsDirForBook(bookId, epubFile);
+                EpubMetadata meta = EpubContentParser.extractMetadataOnly(epubFile, assetsDir);
+                if (meta != null) {
+                    cacheMetadata(bookId, meta);
+                    return getCachedMetadata(bookId);
+                }
+            }
+            return cached;
+        }
+        if (!isEpubDownloaded(bookId)) {
+            return null;
+        }
+        File epubFile = getEpubFile(bookId);
+        File assetsDir = getAssetsDirForBook(bookId, epubFile);
+        EpubMetadata meta = EpubContentParser.extractMetadataOnly(epubFile, assetsDir);
+        if (meta != null) {
+            cacheMetadata(bookId, meta);
+            return getCachedMetadata(bookId);
+        }
+        return null;
+    }
+
+    public String ensureCoverExtractedFromEpub(int bookId) {
+        CachedEpubMetadata meta = ensureMetadataExtractedFromEpub(bookId);
+        if (meta != null && !meta.coverPath.isEmpty()) {
+            return meta.coverPath;
+        }
+        return getCachedCoverPath(bookId);
+    }
+
+    public boolean enrichBookFromEpubCache(Book book) {
+        if (book == null || book.getBookID() == 0) return false;
+        CachedEpubMetadata meta = ensureMetadataExtractedFromEpub(book.getBookID());
+        if (meta == null) return false;
+
+        boolean changed = false;
+        if (EpubContentParser.isUsableTitle(meta.title) && !meta.title.equals(book.getTitle())) {
+            book.setTitle(meta.title);
+            changed = true;
+        }
+        if (EpubContentParser.isUsableAuthor(meta.author) && !meta.author.equals(book.getAuthor())) {
+            book.setAuthor(meta.author);
+            changed = true;
+        }
+        if (!meta.joinedGenres.isEmpty()) {
+            if (book.getServerCategoryName() == null && book.getCategoryName() != null) {
+                book.setServerCategoryName(book.getCategoryName());
+            }
+            if (!meta.joinedGenres.equals(book.getCategoryName())) {
+                book.setCategoryName(meta.joinedGenres);
+                changed = true;
+            }
+        }
+        if (!meta.coverPath.isEmpty() && BookCoverHelper.resolveGlideModel(book.getCoverImagePath()) == null) {
+            book.setCoverImagePath(meta.coverPath);
+            changed = true;
+        }
+        return changed;
+    }
+
+    public List<String> getAllDiscoveredGenres() {
+        Map<String, String> uniqueGenres = new LinkedHashMap<>();
+
+        try {
+            List<BookEntity> entities = bookDao.getAllBooksSync();
+            if (entities != null) {
+                for (BookEntity entity : entities) {
+                    if (entity.getBookId() != 0 && isEpubDownloaded(entity.getBookId())) {
+                        CachedEpubMetadata meta = ensureMetadataExtractedFromEpub(entity.getBookId());
+                        if (meta != null) {
+                            for (String g : meta.genres) {
+                                uniqueGenres.putIfAbsent(g.toLowerCase(Locale.ROOT), g);
+                            }
+                        }
+                    }
+                    for (String g : EpubContentParser.parseGenreTokens(entity.getCategoryName())) {
+                        uniqueGenres.putIfAbsent(g.toLowerCase(Locale.ROOT), g);
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+
+        File epubDir = new File(context.getFilesDir(), "epubs");
+        File[] epubFiles = epubDir.exists() ? epubDir.listFiles() : null;
+        if (epubFiles != null) {
+            for (File f : epubFiles) {
+                String name = f.getName();
+                if (!name.startsWith("book_") || !name.endsWith(".epub")) continue;
+                try {
+                    int id = Integer.parseInt(name.substring(5, name.length() - 5));
+                    if (f.isFile() && isValidZipEpubFile(f)) {
+                        CachedEpubMetadata meta = ensureMetadataExtractedFromEpub(id);
+                        if (meta != null) {
+                            for (String g : meta.genres) {
+                                uniqueGenres.putIfAbsent(g.toLowerCase(Locale.ROOT), g);
+                            }
+                        }
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
+        File booksDir = new File(context.getFilesDir(), "books");
+        File[] bookDirs = booksDir.exists() ? booksDir.listFiles() : null;
+        if (bookDirs != null) {
+            for (File dir : bookDirs) {
+                if (!dir.isDirectory()) continue;
+                try {
+                    int id = Integer.parseInt(dir.getName());
+                    File source = new File(dir, "source.epub");
+                    if (source.exists() && isValidZipEpubFile(source)) {
+                        CachedEpubMetadata meta = ensureMetadataExtractedFromEpub(id);
+                        if (meta != null) {
+                            for (String g : meta.genres) {
+                                uniqueGenres.putIfAbsent(g.toLowerCase(Locale.ROOT), g);
+                            }
+                        }
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
+
+        List<String> sorted = new ArrayList<>(uniqueGenres.values());
+        sorted.sort(String.CASE_INSENSITIVE_ORDER);
+        return sorted;
+    }
+
     public BookContent parseEpub(int bookId) {
         File epubFile = getEpubFile(bookId);
         if (!epubFile.exists()) {
             return null;
         }
-        File assetsDir;
-        File localBookDir = new File(context.getFilesDir(), "books/" + bookId);
-        if (epubFile.getParentFile() != null && epubFile.getParentFile().equals(localBookDir)) {
-            assetsDir = new File(localBookDir, "assets");
-        } else {
-            assetsDir = new File(context.getCacheDir(), "epub_assets/book_" + Math.abs(bookId));
-        }
+        File assetsDir = getAssetsDirForBook(bookId, epubFile);
         BookContent content = EpubContentParser.parse(epubFile, bookId, assetsDir);
-        if (content != null && content.getCoverImagePath() != null && !content.getCoverImagePath().isEmpty()) {
-            try {
-                BookEntity entity = bookDao.getBookSync(bookId);
-                if (entity != null && (entity.getCoverImagePath() == null || entity.getCoverImagePath().trim().isEmpty())) {
-                    entity.setCoverImagePath(content.getCoverImagePath());
-                    bookDao.updateBook(entity);
-                }
-            } catch (Exception ignored) {
-            }
+        if (content != null) {
+            cacheMetadataFromContent(bookId, content);
         }
         return content;
     }

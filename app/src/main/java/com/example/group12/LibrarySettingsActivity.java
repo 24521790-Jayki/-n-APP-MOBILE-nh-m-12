@@ -9,12 +9,11 @@ import android.view.Window;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.group12.databinding.ActivityLibrarySettingsBinding;
-import com.example.group12.util.WindowInsetsHelper;
+import com.example.group12.util.BaseActivity;
 
-public class LibrarySettingsActivity extends AppCompatActivity {
+public class LibrarySettingsActivity extends BaseActivity {
 
     public static final String PREF_NAME = "library_prefs";
     public static final String KEY_DISPLAY_MODE = "pref_display_mode";
@@ -32,7 +31,7 @@ public class LibrarySettingsActivity extends AppCompatActivity {
         binding = ActivityLibrarySettingsBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        WindowInsetsHelper.applyRootInsets(this, binding.getRoot(), false);
+        applyRootInsets(binding.getRoot(), false);
 
         preferences = getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
 

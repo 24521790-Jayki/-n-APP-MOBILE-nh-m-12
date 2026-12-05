@@ -24,14 +24,21 @@ import com.example.group12.api.BooksApi;
 import com.example.group12.api.BooksResponse;
 import com.example.group12.api.SessionManager;
 import com.example.group12.databinding.ActivitySearchResultsBinding;
+import com.example.group12.db.AppDatabase;
+import com.example.group12.db.entity.BookEntity;
+import com.example.group12.parser.EpubContentParser;
+import com.example.group12.repository.BookRepository;
+import com.example.group12.util.AppExecutors;
 import com.example.group12.util.WindowInsetsHelper;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -126,6 +133,15 @@ public class SearchResultsActivity extends AppCompatActivity {
             intent.putExtra("book_title", item.getTitle());
             intent.putExtra("book_author", item.getAuthor());
             intent.putExtra("book_category", item.getTag());
+            if (item.getDescription() != null && !item.getDescription().isEmpty()) {
+                intent.putExtra("book_description", item.getDescription());
+            }
+            if (item.getEpubStoragePath() != null && !item.getEpubStoragePath().isEmpty()) {
+                intent.putExtra("book_epub_path", item.getEpubStoragePath());
+            }
+            if (item.getCoverPath() != null && !item.getCoverPath().isEmpty()) {
+                intent.putExtra("book_cover_path", item.getCoverPath());
+            }
             startActivity(intent);
         });
 
@@ -174,76 +190,127 @@ public class SearchResultsActivity extends AppCompatActivity {
             api.getBooks("Bearer " + token).enqueue(new Callback<BooksResponse>() {
                 @Override
                 public void onResponse(Call<BooksResponse> call, Response<BooksResponse> response) {
-                    if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
-                        List<Book> books = response.body().getData();
-                        if (books != null && !books.isEmpty()) {
-                            allBooks.clear();
-                            allAuthors.clear();
-
-                            Map<String, Integer> authorBookCount = new HashMap<>();
-
-                            for (Book b : books) {
-                                String tag = b.getCategoryName() != null ? b.getCategoryName() : "Sách điện tử";
-                                String author = b.getAuthor() != null && !b.getAuthor().trim().isEmpty() ? b.getAuthor() : "Khuyết danh";
-
-                                // Fix NPE: safe title handling
-                                String title = b.getTitle();
-                                if (title == null) title = "Không tiêu đề";
-
-                                String initial = "BK";
-                                if (!title.trim().isEmpty()) {
-                                    initial = title.trim().substring(0, Math.min(2, title.trim().length())).toUpperCase(Locale.getDefault());
-                                }
-
-                                allBooks.add(new SearchResultItem(
-                                        b.getBookID(),
-                                        title,
-                                        author,
-                                        tag,
-                                        "4.9",
-                                        "(250 đánh giá)",
-                                        initial
-                                ));
-
-                                authorBookCount.put(author, authorBookCount.getOrDefault(author, 0) + 1);
-                            }
-
-                            for (Map.Entry<String, Integer> entry : authorBookCount.entrySet()) {
-                                String authorName = entry.getKey();
-                                String initial = "TG";
-                                if (authorName != null && !authorName.trim().isEmpty()) {
-                                    initial = authorName.trim().substring(0, Math.min(2, authorName.trim().length())).toUpperCase(Locale.getDefault());
-                                }
-                                allAuthors.add(new AuthorSearchItem(
-                                        authorName,
-                                        entry.getValue() + " tác phẩm trên Trạm đọc",
-                                        initial
-                                ));
-                            }
-                        }
-                    }
-                    applyCurrentSort();
-                    applyFilterAndSearch(
-                            binding.edtSearchQuery.getText() != null
-                                    ? binding.edtSearchQuery.getText().toString().trim()
-                                    : initialQuery,
-                            currentFilter
-                    );
+                    List<Book> books = (response.isSuccessful()
+                            && response.body() != null
+                            && response.body().isSuccess())
+                            ? response.body().getData()
+                            : null;
+                    enrichAndBindSearchData(books, initialQuery);
                 }
 
                 @Override
                 public void onFailure(Call<BooksResponse> call, Throwable t) {
-                    applyFilterAndSearch(
-                            binding.edtSearchQuery.getText() != null
-                                    ? binding.edtSearchQuery.getText().toString().trim()
-                                    : initialQuery,
-                            currentFilter
-                    );
+                    enrichAndBindSearchData(null, initialQuery);
                 }
             });
         } else {
-            applyFilterAndSearch(initialQuery, currentFilter);
+            enrichAndBindSearchData(null, initialQuery);
         }
+    }
+
+    private void enrichAndBindSearchData(List<Book> serverBooks, String initialQuery) {
+        AppExecutors.getInstance().io().execute(() -> {
+            BookRepository repo = BookRepository.getInstance(getApplicationContext());
+            AppDatabase db = AppDatabase.getInstance(getApplicationContext());
+            List<SearchResultItem> builtBooks = new ArrayList<>();
+            Map<String, Integer> authorBookCount = new HashMap<>();
+            Set<Integer> seenIds = new HashSet<>();
+
+            if (serverBooks != null) {
+                for (Book b : serverBooks) {
+                    seenIds.add(b.getBookID());
+                    repo.enrichBookFromEpubCache(b);
+                    String tag = (b.getCategoryName() != null && !b.getCategoryName().trim().isEmpty())
+                            ? b.getCategoryName().trim() : "Sách điện tử";
+                    String author = (b.getAuthor() != null && !b.getAuthor().trim().isEmpty())
+                            ? b.getAuthor().trim() : "Khuyết danh";
+                    String title = (b.getTitle() != null && !b.getTitle().trim().isEmpty())
+                            ? b.getTitle().trim() : "Không tiêu đề";
+                    String initial = title.substring(0, Math.min(2, title.length())).toUpperCase(Locale.getDefault());
+
+                    builtBooks.add(new SearchResultItem(
+                            b.getBookID(),
+                            title,
+                            author,
+                            tag,
+                            b.getServerCategoryName(),
+                            "4.9",
+                            "(250 đánh giá)",
+                            initial,
+                            b.getCoverImagePath(),
+                            b.getDescription(),
+                            b.getEpubStoragePath()
+                    ));
+                    authorBookCount.put(author, authorBookCount.getOrDefault(author, 0) + 1);
+                }
+            }
+
+            List<BookEntity> localEntities = db.bookDao().getAllBooksSync();
+            if (localEntities != null) {
+                for (BookEntity entity : localEntities) {
+                    if (seenIds.contains(entity.getBookId())) continue;
+                    seenIds.add(entity.getBookId());
+                    BookRepository.CachedEpubMetadata meta = repo.ensureMetadataExtractedFromEpub(entity.getBookId());
+                    String title = (meta != null && EpubContentParser.isUsableTitle(meta.title))
+                            ? meta.title
+                            : (entity.getTitle() != null && !entity.getTitle().trim().isEmpty() ? entity.getTitle().trim() : "Không tiêu đề");
+                    String author = (meta != null && EpubContentParser.isUsableAuthor(meta.author))
+                            ? meta.author
+                            : (entity.getAuthor() != null && !entity.getAuthor().trim().isEmpty() ? entity.getAuthor().trim() : "Khuyết danh");
+                    String tag = (meta != null && !meta.joinedGenres.isEmpty())
+                            ? meta.joinedGenres
+                            : (entity.getCategoryName() != null && !entity.getCategoryName().trim().isEmpty() ? entity.getCategoryName().trim() : "Cục bộ");
+                    String coverPath = (entity.getCoverImagePath() != null && !entity.getCoverImagePath().trim().isEmpty())
+                            ? entity.getCoverImagePath()
+                            : (meta != null ? meta.coverPath : null);
+                    String initial = title.substring(0, Math.min(2, title.length())).toUpperCase(Locale.getDefault());
+
+                    builtBooks.add(new SearchResultItem(
+                            entity.getBookId(),
+                            title,
+                            author,
+                            tag,
+                            null,
+                            "4.9",
+                            "(Sách cục bộ)",
+                            initial,
+                            coverPath,
+                            entity.getDescription(),
+                            entity.getEpubStoragePath()
+                    ));
+                    authorBookCount.put(author, authorBookCount.getOrDefault(author, 0) + 1);
+                }
+            }
+
+            List<AuthorSearchItem> builtAuthors = new ArrayList<>();
+            for (Map.Entry<String, Integer> entry : authorBookCount.entrySet()) {
+                String authorName = entry.getKey();
+                String initial = "TG";
+                if (authorName != null && !authorName.trim().isEmpty()) {
+                    initial = authorName.trim().substring(0, Math.min(2, authorName.trim().length())).toUpperCase(Locale.getDefault());
+                }
+                builtAuthors.add(new AuthorSearchItem(
+                        authorName,
+                        entry.getValue() + " tác phẩm trên Trạm đọc",
+                        initial
+                ));
+            }
+
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                allBooks.clear();
+                allBooks.addAll(builtBooks);
+                allAuthors.clear();
+                allAuthors.addAll(builtAuthors);
+                applyCurrentSort();
+                applyFilterAndSearch(
+                        binding.edtSearchQuery.getText() != null
+                                ? binding.edtSearchQuery.getText().toString().trim()
+                                : initialQuery,
+                        currentFilter
+                );
+            });
+        });
     }
 
     private void setupChipFilters() {
@@ -291,10 +358,9 @@ public class SearchResultsActivity extends AppCompatActivity {
         chip.setTypeface(null, Typeface.NORMAL);
     }
 
-
     private void applyFilterAndSearch(String query, String filterType) {
         updateChipStyles(filterType);
-        String lowerQuery = query != null ? query.toLowerCase(Locale.getDefault()) : "";
+        String lowerQuery = query != null ? query.trim().toLowerCase(Locale.getDefault()) : "";
 
         if (filterType.equals("author")) {
             binding.rvSearchResults.setAdapter(authorAdapter);
@@ -321,16 +387,29 @@ public class SearchResultsActivity extends AppCompatActivity {
             binding.rvSearchResults.setAdapter(bookAdapter);
             List<SearchResultItem> filteredBooks = new ArrayList<>();
             for (SearchResultItem book : allBooks) {
-                boolean matchesQuery = lowerQuery.isEmpty()
-                        || book.getTitle().toLowerCase(Locale.getDefault()).contains(lowerQuery)
-                        || book.getAuthor().toLowerCase(Locale.getDefault()).contains(lowerQuery)
-                        || book.getTag().toLowerCase(Locale.getDefault()).contains(lowerQuery);
+                String lowerTag = book.getTag() != null ? book.getTag().toLowerCase(Locale.getDefault()) : "";
+                String lowerServerCat = book.getServerCategory() != null
+                        ? book.getServerCategory().toLowerCase(Locale.getDefault()) : "";
+
+                boolean matchesQuery;
+                if (lowerQuery.isEmpty()) {
+                    matchesQuery = true;
+                } else if ("title".equals(filterType)) {
+                    matchesQuery = book.getTitle().toLowerCase(Locale.getDefault()).contains(lowerQuery);
+                } else if ("category".equals(filterType)) {
+                    matchesQuery = lowerTag.contains(lowerQuery) || lowerServerCat.contains(lowerQuery);
+                } else {
+                    matchesQuery = book.getTitle().toLowerCase(Locale.getDefault()).contains(lowerQuery)
+                            || book.getAuthor().toLowerCase(Locale.getDefault()).contains(lowerQuery)
+                            || lowerTag.contains(lowerQuery)
+                            || lowerServerCat.contains(lowerQuery);
+                }
 
                 boolean matchesType = true;
                 if (filterType.equals("audio")) {
-                    matchesType = book.getTag().toLowerCase(Locale.getDefault()).contains("audio") || book.getTag().toLowerCase(Locale.getDefault()).contains("sách nói");
+                    matchesType = lowerTag.contains("audio") || lowerTag.contains("sách nói");
                 } else if (filterType.equals("ebook")) {
-                    matchesType = !book.getTag().toLowerCase(Locale.getDefault()).contains("audio") && !book.getTag().toLowerCase(Locale.getDefault()).contains("sách nói");
+                    matchesType = !lowerTag.contains("audio") && !lowerTag.contains("sách nói");
                 }
 
                 if (matchesQuery && matchesType) {
@@ -341,8 +420,10 @@ public class SearchResultsActivity extends AppCompatActivity {
 
             int count = filteredBooks.size();
             String typeName = "Tất cả";
-            if (filterType.equals("audio")) typeName = "Sách nói";
-            else if (filterType.equals("ebook")) typeName = "Ebook";
+            if ("audio".equals(filterType)) typeName = "Sách nói";
+            else if ("ebook".equals(filterType)) typeName = "Ebook";
+            else if ("category".equals(filterType)) typeName = "Thể loại";
+            else if ("title".equals(filterType)) typeName = "Tên sách";
 
             if (count > 0) {
                 binding.tvResultCount.setText("Tìm thấy " + count + " kết quả cho \"" + typeName + "\"" + (query.isEmpty() ? "" : " (" + query + ")"));

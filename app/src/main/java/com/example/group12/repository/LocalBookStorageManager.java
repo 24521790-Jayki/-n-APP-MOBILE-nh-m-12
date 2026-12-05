@@ -139,15 +139,29 @@ public class LocalBookStorageManager {
             // 7. Create & Persist Local BookEntity
             BookEntity bookEntity = new BookEntity();
             bookEntity.setBookId(localBookId);
-            bookEntity.setTitle(parsedContent.getTitle() != null ? parsedContent.getTitle() : originalFilename);
-            bookEntity.setAuthor(parsedContent.getAuthor() != null ? parsedContent.getAuthor() : "Tác giả chưa xác định");
+            String parsedTitle = parsedContent != null ? parsedContent.getTitle() : null;
+            String fallbackName = originalFilename != null
+                    ? originalFilename.replaceFirst("(?i)\\.epub$", "").trim()
+                    : "Sách cục bộ";
+            if (!EpubContentParser.isUsableTitle(parsedTitle)) {
+                parsedTitle = fallbackName;
+            }
+            bookEntity.setTitle(parsedTitle);
+            String parsedAuthor = parsedContent != null ? parsedContent.getAuthor() : null;
+            bookEntity.setAuthor(EpubContentParser.isUsableAuthor(parsedAuthor)
+                    ? parsedAuthor.trim()
+                    : "Tác giả chưa xác định");
+            String joinedGenres = parsedContent != null ? parsedContent.getJoinedGenres() : "";
+            if (!joinedGenres.isEmpty()) {
+                bookEntity.setCategoryName(joinedGenres);
+            }
             bookEntity.setSourceType(BookEntity.SOURCE_LOCAL);
             bookEntity.setSha256Hash(sha256Hash);
             bookEntity.setOriginalFilename(originalFilename);
             bookEntity.setEpubOriginalName(originalFilename);
             bookEntity.setEpubStoragePath(targetFile.getAbsolutePath());
             bookEntity.setEpubSizeBytes(targetFile.length());
-            if (parsedContent.getCoverImagePath() != null && !parsedContent.getCoverImagePath().isEmpty()) {
+            if (parsedContent != null && parsedContent.getCoverImagePath() != null && !parsedContent.getCoverImagePath().isEmpty()) {
                 bookEntity.setCoverImagePath(parsedContent.getCoverImagePath());
             }
             bookEntity.setParsedStatus("PARSED");

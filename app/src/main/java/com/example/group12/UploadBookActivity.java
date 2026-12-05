@@ -332,6 +332,11 @@ public class UploadBookActivity extends AppCompatActivity {
                 binding.btnDeleteBook.setEnabled(true);
 
                 if (response.isSuccessful()) {
+                    com.example.group12.util.UploadedBooksTracker.unmarkBookUploaded(
+                            UploadBookActivity.this,
+                            sessionManager.getUserId(),
+                            bookId
+                    );
                     Toast.makeText(
                             UploadBookActivity.this,
                             "Xóa sách thành công",
@@ -440,6 +445,13 @@ public class UploadBookActivity extends AppCompatActivity {
                 binding.btnSubmitReview.setEnabled(true);
 
                 if (response.isSuccessful() && response.body() != null) {
+                    if (!isEditMode && response.body().getData() != null) {
+                        com.example.group12.util.UploadedBooksTracker.markBookUploaded(
+                                UploadBookActivity.this,
+                                sessionManager.getUserId(),
+                                response.body().getData().getBookID()
+                        );
+                    }
                     Toast.makeText(
                             UploadBookActivity.this,
                             isEditMode

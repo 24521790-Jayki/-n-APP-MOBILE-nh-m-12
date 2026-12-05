@@ -173,11 +173,13 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
             String title = book.getTitle() == null ? "" : book.getTitle().toLowerCase(Locale.ROOT);
             String author = book.getAuthor() == null ? "" : book.getAuthor().toLowerCase(Locale.ROOT);
             String category = book.getCategoryName() == null ? "" : book.getCategoryName().toLowerCase(Locale.ROOT);
+            String serverCategory = book.getServerCategoryName() == null ? "" : book.getServerCategoryName().toLowerCase(Locale.ROOT);
 
             boolean matchesKeyword = currentKeyword.isEmpty()
                     || title.contains(currentKeyword)
                     || author.contains(currentKeyword)
-                    || category.contains(currentKeyword);
+                    || category.contains(currentKeyword)
+                    || serverCategory.contains(currentKeyword);
 
             if (!matchesKeyword) continue;
 
@@ -190,8 +192,8 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
                     }
                     break;
                 case FILTER_COMMUNITY:
-                    String cat = book.getCategoryName();
-                    matchesFilter = cat != null && ("community".equalsIgnoreCase(cat) || "Cộng đồng".equalsIgnoreCase(cat) || "cong dong".equalsIgnoreCase(cat));
+                    matchesFilter = isCommunityCategory(book.getCategoryName())
+                            || isCommunityCategory(book.getServerCategoryName());
                     break;
                 case FILTER_FAVORITE:
                     if (context != null) {
@@ -259,7 +261,9 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
             if (g.seriesName != null) hay.append(g.seriesName.toLowerCase(Locale.ROOT)).append(' ');
             if (g.representative != null) {
                 if (g.representative.getTitle() != null) hay.append(g.representative.getTitle().toLowerCase(Locale.ROOT)).append(' ');
-                if (g.representative.getAuthor() != null) hay.append(g.representative.getAuthor().toLowerCase(Locale.ROOT));
+                if (g.representative.getAuthor() != null) hay.append(g.representative.getAuthor().toLowerCase(Locale.ROOT)).append(' ');
+                if (g.representative.getCategoryName() != null) hay.append(g.representative.getCategoryName().toLowerCase(Locale.ROOT)).append(' ');
+                if (g.representative.getServerCategoryName() != null) hay.append(g.representative.getServerCategoryName().toLowerCase(Locale.ROOT));
             }
             if (currentKeyword.isEmpty() || hay.toString().contains(currentKeyword)) {
                 boolean matchesFilter = true;
@@ -273,8 +277,8 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
                             }
                             break;
                         case FILTER_COMMUNITY:
-                            String cat = rep.getCategoryName();
-                            matchesFilter = cat != null && ("community".equalsIgnoreCase(cat) || "Cộng đồng".equalsIgnoreCase(cat) || "cong dong".equalsIgnoreCase(cat));
+                            matchesFilter = isCommunityCategory(rep.getCategoryName())
+                                    || isCommunityCategory(rep.getServerCategoryName());
                             break;
                         case FILTER_FAVORITE:
                             if (context != null) {
@@ -297,6 +301,12 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
             return collator.compare(t1, t2);
         });
         notifyDataSetChanged();
+    }
+
+    private static boolean isCommunityCategory(String cat) {
+        return cat != null && ("community".equalsIgnoreCase(cat)
+                || "Cộng đồng".equalsIgnoreCase(cat)
+                || "cong dong".equalsIgnoreCase(cat));
     }
 
     @Override
@@ -414,39 +424,12 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
     private void bindBookCover(BookViewHolder holder, Book book) {
         String title = book != null && book.getTitle() != null ? book.getTitle() : "";
         String coverPath = book != null ? book.getCoverImagePath() : null;
-        boolean hasCover = false;
-
-        if (holder.imgBookCover != null && coverPath != null && !coverPath.trim().isEmpty()) {
-            if (coverPath.startsWith("http://") || coverPath.startsWith("https://")) {
-                hasCover = true;
-                holder.imgBookCover.setVisibility(View.VISIBLE);
-                com.bumptech.glide.Glide.with(holder.imgBookCover)
-                        .load(coverPath)
-                        .centerCrop()
-                        .into(holder.imgBookCover);
-            } else {
-                java.io.File coverFile = new java.io.File(coverPath);
-                if (coverFile.exists() && coverFile.length() > 0) {
-                    hasCover = true;
-                    holder.imgBookCover.setVisibility(View.VISIBLE);
-                    com.bumptech.glide.Glide.with(holder.imgBookCover)
-                            .load(coverFile)
-                            .centerCrop()
-                            .into(holder.imgBookCover);
-                }
-            }
-        }
-
-        if (!hasCover && holder.imgBookCover != null) {
-            com.bumptech.glide.Glide.with(holder.imgBookCover).clear(holder.imgBookCover);
-            holder.imgBookCover.setImageDrawable(null);
-            holder.imgBookCover.setVisibility(View.GONE);
-        }
-
-        if (holder.txtBookCoverTitle != null) {
-            holder.txtBookCoverTitle.setText(title);
-            holder.txtBookCoverTitle.setVisibility(hasCover ? View.GONE : View.VISIBLE);
-        }
+        com.example.group12.util.BookCoverHelper.loadCoverInto(
+                holder.imgBookCover,
+                holder.txtBookCoverTitle,
+                title,
+                coverPath
+        );
     }
 
     private void bindReadingProgress(BookViewHolder holder, int bookId) {

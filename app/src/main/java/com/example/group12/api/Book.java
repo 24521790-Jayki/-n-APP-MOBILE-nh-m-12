@@ -19,6 +19,7 @@ public class Book {
     // Series/Collection fields for grouping books like Hyouka volumes
     private String SeriesName;
     private Integer SeriesIndex;
+    private String ServerCategoryName;
 
     public int getBookID() {
         return BookID;
@@ -60,6 +61,13 @@ public class Book {
     }
     public void setCategoryName(String categoryName) {
         this.CategoryName = categoryName;
+    }
+
+    public String getServerCategoryName() {
+        return ServerCategoryName;
+    }
+    public void setServerCategoryName(String serverCategoryName) {
+        this.ServerCategoryName = serverCategoryName;
     }
 
     public String getLanguage() {

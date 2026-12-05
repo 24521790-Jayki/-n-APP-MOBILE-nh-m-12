@@ -1,36 +1,54 @@
 package com.example.group12;
 
+import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Bundle;
-import android.os.Environment;
+import android.os.StatFs;
 import android.view.View;
 import android.widget.PopupMenu;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.example.group12.adapter.OfflineBookAdapter;
+import com.example.group12.adapter.OfflineBookAdapter.OfflineItem;
 import com.example.group12.databinding.ActivityOfflineLibraryBinding;
-import com.example.group12.util.WindowInsetsHelper;
+import com.example.group12.db.AppDatabase;
+import com.example.group12.db.entity.BookEntity;
+import com.example.group12.db.entity.LocalAudiobookEntity;
+import com.example.group12.db.entity.ReadingProgress;
+import com.example.group12.repository.BookRepository;
+import com.example.group12.repository.LocalBookStorageManager;
+import com.example.group12.util.AppExecutors;
+import com.example.group12.util.BaseActivity;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
-public class OfflineLibraryActivity extends AppCompatActivity {
+public class OfflineLibraryActivity extends BaseActivity {
 
     private static final String STATE_CATEGORY = "state_category";
 
     private ActivityOfflineLibraryBinding binding;
+    private OfflineBookAdapter adapter;
+    private BookRepository bookRepository;
     private String currentCategory = "all";
+    private final List<OfflineItem> allOfflineItems = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         binding = ActivityOfflineLibraryBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
-        WindowInsetsHelper.applyStandardInsets(
-                this,
+        applyStandardInsets(
                 binding.getRoot(),
                 binding.topHeader,
                 binding.nestedScrollView,
@@ -38,58 +56,49 @@ public class OfflineLibraryActivity extends AppCompatActivity {
                 false
         );
 
+        bookRepository = BookRepository.getInstance(this);
+
         if (savedInstanceState != null) {
             currentCategory = savedInstanceState.getString(STATE_CATEGORY, "all");
         }
 
         binding.btnBack.setOnClickListener(v -> finish());
 
-        // Tính toán bộ nhớ thực tế
-        updateStorageInfo();
-        filterBooks(currentCategory, binding);
+        adapter = new OfflineBookAdapter();
+        binding.rvOfflineBooks.setLayoutManager(new LinearLayoutManager(this));
+        binding.rvOfflineBooks.setAdapter(adapter);
+        adapter.setListener(new OfflineBookAdapter.Listener() {
+            @Override
+            public void onOpenItem(OfflineItem item) {
+                openOfflineItem(item);
+            }
 
-        // Gán sự kiện cho các chip lọc
+            @Override
+            public void onMoreClick(View anchor, OfflineItem item) {
+                showBookPopupMenu(anchor, item);
+            }
+        });
+
         binding.chipAll.setOnClickListener(v -> {
             currentCategory = "all";
-            filterBooks(currentCategory, binding);
-            Toast.makeText(this, "Hiển thị tất cả sách offline", Toast.LENGTH_SHORT).show();
+            applyCategoryFilter();
         });
-
         binding.chipTextBooks.setOnClickListener(v -> {
             currentCategory = "text";
-            filterBooks(currentCategory, binding);
-            Toast.makeText(this, "Hiển thị Sách chữ", Toast.LENGTH_SHORT).show();
+            applyCategoryFilter();
         });
-
         binding.chipAudioBooks.setOnClickListener(v -> {
             currentCategory = "audio";
-            filterBooks(currentCategory, binding);
-            Toast.makeText(this, "Hiển thị Sách nói / Audio", Toast.LENGTH_SHORT).show();
+            applyCategoryFilter();
         });
 
-        // Nút 3 chấm tùy chọn -> PopupMenu (Xem chi tiết, Báo cáo, Xóa khỏi offline)
-        binding.btnMore1.setOnClickListener(v -> showBookPopupMenu(v, binding.cardBookOffline1));
-        binding.btnMore2.setOnClickListener(v -> showBookPopupMenu(v, binding.cardBookOffline2));
-        binding.btnMore3.setOnClickListener(v -> showBookPopupMenu(v, binding.cardBookOffline3));
+        binding.btnClearCache.setOnClickListener(v -> clearAppCache());
+    }
 
-        // Xóa cache
-        binding.btnClearCache.setOnClickListener(v -> Toast.makeText(this, "Đã xóa bộ nhớ đệm thành công!", Toast.LENGTH_SHORT).show());
-
-        // Nút Đọc/Nghe sách -> Chuyển đến AudioPlayerActivity hoặc ReaderActivity
-        binding.btnRead1.setOnClickListener(v -> {
-            Intent intent = new Intent(OfflineLibraryActivity.this, ReaderActivity.class);
-            startActivity(intent);
-        });
-
-        binding.btnRead2.setOnClickListener(v -> {
-            Intent intent = new Intent(OfflineLibraryActivity.this, ReaderActivity.class);
-            startActivity(intent);
-        });
-
-        binding.btnRead3.setOnClickListener(v -> {
-            Intent intent = new Intent(OfflineLibraryActivity.this, AudioLibraryActivity.class);
-            startActivity(intent);
-        });
+    @Override
+    protected void onResume() {
+        super.onResume();
+        loadOfflineData();
     }
 
     @Override
@@ -98,64 +107,221 @@ public class OfflineLibraryActivity extends AppCompatActivity {
         outState.putString(STATE_CATEGORY, currentCategory);
     }
 
-    private void updateStorageInfo() {
-        // Tính dung lượng file EPUB trong thư mục app
-        File epubDir = new File(getFilesDir(), "epubs");
-        long appUsedBytes = 0;
-        if (epubDir.exists()) {
-            File[] files = epubDir.listFiles();
-            if (files != null) {
-                for (File file : files) {
-                    if (file.isFile() && file.getName().endsWith(".epub")) {
-                        appUsedBytes += file.length();
+    private void loadOfflineData() {
+        AppExecutors.getInstance().io().execute(() -> {
+            AppDatabase db = AppDatabase.getInstance(getApplicationContext());
+            List<OfflineItem> loaded = new ArrayList<>();
+            Set<Integer> seenBookIds = new HashSet<>();
+
+            // 1. Sach chu offline tu Room (sach server da tai epub + sach local import)
+            List<BookEntity> bookEntities = db.bookDao().getAllBooksSync();
+            for (BookEntity entity : bookEntities) {
+                int bookId = entity.getBookId();
+                File epubFile = bookRepository.getEpubFile(bookId);
+                if (epubFile == null || !epubFile.exists() || !BookRepository.isValidZipEpubFile(epubFile)) {
+                    continue;
+                }
+                seenBookIds.add(bookId);
+                BookRepository.CachedEpubMetadata meta = bookRepository.ensureMetadataExtractedFromEpub(bookId);
+                long sizeBytes = epubFile.length();
+                if (entity.isLocal()) {
+                    sizeBytes = Math.max(sizeBytes, folderSize(new File(getFilesDir(), "books/" + bookId)));
+                }
+                ReadingProgress progress = db.readingProgressDao().getProgress(bookId);
+                String progressPart = formatBookProgress(progress);
+                String metaInfo = progressPart + " · " + formatSize(sizeBytes);
+                String title = (meta != null && com.example.group12.parser.EpubContentParser.isUsableTitle(meta.title))
+                        ? meta.title
+                        : nonEmpty(entity.getTitle(), "Sách #" + bookId);
+                String author = (meta != null && com.example.group12.parser.EpubContentParser.isUsableAuthor(meta.author))
+                        ? meta.author
+                        : nonEmpty(entity.getAuthor(), "Khuyết danh");
+                String coverPath = (entity.getCoverImagePath() != null && !entity.getCoverImagePath().trim().isEmpty())
+                        ? entity.getCoverImagePath()
+                        : (meta != null ? meta.coverPath : null);
+                loaded.add(new OfflineItem(
+                        false,
+                        bookId,
+                        -1L,
+                        title,
+                        author,
+                        metaInfo,
+                        epubFile.getAbsolutePath(),
+                        coverPath,
+                        entity.isLocal()
+                ));
+            }
+
+            // Quet them file EPUB hop le trong files/epubs/ neu chua co trong Room
+            File epubDir = new File(getFilesDir(), "epubs");
+            File[] epubFiles = epubDir.exists() ? epubDir.listFiles() : null;
+            if (epubFiles != null) {
+                for (File f : epubFiles) {
+                    Integer parsedId = parseBookIdFromFilename(f.getName());
+                    if (parsedId == null || seenBookIds.contains(parsedId)) {
+                        continue;
                     }
+                    if (!f.isFile() || !BookRepository.isValidZipEpubFile(f)) {
+                        continue;
+                    }
+                    seenBookIds.add(parsedId);
+                    ReadingProgress progress = db.readingProgressDao().getProgress(parsedId);
+                    String progressPart = formatBookProgress(progress);
+                    BookRepository.CachedEpubMetadata meta = bookRepository.ensureMetadataExtractedFromEpub(parsedId);
+                    String cachedCover = (meta != null && !meta.coverPath.isEmpty())
+                            ? meta.coverPath
+                            : bookRepository.getCachedCoverPath(parsedId);
+                    String title = (meta != null && com.example.group12.parser.EpubContentParser.isUsableTitle(meta.title))
+                            ? meta.title
+                            : ("Sách #" + parsedId);
+                    String author = (meta != null && com.example.group12.parser.EpubContentParser.isUsableAuthor(meta.author))
+                            ? meta.author
+                            : "Khuyết danh";
+                    loaded.add(new OfflineItem(
+                            false,
+                            parsedId,
+                            -1L,
+                            title,
+                            author,
+                            progressPart + " · " + formatSize(f.length()),
+                            f.getAbsolutePath(),
+                            cachedCover,
+                            false
+                    ));
                 }
             }
-        }
 
-        // Lấy tổng và còn trống của thiết bị
-        long totalBytes = 0;
-        long freeBytes = 0;
-        try {
-            android.os.StatFs statFs = new android.os.StatFs(Environment.getDataDirectory().getPath());
-            totalBytes = (long) statFs.getBlockCountLong() * statFs.getBlockSizeLong();
-            freeBytes = (long) statFs.getAvailableBlocksLong() * statFs.getBlockSizeLong();
-        } catch (Exception e) {
-            // Fallback
-            totalBytes = 32L * 1024 * 1024 * 1024; // 32GB
-            freeBytes = 20L * 1024 * 1024 * 1024; // 20GB
-        }
+            // 2. Sach noi / Audio offline tu Room
+            List<LocalAudiobookEntity> audioList = db.audiobookDao().getAllSync();
+            for (LocalAudiobookEntity audio : audioList) {
+                String path = audio.getFilePath();
+                File audioFile = (path != null && !path.trim().isEmpty()) ? new File(path) : null;
+                boolean hasFile = audioFile != null && audioFile.exists() && audioFile.isFile();
+                if (!hasFile && (audio.getUriString() == null || audio.getUriString().trim().isEmpty())) {
+                    continue;
+                }
+                long sizeBytes = hasFile ? audioFile.length() : 0L;
+                String progressPart = formatAudioProgress(audio.getPositionMs(), audio.getDurationMs());
+                String meta = sizeBytes > 0 ? (progressPart + " · " + formatSize(sizeBytes)) : progressPart;
+                loaded.add(new OfflineItem(
+                        true,
+                        -1,
+                        audio.getId(),
+                        nonEmpty(audio.getTitle(), "Sách nói"),
+                        nonEmpty(audio.getAuthor(), "Audio offline"),
+                        meta,
+                        null,
+                        audio.getCoverPath(),
+                        false
+                ));
+            }
 
-        long appUsedMB = appUsedBytes / (1024 * 1024);
-        long freeMB = freeBytes / (1024 * 1024);
-        long totalGB = totalBytes / (1024 * 1024 * 1024);
-        int percent = totalBytes > 0 ? (int) ((appUsedBytes * 100) / totalBytes) : 0;
+            // 3. Thong ke bo nho thuc te
+            long offlineBytes = folderSize(new File(getFilesDir(), "epubs"))
+                    + folderSize(new File(getFilesDir(), "books"))
+                    + folderSize(new File(getFilesDir(), "audiobooks"))
+                    + folderSize(new File(getFilesDir(), "audiobook_covers"));
+            long cacheBytes = folderSize(getCacheDir());
+            long totalBytes = 0L;
+            long freeBytes = 0L;
+            try {
+                StatFs statFs = new StatFs(getFilesDir().getAbsolutePath());
+                totalBytes = statFs.getBlockCountLong() * statFs.getBlockSizeLong();
+                freeBytes = statFs.getAvailableBlocksLong() * statFs.getBlockSizeLong();
+            } catch (Exception ignored) {
+            }
 
-        binding.progressStorage.setProgress(percent);
-        binding.tvStorageInfo.setText("App: " + appUsedMB + " MB / Thiết bị: " + freeMB + " MB trống (" + totalGB + " GB tổng)");
+            final int percent = totalBytes > 0
+                    ? (int) Math.min(100L, ((offlineBytes + cacheBytes) * 100L) / totalBytes)
+                    : 0;
+            final String storageSummary = buildStorageText(offlineBytes, cacheBytes, freeBytes, totalBytes);
+
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                allOfflineItems.clear();
+                allOfflineItems.addAll(loaded);
+                binding.progressStorage.setProgress(percent);
+                binding.tvStorageInfo.setText(storageSummary);
+                updateChipCounts();
+                applyCategoryFilter();
+            });
+        });
     }
 
-    private void showBookPopupMenu(View anchorView, View cardView) {
-        PopupMenu popup = new PopupMenu(this, anchorView);
-        popup.getMenu().add("Xem chi tiết sách");
-        popup.getMenu().add("Báo cáo vi phạm / lỗi");
-        popup.getMenu().add("Xóa khỏi bộ nhớ offline");
-
-        popup.setOnMenuItemClickListener(item -> {
-            String title = item.getTitle() != null ? item.getTitle().toString() : "";
-            if ("Xem chi tiết sách".equals(title)) {
-                Intent intent = new Intent(OfflineLibraryActivity.this, BookDetailActivity.class);
-                startActivity(intent);
-                return true;
-            } else if ("Báo cáo vi phạm / lỗi".equals(title)) {
-                Intent intent = new Intent(OfflineLibraryActivity.this, ReportActivity.class);
-                startActivity(intent);
-                return true;
-            } else if ("Xóa khỏi bộ nhớ offline".equals(title)) {
-                if (cardView != null) {
-                    cardView.setVisibility(View.GONE);
+    private void clearAppCache() {
+        binding.btnClearCache.setEnabled(false);
+        AppExecutors.getInstance().io().execute(() -> {
+            long beforeBytes = folderSize(getCacheDir());
+            deleteChildrenRecursively(getCacheDir());
+            long afterBytes = folderSize(getCacheDir());
+            long freed = Math.max(0L, beforeBytes - afterBytes);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
                 }
-                Toast.makeText(this, "Đã xóa sách khỏi bộ nhớ offline!", Toast.LENGTH_SHORT).show();
+                binding.btnClearCache.setEnabled(true);
+                Toast.makeText(
+                        this,
+                        "Đã giải phóng " + formatSize(freed) + " bộ nhớ đệm",
+                        Toast.LENGTH_SHORT
+                ).show();
+                loadOfflineData();
+            });
+        });
+    }
+
+    private void openOfflineItem(OfflineItem item) {
+        if (item.isAudio) {
+            Intent intent = new Intent(OfflineLibraryActivity.this, AudioPlayerActivity.class);
+            intent.putExtra(AudioPlayerActivity.EXTRA_AUDIOBOOK_ID, item.audiobookId);
+            startActivity(intent);
+        } else {
+            Intent intent = new Intent(OfflineLibraryActivity.this, BookLoadingActivity.class);
+            intent.putExtra("book_id", item.bookId);
+            intent.putExtra("book_title", item.title);
+            intent.putExtra("book_author", item.author);
+            if (item.epubPath != null) {
+                intent.putExtra("book_epub_path", item.epubPath);
+            }
+            if (item.coverPath != null) {
+                intent.putExtra("book_cover_path", item.coverPath);
+            }
+            startActivity(intent);
+        }
+    }
+
+    private void showBookPopupMenu(View anchorView, OfflineItem item) {
+        PopupMenu popup = new PopupMenu(this, anchorView);
+        if (!item.isAudio && item.bookId > 0) {
+            popup.getMenu().add(0, 1, 0, "Xem chi tiết sách");
+            popup.getMenu().add(0, 2, 1, "Báo cáo vi phạm / lỗi");
+        }
+        popup.getMenu().add(0, 3, 2, "Xóa khỏi bộ nhớ offline");
+
+        popup.setOnMenuItemClickListener(menuItem -> {
+            int id = menuItem.getItemId();
+            if (id == 1) {
+                Intent intent = new Intent(OfflineLibraryActivity.this, BookDetailActivity.class);
+                intent.putExtra("book_id", item.bookId);
+                intent.putExtra("book_title", item.title);
+                intent.putExtra("book_author", item.author);
+                if (item.epubPath != null) {
+                    intent.putExtra("book_epub_path", item.epubPath);
+                }
+                if (item.coverPath != null) {
+                    intent.putExtra("book_cover_path", item.coverPath);
+                }
+                startActivity(intent);
+                return true;
+            } else if (id == 2) {
+                Intent intent = new Intent(OfflineLibraryActivity.this, ReportActivity.class);
+                intent.putExtra("book_id", item.bookId);
+                startActivity(intent);
+                return true;
+            } else if (id == 3) {
+                confirmDeleteOfflineItem(item);
                 return true;
             }
             return false;
@@ -163,13 +329,70 @@ public class OfflineLibraryActivity extends AppCompatActivity {
         popup.show();
     }
 
-    private void filterBooks(String category, ActivityOfflineLibraryBinding binding) {
+    private void confirmDeleteOfflineItem(OfflineItem item) {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle("Xóa khỏi bộ nhớ offline")
+                .setMessage("Bạn có chắc muốn xóa \"" + item.title + "\" khỏi bộ nhớ thiết bị?")
+                .setPositiveButton("Xóa", (d, w) -> deleteOfflineItem(item))
+                .setNegativeButton("Hủy", null)
+                .show();
+    }
+
+    private void deleteOfflineItem(OfflineItem item) {
+        AppExecutors.getInstance().io().execute(() -> {
+            if (item.isAudio) {
+                AppDatabase db = AppDatabase.getInstance(getApplicationContext());
+                LocalAudiobookEntity entity = db.audiobookDao().getByIdSync(item.audiobookId);
+                if (entity != null) {
+                    if (entity.getFilePath() != null) {
+                        new File(entity.getFilePath()).delete();
+                    }
+                    if (entity.getCoverPath() != null) {
+                        new File(entity.getCoverPath()).delete();
+                    }
+                    db.audiobookDao().deleteById(entity.getId());
+                }
+            } else if (item.isLocalBook) {
+                new LocalBookStorageManager(getApplicationContext()).deleteLocalBook(item.bookId);
+            } else {
+                bookRepository.deleteEpub(item.bookId);
+                getSharedPreferences("epub_prefs", Context.MODE_PRIVATE)
+                        .edit()
+                        .remove("epub_downloaded_" + item.bookId)
+                        .apply();
+            }
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                Toast.makeText(this, "Đã xóa khỏi bộ nhớ offline", Toast.LENGTH_SHORT).show();
+                loadOfflineData();
+            });
+        });
+    }
+
+    private void updateChipCounts() {
+        int total = allOfflineItems.size();
+        int textCount = 0;
+        int audioCount = 0;
+        for (OfflineItem item : allOfflineItems) {
+            if (item.isAudio) {
+                audioCount++;
+            } else {
+                textCount++;
+            }
+        }
+        binding.chipAll.setText("Tất cả tải về (" + total + ")");
+        binding.chipTextBooks.setText("Sách chữ (" + textCount + ")");
+        binding.chipAudioBooks.setText("Sách nói / Audio (" + audioCount + ")");
+    }
+
+    private void applyCategoryFilter() {
         int activeBg = Color.parseColor("#059669");
         int activeText = Color.parseColor("#FFFFFF");
         int inactiveBg = Color.parseColor("#F1F5F9");
         int inactiveText = Color.parseColor("#4B5563");
 
-        // Reset màu tất cả chip
         binding.chipAll.setBackgroundTintList(ColorStateList.valueOf(inactiveBg));
         binding.chipAll.setTextColor(inactiveText);
         binding.chipTextBooks.setBackgroundTintList(ColorStateList.valueOf(inactiveBg));
@@ -177,34 +400,104 @@ public class OfflineLibraryActivity extends AppCompatActivity {
         binding.chipAudioBooks.setBackgroundTintList(ColorStateList.valueOf(inactiveBg));
         binding.chipAudioBooks.setTextColor(inactiveText);
 
-        switch (category) {
-            case "text":
-                binding.chipTextBooks.setBackgroundTintList(ColorStateList.valueOf(activeBg));
-                binding.chipTextBooks.setTextColor(activeText);
-
-                binding.cardBookOffline1.setVisibility(View.VISIBLE);
-                binding.cardBookOffline2.setVisibility(View.VISIBLE);
-                binding.cardBookOffline3.setVisibility(View.GONE);
-                break;
-
-            case "audio":
-                binding.chipAudioBooks.setBackgroundTintList(ColorStateList.valueOf(activeBg));
-                binding.chipAudioBooks.setTextColor(activeText);
-
-                binding.cardBookOffline1.setVisibility(View.VISIBLE);
-                binding.cardBookOffline2.setVisibility(View.GONE);
-                binding.cardBookOffline3.setVisibility(View.VISIBLE);
-                break;
-
-            case "all":
-            default:
-                binding.chipAll.setBackgroundTintList(ColorStateList.valueOf(activeBg));
-                binding.chipAll.setTextColor(activeText);
-
-                binding.cardBookOffline1.setVisibility(View.VISIBLE);
-                binding.cardBookOffline2.setVisibility(View.VISIBLE);
-                binding.cardBookOffline3.setVisibility(View.VISIBLE);
-                break;
+        if ("text".equals(currentCategory)) {
+            binding.chipTextBooks.setBackgroundTintList(ColorStateList.valueOf(activeBg));
+            binding.chipTextBooks.setTextColor(activeText);
+        } else if ("audio".equals(currentCategory)) {
+            binding.chipAudioBooks.setBackgroundTintList(ColorStateList.valueOf(activeBg));
+            binding.chipAudioBooks.setTextColor(activeText);
+        } else {
+            binding.chipAll.setBackgroundTintList(ColorStateList.valueOf(activeBg));
+            binding.chipAll.setTextColor(activeText);
         }
+
+        List<OfflineItem> filtered = new ArrayList<>();
+        for (OfflineItem item : allOfflineItems) {
+            if ("text".equals(currentCategory) && item.isAudio) continue;
+            if ("audio".equals(currentCategory) && !item.isAudio) continue;
+            filtered.add(item);
+        }
+        adapter.setItems(filtered);
+        binding.rvOfflineBooks.setVisibility(filtered.isEmpty() ? View.GONE : View.VISIBLE);
+        binding.layoutEmptyOffline.setVisibility(filtered.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    private static Integer parseBookIdFromFilename(String name) {
+        if (name == null || !name.startsWith("book_") || !name.endsWith(".epub")) {
+            return null;
+        }
+        try {
+            String mid = name.substring(5, name.length() - 5);
+            return Integer.parseInt(mid);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static long folderSize(File dir) {
+        if (dir == null || !dir.exists()) return 0L;
+        if (dir.isFile()) return dir.length();
+        File[] children = dir.listFiles();
+        if (children == null) return 0L;
+        long total = 0L;
+        for (File child : children) {
+            total += folderSize(child);
+        }
+        return total;
+    }
+
+    private static void deleteChildrenRecursively(File dir) {
+        if (dir == null || !dir.exists() || !dir.isDirectory()) return;
+        File[] children = dir.listFiles();
+        if (children == null) return;
+        for (File child : children) {
+            if (child.isDirectory()) {
+                deleteChildrenRecursively(child);
+            }
+            child.delete();
+        }
+    }
+
+    private static String formatSize(long bytes) {
+        if (bytes < 1024L) {
+            return bytes + " B";
+        }
+        if (bytes < 1024L * 1024L) {
+            return String.format(Locale.US, "%.1f KB", bytes / 1024.0);
+        }
+        if (bytes < 1024L * 1024L * 1024L) {
+            return String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0));
+        }
+        return String.format(Locale.US, "%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0));
+    }
+
+    private static String buildStorageText(long offlineBytes, long cacheBytes, long freeBytes, long totalBytes) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Sách & Audio: ").append(formatSize(offlineBytes))
+                .append(" · Cache: ").append(formatSize(cacheBytes));
+        if (totalBytes > 0) {
+            sb.append("\nCòn trống ").append(formatSize(freeBytes))
+                    .append(" / ").append(formatSize(totalBytes));
+        }
+        return sb.toString();
+    }
+
+    private static String formatBookProgress(ReadingProgress progress) {
+        if (progress != null && (progress.getChapterIndex() > 0 || progress.getParagraphIndex() > 0)) {
+            return "Đã đọc chương " + (progress.getChapterIndex() + 1);
+        }
+        return "Chưa đọc";
+    }
+
+    private static String formatAudioProgress(long posMs, long durMs) {
+        if (durMs > 0 && posMs > 0) {
+            int pct = (int) Math.min(100L, (posMs * 100L) / durMs);
+            return "Đã nghe " + pct + "%";
+        }
+        return "Chưa nghe";
+    }
+
+    private static String nonEmpty(String s, String fallback) {
+        return (s != null && !s.trim().isEmpty()) ? s.trim() : fallback;
     }
 }

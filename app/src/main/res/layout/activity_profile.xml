@@ -290,6 +290,7 @@
                             android:orientation="horizontal">
 
                             <TextView
+                                android:id="@+id/tvUploadedApprovedBadge"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:background="@drawable/bg_home_indicator"
@@ -298,12 +299,13 @@
                                 android:paddingTop="1dp"
                                 android:paddingEnd="5dp"
                                 android:paddingBottom="1dp"
-                                android:text="Đã duyệt - 8"
+                                android:text="Đã duyệt: 0"
                                 android:textColor="#10B981"
                                 android:textSize="10sp"
                                 android:textStyle="bold" />
 
                             <TextView
+                                android:id="@+id/tvUploadedPendingBadge"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="5dp"
@@ -313,10 +315,11 @@
                                 android:paddingTop="1dp"
                                 android:paddingEnd="5dp"
                                 android:paddingBottom="1dp"
-                                android:text="Đang chờ duyệt - 2"
+                                android:text="Chờ duyệt: 0"
                                 android:textColor="#D97706"
                                 android:textSize="10sp"
-                                android:textStyle="bold" />
+                                android:textStyle="bold"
+                                android:visibility="gone" />
                         </LinearLayout>
                     </LinearLayout>
 
@@ -368,10 +371,11 @@
                             android:textStyle="bold" />
 
                         <TextView
+                            android:id="@+id/tvOfflineSummary"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
-                            android:text="12 sách · 4 audio"
+                            android:text="0 sách · 0 audio"
                             android:textColor="#6B7280"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -389,63 +393,7 @@
                     android:layout_marginStart="58dp"
                     android:background="#F1F5F9" />
 
-                <!-- Item 3: Bộ sưu tập ảnh Quote trích dẫn đã tạo -->
-                <LinearLayout
-                    android:id="@+id/cardQuotes"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="?attr/selectableItemBackground"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="10dp">
-
-                    <ImageView
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:background="@drawable/bg_home_indicator"
-                        android:backgroundTint="#FEF3C7"
-                        android:contentDescription="Quotes"
-                        android:padding="8dp"
-                        android:src="@drawable/ic_image_quote" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Bộ sưu tập ảnh Quote trích dẫn đã tạo"
-                            android:textColor="#1F2937"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="1dp"
-                            android:text="18 khoảnh khắc đáng nhớ"
-                            android:textColor="#6B7280"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-
-                    <ImageView
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:contentDescription="Chevron"
-                        android:src="@drawable/ic_chevron_right" />
-                </LinearLayout>
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginStart="58dp"
-                    android:background="#F1F5F9" />
-
-                <!-- Item 4: Cài đặt chế độ đọc -->
+                <!-- Item 3: Cài đặt chế độ đọc -->
                 <LinearLayout
                     android:id="@+id/cardSettings"
                     android:layout_width="match_parent"
@@ -532,7 +480,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="Tải Gemini Nano &amp; cấu hình AI"
+                            android:text="Cấu hình OpenRouter API key &amp; model AI"
                             android:textColor="#6B7280"
                             android:textSize="12sp" />
                     </LinearLayout>

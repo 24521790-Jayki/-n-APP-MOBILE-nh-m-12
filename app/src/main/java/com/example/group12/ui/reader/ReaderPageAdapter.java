@@ -39,14 +39,23 @@ public class ReaderPageAdapter extends RecyclerView.Adapter<ReaderPageAdapter.Pa
         void onTapCenter();
     }
 
+    public interface OnLinkClickListener {
+        void onLinkClick(String target);
+    }
+
     private List<TextPaginator.PageItem> pages = new ArrayList<>();
     private ReaderStyleConfig styleConfig = new ReaderStyleConfig();
     private OnPageTapListener tapListener;
+    private OnLinkClickListener linkClickListener;
     private int topInsetPaddingPx = 0;
     private int bottomInsetPaddingPx = 0;
 
     public void setOnPageTapListener(OnPageTapListener listener) {
         this.tapListener = listener;
+    }
+
+    public void setOnLinkClickListener(OnLinkClickListener listener) {
+        this.linkClickListener = listener;
     }
 
     public void setInsetPadding(int topPx, int bottomPx) {
@@ -203,21 +212,45 @@ public class ReaderPageAdapter extends RecyclerView.Adapter<ReaderPageAdapter.Pa
                 float dy = Math.abs(event.getY() - downPos[1]);
                 long dt = System.currentTimeMillis() - downTime[0];
                 int touchSlop = dpToPx(v, 14);
-                if (dx < touchSlop && dy < touchSlop && dt < 300 && tapListener != null) {
-                    int width = v.getWidth();
-                    float x = event.getX();
-                    if (styleConfig.tapToTurnPage) {
-                        if (x < width * 0.25f) {
-                            tapListener.onTapPrevious();
-                        } else if (x > width * 0.75f) {
-                            tapListener.onTapNext();
+                if (dx < touchSlop && dy < touchSlop && dt < 300) {
+                    if (linkClickListener != null) {
+                        float containerX = event.getX() - container.getLeft();
+                        float containerY = event.getY() - container.getTop();
+                        for (int i = 0; i < container.getChildCount(); i++) {
+                            View child = container.getChildAt(i);
+                            if (child instanceof TextView
+                                    && containerX >= child.getLeft()
+                                    && containerX <= child.getRight()
+                                    && containerY >= child.getTop()
+                                    && containerY <= child.getBottom()) {
+                                String target = TextPaginator.findLinkTargetAtLocalPoint(
+                                        (TextView) child,
+                                        containerX - child.getLeft(),
+                                        containerY - child.getTop()
+                                );
+                                if (target != null) {
+                                    linkClickListener.onLinkClick(target);
+                                    return true;
+                                }
+                            }
+                        }
+                    }
+                    if (tapListener != null) {
+                        int width = v.getWidth();
+                        float x = event.getX();
+                        if (styleConfig.tapToTurnPage) {
+                            if (x < width * 0.25f) {
+                                tapListener.onTapPrevious();
+                            } else if (x > width * 0.75f) {
+                                tapListener.onTapNext();
+                            } else {
+                                tapListener.onTapCenter();
+                            }
                         } else {
                             tapListener.onTapCenter();
                         }
-                    } else {
-                        tapListener.onTapCenter();
+                        return true;
                     }
-                    return true;
                 }
             }
             return false;

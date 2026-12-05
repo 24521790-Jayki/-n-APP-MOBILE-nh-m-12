@@ -363,4 +363,13 @@
 
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
+    <!-- Nen status bar: giu mau header khi AppBarLayout cuon mat (chieu cao = inset status bar) -->
+    <View
+        android:id="@+id/statusBarScrim"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_alignParentTop="true"
+        android:background="#F8FAFC"
+        android:importantForAccessibility="no" />
+
 </RelativeLayout>

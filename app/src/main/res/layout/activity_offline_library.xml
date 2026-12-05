@@ -5,8 +5,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#F8FAFC"
-    tools:ignore="HardcodedText,ContentDescription,SmallSp,UseCompoundDrawables,DisableBaselineAlignment"
-    tools:context=".MainActivity">
+    tools:context=".OfflineLibraryActivity"
+    tools:ignore="HardcodedText,ContentDescription,SmallSp,UseCompoundDrawables,DisableBaselineAlignment">
 
     <!-- 1. TOP HEADER CỐ ĐỊNH -->
     <LinearLayout
@@ -63,7 +63,7 @@
             android:paddingEnd="16dp"
             android:paddingBottom="24dp">
 
-            <!-- - ITEM 1: Thẻ thống kê bộ nhớ (cardStorage) -->
+            <!-- Thẻ thống kê bộ nhớ -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardStorage"
                 android:layout_width="match_parent"
@@ -108,7 +108,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="Đã dùng 850 MB / Trống 18.4 GB"
+                        android:text="Đang tính dung lượng..."
                         android:textColor="#047857"
                         android:textSize="12sp" />
 
@@ -119,7 +119,7 @@
                         android:layout_height="8dp"
                         android:layout_marginTop="6dp"
                         android:max="100"
-                        android:progress="4"
+                        android:progress="0"
                         android:progressBackgroundTint="#A7F3D0"
                         android:progressTint="#059669" />
 
@@ -128,7 +128,9 @@
                         android:layout_width="wrap_content"
                         android:layout_height="32dp"
                         android:layout_marginTop="8dp"
-                        android:text="🗑️  Xóa bộ nhớ đệm"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="Xóa bộ nhớ đệm"
                         android:textAllCaps="false"
                         android:textColor="#065F46"
                         android:textSize="11sp"
@@ -139,7 +141,7 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- - ITEM 2: Hàng Filter Chips ngang -->
+            <!-- Hàng Filter Chips -->
             <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -157,7 +159,9 @@
                         android:layout_width="wrap_content"
                         android:layout_height="34dp"
                         android:layout_marginEnd="8dp"
-                        android:text="Tất cả tải về (8)"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="Tất cả tải về (0)"
                         android:textAllCaps="false"
                         android:textColor="#FFFFFF"
                         android:textSize="12sp"
@@ -171,7 +175,9 @@
                         android:layout_width="wrap_content"
                         android:layout_height="34dp"
                         android:layout_marginEnd="8dp"
-                        android:text="Sách chữ (5)"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="Sách chữ (0)"
                         android:textAllCaps="false"
                         android:textColor="#4B5563"
                         android:textSize="12sp"
@@ -183,7 +189,9 @@
                         android:id="@+id/chipAudioBooks"
                         android:layout_width="wrap_content"
                         android:layout_height="34dp"
-                        android:text="Sách nói / Audio (3)"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="Sách nói / Audio (0)"
                         android:textAllCaps="false"
                         android:textColor="#4B5563"
                         android:textSize="12sp"
@@ -193,469 +201,54 @@
                 </LinearLayout>
             </HorizontalScrollView>
 
-            <!-- - ITEM 3, 4, 5: 3 THẺ SÁCH OFFLINE -->
-
-            <!-- THẺ SÁCH 1: Thư viện nửa đêm (Sách chữ & Audio) -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardBookOffline1"
+            <!-- Danh sách dữ liệu thực tế -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvOfflineBooks"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
-                app:cardBackgroundColor="#FFFFFF"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:strokeColor="#E2E8F0"
-                app:strokeWidth="1dp">
+                android:nestedScrollingEnabled="false"
+                tools:listitem="@layout/item_offline_book" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="12dp">
-
-                    <!-- Bìa sách -->
-                    <com.google.android.material.card.MaterialCardView
-                        android:layout_width="56dp"
-                        android:layout_height="80dp"
-                        app:cardCornerRadius="8dp"
-                        app:cardElevation="2dp"
-                        app:strokeWidth="0dp">
-
-                        <FrameLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:background="@drawable/bg_book_cover_midnight">
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="match_parent"
-                                android:gravity="center"
-                                android:padding="2dp"
-                                android:text="THƯ V."
-                                android:textColor="#FFFFFF"
-                                android:textSize="8sp"
-                                android:textStyle="bold" />
-                        </FrameLayout>
-                    </com.google.android.material.card.MaterialCardView>
-
-                    <!-- Thông tin sách -->
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_marginEnd="8dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="Sách ngoại tuyến 1"
-                            android:textColor="#111827"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="Tác giả"
-                            android:textColor="#6B7280"
-                            android:textSize="12sp" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="Đã đọc chương 3 / 24 · 15 MB"
-                            android:textColor="#9CA3AF"
-                            android:textSize="11sp" />
-
-                        <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <ImageView
-                                android:layout_width="12dp"
-                                android:layout_height="12dp"
-                                android:contentDescription="Check"
-                                android:src="@drawable/ic_check_circle"
-                                app:tint="#059669" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="4dp"
-                                android:text="Đã sẵn sàng offline"
-                                android:textColor="#059669"
-                                android:textSize="10sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnRead1"
-                            android:layout_width="wrap_content"
-                            android:layout_height="32dp"
-                            android:layout_marginTop="6dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:text="📖  Đọc ngay"
-                            android:textAllCaps="false"
-                            android:textColor="#065F46"
-                            android:textSize="11sp"
-                            android:textStyle="bold"
-                            app:backgroundTint="#ECFDF5"
-                            app:cornerRadius="16dp"
-                            app:elevation="0dp" />
-                    </LinearLayout>
-
-                    <!-- Nút Tùy chọn & Định dạng -->
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="match_parent"
-                        android:gravity="center_horizontal|top"
-                        android:orientation="vertical">
-
-                        <ImageButton
-                            android:id="@+id/btnMore1"
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:contentDescription="More"
-                            android:padding="4dp"
-                            app:srcCompat="@drawable/ic_more_vert"
-                            app:tint="#9CA3AF" />
-
-                        <ImageView
-                            android:layout_width="16dp"
-                            android:layout_height="16dp"
-                            android:layout_marginTop="12dp"
-                            android:contentDescription="Format"
-                            android:src="@drawable/ic_book_open"
-                            app:tint="#6B7280" />
-                    </LinearLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- THẺ SÁCH 2: Đi tìm lẽ sống (Sách chữ) -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardBookOffline2"
+            <!-- Trạng thái rỗng -->
+            <LinearLayout
+                android:id="@+id/layoutEmptyOffline"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
-                app:cardBackgroundColor="#FFFFFF"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:strokeColor="#E2E8F0"
-                app:strokeWidth="1dp">
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingVertical="36dp"
+                android:visibility="gone">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <ImageView
+                    android:layout_width="72dp"
+                    android:layout_height="72dp"
+                    android:src="@drawable/ic_book"
+                    app:tint="#CBD5E1" />
+
+                <TextView
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="12dp">
+                    android:layout_marginTop="12dp"
+                    android:text="Chưa có dữ liệu offline"
+                    android:textColor="#1E293B"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
 
-                    <!-- Bìa sách -->
-                    <com.google.android.material.card.MaterialCardView
-                        android:layout_width="56dp"
-                        android:layout_height="80dp"
-                        app:cardCornerRadius="8dp"
-                        app:cardElevation="2dp"
-                        app:strokeWidth="0dp">
-
-                        <FrameLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:background="@drawable/bg_book_cover_sunset">
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="match_parent"
-                                android:gravity="center"
-                                android:padding="2dp"
-                                android:text="ĐI TÌM"
-                                android:textColor="#FFFFFF"
-                                android:textSize="8sp"
-                                android:textStyle="bold" />
-                        </FrameLayout>
-                    </com.google.android.material.card.MaterialCardView>
-
-                    <!-- Thông tin sách -->
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_marginEnd="8dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="Sách ngoại tuyến 2"
-                            android:textColor="#111827"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="Tác giả"
-                            android:textColor="#6B7280"
-                            android:textSize="12sp" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="Đã đọc chương 2 / 12 · 12 MB"
-                            android:textColor="#9CA3AF"
-                            android:textSize="11sp" />
-
-                        <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <ImageView
-                                android:layout_width="12dp"
-                                android:layout_height="12dp"
-                                android:contentDescription="Check"
-                                android:src="@drawable/ic_check_circle"
-                                app:tint="#059669" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="4dp"
-                                android:text="Đã sẵn sàng offline"
-                                android:textColor="#059669"
-                                android:textSize="10sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnRead2"
-                            android:layout_width="wrap_content"
-                            android:layout_height="32dp"
-                            android:layout_marginTop="6dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:text="📖  Đọc ngay"
-                            android:textAllCaps="false"
-                            android:textColor="#065F46"
-                            android:textSize="11sp"
-                            android:textStyle="bold"
-                            app:backgroundTint="#ECFDF5"
-                            app:cornerRadius="16dp"
-                            app:elevation="0dp" />
-                    </LinearLayout>
-
-                    <!-- Nút Tùy chọn & Định dạng -->
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="match_parent"
-                        android:gravity="center_horizontal|top"
-                        android:orientation="vertical">
-
-                        <ImageButton
-                            android:id="@+id/btnMore2"
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:contentDescription="More"
-                            android:padding="4dp"
-                            app:srcCompat="@drawable/ic_more_vert"
-                            app:tint="#9CA3AF" />
-
-                        <ImageView
-                            android:layout_width="16dp"
-                            android:layout_height="16dp"
-                            android:layout_marginTop="12dp"
-                            android:contentDescription="Format"
-                            android:src="@drawable/ic_book_open"
-                            app:tint="#6B7280" />
-                    </LinearLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- THẺ SÁCH 3: Nhà giả kim (Sách nói / Audio) -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardBookOffline3"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
-                app:cardBackgroundColor="#FFFFFF"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:strokeColor="#E2E8F0"
-                app:strokeWidth="1dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <TextView
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="12dp">
-
-                    <!-- Bìa sách -->
-                    <com.google.android.material.card.MaterialCardView
-                        android:layout_width="56dp"
-                        android:layout_height="80dp"
-                        app:cardCornerRadius="8dp"
-                        app:cardElevation="2dp"
-                        app:strokeWidth="0dp">
-
-                        <FrameLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:background="@drawable/bg_book_cover_gold">
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="match_parent"
-                                android:gravity="center"
-                                android:padding="2dp"
-                                android:text="NHÀ GIẢ"
-                                android:textColor="#FFFFFF"
-                                android:textSize="8sp"
-                                android:textStyle="bold" />
-                        </FrameLayout>
-                    </com.google.android.material.card.MaterialCardView>
-
-                    <!-- Thông tin sách -->
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_marginEnd="8dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="Sách ngoại tuyến 3"
-                            android:textColor="#111827"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="Tác giả"
-                            android:textColor="#6B7280"
-                            android:textSize="12sp" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="Đã nghe chương 5 / 18 · 25 MB"
-                            android:textColor="#9CA3AF"
-                            android:textSize="11sp" />
-
-                        <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <ImageView
-                                android:layout_width="12dp"
-                                android:layout_height="12dp"
-                                android:contentDescription="Check"
-                                android:src="@drawable/ic_check_circle"
-                                app:tint="#059669" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="4dp"
-                                android:text="Đã sẵn sàng offline"
-                                android:textColor="#059669"
-                                android:textSize="10sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnRead3"
-                            android:layout_width="wrap_content"
-                            android:layout_height="32dp"
-                            android:layout_marginTop="6dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:text="🎧  Nghe ngay"
-                            android:textAllCaps="false"
-                            android:textColor="#065F46"
-                            android:textSize="11sp"
-                            android:textStyle="bold"
-                            app:backgroundTint="#ECFDF5"
-                            app:cornerRadius="16dp"
-                            app:elevation="0dp" />
-                    </LinearLayout>
-
-                    <!-- Nút Tùy chọn & Định dạng -->
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="match_parent"
-                        android:gravity="center_horizontal|top"
-                        android:orientation="vertical">
-
-                        <ImageButton
-                            android:id="@+id/btnMore3"
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:contentDescription="More"
-                            android:padding="4dp"
-                            app:srcCompat="@drawable/ic_more_vert"
-                            app:tint="#9CA3AF" />
-
-                        <ImageView
-                            android:layout_width="16dp"
-                            android:layout_height="16dp"
-                            android:layout_marginTop="12dp"
-                            android:contentDescription="Audio Format"
-                            android:src="@drawable/ic_audio_badge"
-                            app:tint="#6B7280" />
-                    </LinearLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+                    android:layout_marginTop="4dp"
+                    android:gravity="center"
+                    android:text="Tải sách từ Thư viện hoặc thêm sách nói để đọc khi không có mạng."
+                    android:textColor="#64748B"
+                    android:textSize="12sp" />
+            </LinearLayout>
 
             <!-- Banner thông báo dưới cùng -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="8dp"
                 app:cardBackgroundColor="#ECFDF5"
                 app:cardCornerRadius="12dp"
                 app:cardElevation="0dp"
@@ -679,12 +272,11 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="10dp"
-                        android:text="Đọc và nghe toàn bộ sách không cần kết nối mạng"
+                        android:text="Đọc và nghe toàn bộ sách đã lưu không cần kết nối mạng"
                         android:textColor="#065F46"
                         android:textSize="12sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 

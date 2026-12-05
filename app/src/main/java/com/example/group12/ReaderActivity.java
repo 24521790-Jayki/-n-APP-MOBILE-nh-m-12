@@ -3,6 +3,7 @@ package com.example.group12;
 import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -12,6 +13,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
@@ -19,11 +21,9 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.activity.EdgeToEdge;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -51,6 +51,7 @@ import com.example.group12.model.Chapter;
 import com.example.group12.model.ChapterContentResponse;
 import com.example.group12.model.Paragraph;
 import com.example.group12.parser.ApiChapterParser;
+import com.example.group12.parser.EpubLinkResolver;
 import com.example.group12.repository.BookRepository;
 import com.example.group12.repository.FontsRepository;
 import com.example.group12.service.TtsMediaSessionService;
@@ -65,6 +66,7 @@ import com.example.group12.ui.reader.TextPaginator;
 import com.example.group12.ui.reader.TocAndAnnotationsBottomSheet;
 import com.example.group12.ui.tts.TtsSettingsBottomSheet;
 import com.example.group12.util.AppExecutors;
+import com.example.group12.util.BaseActivity;
 import com.example.group12.util.MarkdownRenderer;
 import com.example.group12.util.TtsEngineHelper;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -83,7 +85,7 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
-public class ReaderActivity extends AppCompatActivity
+public class ReaderActivity extends BaseActivity
         implements TtsSettingsBottomSheet.TtsSettingsListener, ReaderSettingsBottomSheet.Listener {
 
     private ActivityReaderBinding binding;
@@ -124,6 +126,10 @@ public class ReaderActivity extends AppCompatActivity
     private int rawTopInsetPx = 0;
     private int rawBottomInsetPx = 0;
     private int rawImeBottomPx = 0;
+    private int lastAppliedBarLeftPx = -1;
+    private int lastAppliedBarRightPx = -1;
+    private int lastAppliedBarTopPx = -1;
+    private int lastAppliedBarBottomPx = -1;
     private int topInsetPx = 0;
     private int bottomInsetPx = 0;
     private long lastProgressSaveMs = 0L;
@@ -237,7 +243,6 @@ public class ReaderActivity extends AppCompatActivity
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
         binding = ActivityReaderBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         aiChatBinding = LayoutReaderAiChatBinding.bind(findViewById(R.id.cardAiChat));
@@ -325,20 +330,32 @@ public class ReaderActivity extends AppCompatActivity
             rawBottomInsetPx = bars.bottom;
             rawImeBottomPx = ime.bottom;
 
-            binding.topBar.setPadding(rawLeftInsetPx, rawTopInsetPx, rawRightInsetPx, 0);
-            binding.bottomBar.setPadding(rawLeftInsetPx, 0, rawRightInsetPx, rawBottomInsetPx);
-            binding.layoutPageInfoBar.setPadding(
-                    dp(20) + rawLeftInsetPx,
-                    dp(6),
-                    dp(20) + rawRightInsetPx,
-                    dp(8) + rawBottomInsetPx
-            );
-            updateBottomStackInset();
+            boolean barsChanged = bars.left != lastAppliedBarLeftPx
+                    || bars.top != lastAppliedBarTopPx
+                    || bars.right != lastAppliedBarRightPx
+                    || bars.bottom != lastAppliedBarBottomPx;
 
-            applyReaderContentPadding();
-            if (styleConfig != null && styleConfig.paginatedMode) {
-                rebuildPagesForCurrentChapter(currentParagraphIndex);
+            if (barsChanged) {
+                lastAppliedBarLeftPx = bars.left;
+                lastAppliedBarTopPx = bars.top;
+                lastAppliedBarRightPx = bars.right;
+                lastAppliedBarBottomPx = bars.bottom;
+
+                binding.topBar.setPadding(rawLeftInsetPx, rawTopInsetPx, rawRightInsetPx, 0);
+                binding.bottomBar.setPadding(rawLeftInsetPx, 0, rawRightInsetPx, rawBottomInsetPx);
+                binding.layoutPageInfoBar.setPadding(
+                        dp(20) + rawLeftInsetPx,
+                        dp(6),
+                        dp(20) + rawRightInsetPx,
+                        dp(8) + rawBottomInsetPx
+                );
+                applyReaderContentPadding();
+                if (styleConfig != null && styleConfig.paginatedMode) {
+                    rebuildPagesForCurrentChapter(currentParagraphIndex);
+                }
             }
+
+            updateBottomStackInset();
             return insets;
         });
     }
@@ -364,7 +381,9 @@ public class ReaderActivity extends AppCompatActivity
         int targetBottom = rawImeBottomPx > rawBottomInsetPx
                 ? rawImeBottomPx
                 : ((!bottomBarShown && !pageInfoShown) ? rawBottomInsetPx : 0);
-        binding.bottomStackContainer.setPadding(0, 0, 0, targetBottom);
+        if (binding.bottomStackContainer.getPaddingBottom() != targetBottom) {
+            binding.bottomStackContainer.setPadding(0, 0, 0, targetBottom);
+        }
     }
 
     private void applyWindowBehavior() {
@@ -405,6 +424,7 @@ public class ReaderActivity extends AppCompatActivity
         binding.recyclerViewParagraphs.setItemAnimator(null);
 
         paragraphAdapter.setOnParagraphClickListener(paragraphIndex -> toggleHeaderAndFooter());
+        paragraphAdapter.setOnLinkClickListener(this::handleBookLinkClick);
         paragraphAdapter.setOnParagraphActionListener(new ReaderParagraphAdapter.OnParagraphActionListener() {
             @Override
             public void onTranslate(String text, int paragraphIndex) {
@@ -433,7 +453,10 @@ public class ReaderActivity extends AppCompatActivity
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
                 if (styleConfig.paginatedMode) return;
-                if (!suppressAutoHide && !isAutoScrolling) {
+                if (!suppressAutoHide
+                        && !isAutoScrolling
+                        && aiChatBinding.getRoot().getVisibility() != View.VISIBLE
+                        && rawImeBottomPx <= rawBottomInsetPx) {
                     if (dy > 14) {
                         hideHeaderAndFooter();
                     } else if (dy < -14) {
@@ -509,6 +532,7 @@ public class ReaderActivity extends AppCompatActivity
                 toggleHeaderAndFooter();
             }
         });
+        pageAdapter.setOnLinkClickListener(this::handleBookLinkClick);
 
         binding.viewPagerPages.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
             @Override
@@ -1069,6 +1093,51 @@ public class ReaderActivity extends AppCompatActivity
         saveProgressNow(safeChap, currentParagraphIndex, 0);
     }
 
+    private void handleBookLinkClick(String target) {
+        if (target == null || target.trim().isEmpty()) return;
+        String trimmed = target.trim();
+
+        if (EpubLinkResolver.isExternalUrl(trimmed)) {
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle("Mở liên kết ngoài")
+                    .setMessage("Bạn có muốn mở liên kết này bằng trình duyệt?\n\n" + trimmed)
+                    .setPositiveButton("Mở", (dialog, which) -> {
+                        try {
+                            Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(trimmed));
+                            startActivity(browserIntent);
+                        } catch (Exception e) {
+                            Toast.makeText(this, "Không thể mở liên kết", Toast.LENGTH_SHORT).show();
+                        }
+                    })
+                    .setNegativeButton("Hủy", null)
+                    .show();
+            return;
+        }
+
+        if (currentBookContent == null || currentBookContent.getChapters() == null) {
+            Toast.makeText(this, "Sách chưa tải xong!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        EpubLinkResolver.LinkDestination dest =
+                EpubLinkResolver.resolveInternalLink(currentBookContent, currentChapterIndex, trimmed);
+        if (dest == null) {
+            Toast.makeText(this, "Không tìm thấy vị trí liên kết trong sách", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        recordJumpBackOrigin();
+        jumpToLocation(dest.chapterIndex, dest.paragraphIndex);
+
+        List<Chapter> chapters = currentBookContent.getChapters();
+        String targetTitle = (dest.chapterIndex >= 0 && dest.chapterIndex < chapters.size()
+                && chapters.get(dest.chapterIndex).getTitle() != null
+                && !chapters.get(dest.chapterIndex).getTitle().trim().isEmpty())
+                ? chapters.get(dest.chapterIndex).getTitle().trim()
+                : ("Chương " + (dest.chapterIndex + 1));
+        Toast.makeText(this, "Đã nhảy tới " + targetTitle, Toast.LENGTH_SHORT).show();
+    }
+
     private void startTtsFrom(int paragraphIndex) {
         startTtsAt(currentChapterIndex, paragraphIndex, 0);
     }
@@ -1531,31 +1600,19 @@ public class ReaderActivity extends AppCompatActivity
         aiRepository = new TranslatorRepository(this);
 
         binding.btnAi.setOnClickListener(v -> {
-            showHeaderAndFooter();
-            View aiCard = aiChatBinding.getRoot();
-            if (aiCard.getVisibility() == View.VISIBLE) {
-                aiCard.setVisibility(View.GONE);
+            if (aiChatBinding.getRoot().getVisibility() == View.VISIBLE) {
+                closeAiChat();
             } else {
-                aiCard.setVisibility(View.VISIBLE);
-                if (!aiSummaryRequested && aiChatBinding.llAiMessages.getChildCount() == 0) {
-                    aiSummaryRequested = true;
-                    requestAiSummary();
-                }
+                openAiChat();
             }
         });
-        aiChatBinding.btnCloseAiChat.setOnClickListener(v -> aiChatBinding.getRoot().setVisibility(View.GONE));
+        aiChatBinding.btnCloseAiChat.setOnClickListener(v -> closeAiChat());
         aiChatBinding.btnSendAi.setOnClickListener(v -> sendAiMessage());
 
         binding.cardFloatingToolbar.setOnClickListener(v -> {});
 
         binding.btnTranslate.setOnClickListener(v -> {
             Intent intent = new Intent(this, AiDictionaryActivity.class);
-            intent.putExtra("selected_text", selectedText);
-            startActivity(intent);
-        });
-
-        binding.btnQuote.setOnClickListener(v -> {
-            Intent intent = new Intent(this, QuoteGeneratorActivity.class);
             intent.putExtra("selected_text", selectedText);
             startActivity(intent);
         });
@@ -1665,8 +1722,41 @@ public class ReaderActivity extends AppCompatActivity
                 .start();
 
         binding.cardFloatingToolbar.setVisibility(View.GONE);
-        aiChatBinding.getRoot().setVisibility(View.GONE);
+        closeAiChat();
         applyWindowBehavior();
+    }
+
+    private void openAiChat() {
+        showHeaderAndFooter();
+        binding.cardFloatingToolbar.setVisibility(View.GONE);
+        if (isAutoScrollPanelVisible) {
+            stopAutoScroll(true);
+        }
+        binding.recyclerViewParagraphs.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        binding.viewPagerPages.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        aiChatBinding.getRoot().setVisibility(View.VISIBLE);
+        if (!aiSummaryRequested && aiChatBinding.llAiMessages.getChildCount() == 0) {
+            aiSummaryRequested = true;
+            requestAiSummary();
+        }
+        aiChatBinding.edtAiMessage.post(() -> {
+            if (aiChatBinding.getRoot().getVisibility() == View.VISIBLE) {
+                aiChatBinding.edtAiMessage.requestFocus();
+            }
+        });
+    }
+
+    private void closeAiChat() {
+        aiChatBinding.getRoot().setVisibility(View.GONE);
+        binding.recyclerViewParagraphs.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+        binding.viewPagerPages.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+        if (getCurrentFocus() == aiChatBinding.edtAiMessage) {
+            aiChatBinding.edtAiMessage.clearFocus();
+            InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                imm.hideSoftInputFromWindow(aiChatBinding.edtAiMessage.getWindowToken(), 0);
+            }
+        }
     }
 
     private void showHeaderAndFooter() {
@@ -1784,13 +1874,16 @@ public class ReaderActivity extends AppCompatActivity
 
     private String getDisplayBookTitle(BookContent content) {
         String t = content != null ? content.getTitle() : null;
-        if (t != null && !t.trim().isEmpty() && !t.equalsIgnoreCase("Unknown") && !t.equalsIgnoreCase("null")) {
-            return t;
+        if (com.example.group12.parser.EpubContentParser.isUsableTitle(t)) {
+            return t.trim();
+        }
+        if (com.example.group12.parser.EpubContentParser.isUsableTitle(intentBookTitle)) {
+            return intentBookTitle.trim();
         }
         if (intentBookTitle != null && !intentBookTitle.trim().isEmpty()) {
-            return intentBookTitle;
+            return intentBookTitle.trim();
         }
-        return (t != null && !t.trim().isEmpty()) ? t : "Sách";
+        return (t != null && !t.trim().isEmpty()) ? t.trim() : "Sách";
     }
 
     // === AI Chat (CommonMark Markdown Rendering) ===
@@ -1809,6 +1902,13 @@ public class ReaderActivity extends AppCompatActivity
         return sb.toString();
     }
 
+    private String currentChapterTitle() {
+        if (currentBookContent == null || currentBookContent.getChapters() == null) return "";
+        if (currentChapterIndex < 0 || currentChapterIndex >= currentBookContent.getChapters().size()) return "";
+        String t = currentBookContent.getChapters().get(currentChapterIndex).getTitle();
+        return t != null ? t : "";
+    }
+
     private void requestAiSummary() {
         String chapter = currentChapterText();
         if (chapter.trim().isEmpty()) {
@@ -1816,21 +1916,28 @@ public class ReaderActivity extends AppCompatActivity
             return;
         }
         aiLoadingView = addAiMessage("Đang tạo tóm tắt chương…", false);
-        aiRepository.chat(this, chapter, "", new TranslatorRepository.Callback() {
-            @Override
-            public void onSuccess(String r, String e) {
-                removeAiLoading();
-                addAiMessage(r, true);
-                scrollAiToBottom();
-            }
+        aiRepository.chat(
+                this,
+                getDisplayBookTitle(currentBookContent),
+                currentChapterTitle(),
+                chapter,
+                "",
+                new TranslatorRepository.Callback() {
+                    @Override
+                    public void onSuccess(String r, String e) {
+                        removeAiLoading();
+                        addAiMessage(r, true);
+                        scrollAiToBottom();
+                    }
 
-            @Override
-            public void onFailure(String err) {
-                removeAiLoading();
-                addAiMessage(err, false);
-                scrollAiToBottom();
-            }
-        });
+                    @Override
+                    public void onFailure(String err) {
+                        removeAiLoading();
+                        addAiMessage(err, false);
+                        scrollAiToBottom();
+                    }
+                }
+        );
     }
 
     private void sendAiMessage() {
@@ -1842,21 +1949,28 @@ public class ReaderActivity extends AppCompatActivity
         aiLoadingView = addAiMessage("Đang trả lời…", false);
         scrollAiToBottom();
         String chapter = currentChapterText();
-        aiRepository.chat(this, chapter, msg, new TranslatorRepository.Callback() {
-            @Override
-            public void onSuccess(String r, String e) {
-                removeAiLoading();
-                addAiMessage(r, true);
-                scrollAiToBottom();
-            }
+        aiRepository.chat(
+                this,
+                getDisplayBookTitle(currentBookContent),
+                currentChapterTitle(),
+                chapter,
+                msg,
+                new TranslatorRepository.Callback() {
+                    @Override
+                    public void onSuccess(String r, String e) {
+                        removeAiLoading();
+                        addAiMessage(r, true);
+                        scrollAiToBottom();
+                    }
 
-            @Override
-            public void onFailure(String err) {
-                removeAiLoading();
-                addAiMessage(err, false);
-                scrollAiToBottom();
-            }
-        });
+                    @Override
+                    public void onFailure(String err) {
+                        removeAiLoading();
+                        addAiMessage(err, false);
+                        scrollAiToBottom();
+                    }
+                }
+        );
     }
 
     private void removeAiLoading() {
@@ -2313,12 +2427,13 @@ public class ReaderActivity extends AppCompatActivity
                 if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
                     BookChaptersResponse.Data data = response.body().getData();
                     if (data != null && data.getChapters() != null && !data.getChapters().isEmpty()) {
-                        String bookTitle = (data.getBook() != null && data.getBook().getTitle() != null && !data.getBook().getTitle().trim().isEmpty())
-                                ? data.getBook().getTitle().trim()
+                        String apiTitle = (data.getBook() != null) ? data.getBook().getTitle() : null;
+                        String bookTitle = com.example.group12.parser.EpubContentParser.isUsableTitle(apiTitle)
+                                ? apiTitle.trim()
                                 : intentBookTitle;
-                        if (bookTitle != null && !bookTitle.isEmpty()) {
-                            binding.txtBookTitle.setText(bookTitle);
-                            intentBookTitle = bookTitle;
+                        if (bookTitle != null && !bookTitle.trim().isEmpty()) {
+                            binding.txtBookTitle.setText(bookTitle.trim());
+                            intentBookTitle = bookTitle.trim();
                         }
 
                         // Khoi tao BookContent day du tat ca chuong de Muc luc & Chuyen chuong hoat dong
