@@ -35,7 +35,7 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:padding="6dp"
                 app:srcCompat="@drawable/ic_arrow_back"
-                app:tint="#4C1D95" />
+                app:tint="?attr/colorOnSurface" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -53,7 +53,7 @@
                     android:layout_height="wrap_content"
                     android:letterSpacing="0.08"
                     android:text="@string/audio_player_header_tts"
-                    android:textColor="#7C3AED"
+                    android:textColor="?attr/colorSecondary"
                     android:textSize="9sp"
                     android:textStyle="bold" />
 
@@ -64,7 +64,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="@string/audio_player_dock_chapters"
-                    android:textColor="#1E293B"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -78,7 +78,7 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:padding="6dp"
                 app:srcCompat="@drawable/ic_favorite_border"
-                app:tint="#7C3AED" />
+                app:tint="?attr/colorSecondary" />
 
             <ImageButton
                 android:id="@+id/btnMoreOptions"
@@ -89,7 +89,7 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:padding="6dp"
                 app:srcCompat="@drawable/ic_more_vert"
-                app:tint="#4C1D95" />
+                app:tint="?attr/colorOnSurface" />
         </RelativeLayout>
     </LinearLayout>
 
@@ -119,7 +119,7 @@
                 android:layout_gravity="center_horizontal"
                 android:layout_marginBottom="6dp"
                 android:background="@drawable/bg_home_indicator"
-                android:backgroundTint="#EDE9FE"
+                android:backgroundTint="?attr/colorSecondaryContainer"
                 android:orientation="horizontal"
                 android:padding="2dp">
 
@@ -128,11 +128,11 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_home_indicator"
-                    android:backgroundTint="#7C3AED"
+                    android:backgroundTint="?attr/colorSecondary"
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="4dp"
                     android:text="@string/audio_player_tab_cover"
-                    android:textColor="#FFFFFF"
+                    android:textColor="?attr/colorOnSecondary"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -143,7 +143,7 @@
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="4dp"
                     android:text="@string/audio_player_tab_chapters"
-                    android:textColor="#6D28D9"
+                    android:textColor="?attr/colorOnSecondaryContainer"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -154,7 +154,7 @@
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="4dp"
                     android:text="@string/audio_player_tab_transcript"
-                    android:textColor="#6D28D9"
+                    android:textColor="?attr/colorOnSecondaryContainer"
                     android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -178,7 +178,7 @@
                         android:layout_height="175dp"
                         app:cardBackgroundColor="#0F172A"
                         app:cardCornerRadius="20dp"
-                        app:cardElevation="8dp"
+                        app:cardElevation="6dp"
                         app:strokeWidth="0dp">
 
                         <FrameLayout
@@ -231,13 +231,12 @@
                     android:visibility="gone">
 
                     <com.google.android.material.card.MaterialCardView
+                        style="@style/Widget.Group12.CardView.Outlined"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        app:cardBackgroundColor="#FFFFFF"
+                        app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
                         app:cardCornerRadius="16dp"
-                        app:cardElevation="2dp"
-                        app:strokeColor="#E2E8F0"
-                        app:strokeWidth="1dp">
+                        app:strokeColor="?attr/colorOutlineVariant">
 
                         <FrameLayout
                             android:layout_width="match_parent"
@@ -256,7 +255,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_gravity="center"
                                 android:text="@string/audio_player_chapters_empty"
-                                android:textColor="#64748B"
+                                android:textColor="?attr/colorOnSurfaceVariant"
                                 android:textSize="12sp"
                                 android:visibility="gone" />
                         </FrameLayout>
@@ -271,13 +270,12 @@
                     android:visibility="gone">
 
                     <com.google.android.material.card.MaterialCardView
+                        style="@style/Widget.Group12.CardView.Outlined"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        app:cardBackgroundColor="#FFFFFF"
+                        app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
                         app:cardCornerRadius="16dp"
-                        app:cardElevation="2dp"
-                        app:strokeColor="#E2E8F0"
-                        app:strokeWidth="1dp">
+                        app:strokeColor="?attr/colorOutlineVariant">
 
                         <FrameLayout
                             android:layout_width="match_parent"
@@ -296,7 +294,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_gravity="center"
                                 android:text="@string/audio_player_transcript_loading_short"
-                                android:textColor="#64748B"
+                                android:textColor="?attr/colorOnSurfaceVariant"
                                 android:textSize="12sp"
                                 android:visibility="gone" />
                         </FrameLayout>
@@ -329,7 +327,7 @@
                     android:gravity="center"
                     android:maxLines="1"
                     android:text="@string/audio_player_loading_book"
-                    android:textColor="#0F172A"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="17sp"
                     android:textStyle="bold" />
 
@@ -341,7 +339,7 @@
                     android:gravity="center"
                     android:maxLines="1"
                     android:text="@string/dashboard_rec_author_placeholder"
-                    android:textColor="#64748B"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="12sp" />
 
                 <TextView
@@ -351,13 +349,13 @@
                     android:layout_gravity="center_horizontal"
                     android:layout_marginTop="4dp"
                     android:background="@drawable/bg_home_indicator"
-                    android:backgroundTint="#F3E8FF"
+                    android:backgroundTint="?attr/colorSecondaryContainer"
                     android:clickable="true"
                     android:focusable="true"
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="3dp"
                     android:text="@string/audio_player_voice_default"
-                    android:textColor="#7C3AED"
+                    android:textColor="?attr/colorOnSecondaryContainer"
                     android:textSize="10sp"
                     android:textStyle="bold" />
 
@@ -370,7 +368,7 @@
                     android:gravity="center"
                     android:maxLines="1"
                     android:text="@string/audio_player_dock_chapters"
-                    android:textColor="#475569"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -388,8 +386,8 @@
                         android:layout_height="5dp"
                         android:max="100"
                         android:progress="0"
-                        android:progressBackgroundTint="#E2E8F0"
-                        android:progressTint="#7C3AED" />
+                        android:progressBackgroundTint="?attr/colorSurfaceContainerHighest"
+                        android:progressTint="?attr/colorSecondary" />
 
                     <SeekBar
                         android:id="@+id/seekBarAudio"
@@ -408,7 +406,7 @@
                             android:layout_height="wrap_content"
                             android:layout_alignParentStart="true"
                             android:text="@string/reader_tts_default_status"
-                            android:textColor="#64748B"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="10sp" />
 
                         <TextView
@@ -417,7 +415,7 @@
                             android:layout_height="wrap_content"
                             android:layout_alignParentEnd="true"
                             android:text="0%"
-                            android:textColor="#64748B"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="10sp" />
                     </RelativeLayout>
                 </LinearLayout>
@@ -430,7 +428,7 @@
                     android:gravity="center"
                     android:maxLines="1"
                     android:text="@string/audio_player_ready"
-                    android:textColor="#7C3AED"
+                    android:textColor="?attr/colorSecondary"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -449,7 +447,7 @@
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:padding="7dp"
                         app:srcCompat="@drawable/ic_skip_previous"
-                        app:tint="#4C1D95" />
+                        app:tint="?attr/colorOnSurface" />
 
                     <ImageButton
                         android:id="@+id/btnRewindPara"
@@ -457,21 +455,21 @@
                         android:layout_height="40dp"
                         android:layout_marginEnd="12dp"
                         android:background="@drawable/bg_circle_light_purple"
-                        android:backgroundTint="#F3E8FF"
+                        android:backgroundTint="?attr/colorSecondaryContainer"
                         android:padding="9dp"
                         app:srcCompat="@drawable/ic_replay_15"
-                        app:tint="#7C3AED" />
+                        app:tint="?attr/colorOnSecondaryContainer" />
 
                     <ImageButton
                         android:id="@+id/btnPlayPause"
                         android:layout_width="54dp"
                         android:layout_height="54dp"
                         android:background="@drawable/bg_circle_purple_solid"
-                        android:backgroundTint="#7C3AED"
-                        android:elevation="4dp"
+                        android:backgroundTint="?attr/colorSecondary"
+                        android:elevation="2dp"
                         android:padding="15dp"
                         app:srcCompat="@drawable/ic_play"
-                        app:tint="#FFFFFF" />
+                        app:tint="?attr/colorOnSecondary" />
 
                     <ImageButton
                         android:id="@+id/btnForwardPara"
@@ -479,10 +477,10 @@
                         android:layout_height="40dp"
                         android:layout_marginStart="12dp"
                         android:background="@drawable/bg_circle_light_purple"
-                        android:backgroundTint="#F3E8FF"
+                        android:backgroundTint="?attr/colorSecondaryContainer"
                         android:padding="9dp"
                         app:srcCompat="@drawable/ic_forward_15"
-                        app:tint="#7C3AED" />
+                        app:tint="?attr/colorOnSecondaryContainer" />
 
                     <ImageButton
                         android:id="@+id/btnNextChapter"
@@ -492,7 +490,7 @@
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:padding="7dp"
                         app:srcCompat="@drawable/ic_skip_next"
-                        app:tint="#4C1D95" />
+                        app:tint="?attr/colorOnSurface" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -520,7 +518,7 @@
                             android:layout_width="18dp"
                             android:layout_height="18dp"
                             app:srcCompat="@drawable/ic_equalizer"
-                            app:tint="#7C3AED" />
+                            app:tint="?attr/colorSecondary" />
 
                         <TextView
                             android:id="@+id/tvDockSpeed"
@@ -528,7 +526,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="1.0x"
-                            android:textColor="#1E293B"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="10sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -549,7 +547,7 @@
                             android:layout_width="18dp"
                             android:layout_height="18dp"
                             app:srcCompat="@drawable/ic_playlist"
-                            app:tint="#7C3AED" />
+                            app:tint="?attr/colorSecondary" />
 
                         <TextView
                             android:id="@+id/tvDockChapters"
@@ -557,7 +555,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="@string/audio_player_dock_chapters"
-                            android:textColor="#1E293B"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="10sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -578,7 +576,7 @@
                             android:layout_width="18dp"
                             android:layout_height="18dp"
                             app:srcCompat="@drawable/ic_file_doc"
-                            app:tint="#7C3AED" />
+                            app:tint="?attr/colorSecondary" />
 
                         <TextView
                             android:id="@+id/tvDockTranscript"
@@ -586,7 +584,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="@string/audio_player_dock_transcript"
-                            android:textColor="#1E293B"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="10sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -607,7 +605,7 @@
                             android:layout_width="18dp"
                             android:layout_height="18dp"
                             app:srcCompat="@drawable/ic_clock"
-                            app:tint="#7C3AED" />
+                            app:tint="?attr/colorSecondary" />
 
                         <TextView
                             android:id="@+id/tvDockTimer"
@@ -615,7 +613,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="@string/audio_player_dock_timer"
-                            android:textColor="#1E293B"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="10sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -623,6 +621,7 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSwitchToText"
+                    style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="match_parent"
                     android:layout_height="36dp"
                     android:layout_marginTop="4dp"
@@ -630,17 +629,17 @@
                     android:insetBottom="0dp"
                     android:text="@string/audio_player_switch_text_short"
                     android:textAllCaps="false"
-                    android:textColor="#6D28D9"
+                    android:textColor="?attr/colorOnSecondaryContainer"
                     android:textSize="12sp"
                     android:textStyle="bold"
-                    app:backgroundTint="#F3E8FF"
+                    app:backgroundTint="?attr/colorSecondaryContainer"
                     app:cornerRadius="18dp"
                     app:elevation="0dp"
                     app:icon="@drawable/ic_book"
                     app:iconGravity="textStart"
                     app:iconPadding="6dp"
                     app:iconSize="16dp"
-                    app:iconTint="#6D28D9" />
+                    app:iconTint="?attr/colorOnSecondaryContainer" />
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
     </LinearLayout>

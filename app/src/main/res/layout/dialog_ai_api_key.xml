@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -9,16 +10,26 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/ai_api_key_dialog_desc"
-        android:textColor="#6B7280"
-        android:textSize="13sp" />
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="?attr/colorOnSurfaceVariant" />
 
-    <EditText
-        android:id="@+id/edtApiKey"
+    <com.google.android.material.textfield.TextInputLayout
+        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:hint="@string/ai_api_key_dialog_hint"
-        android:inputType="text"
-        android:textColor="#111827"
-        android:textSize="14sp" />
+        app:boxCornerRadiusBottomEnd="@dimen/shape_medium"
+        app:boxCornerRadiusBottomStart="@dimen/shape_medium"
+        app:boxCornerRadiusTopEnd="@dimen/shape_medium"
+        app:boxCornerRadiusTopStart="@dimen/shape_medium">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/edtApiKey"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inputType="text"
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="14sp" />
+    </com.google.android.material.textfield.TextInputLayout>
 </LinearLayout>

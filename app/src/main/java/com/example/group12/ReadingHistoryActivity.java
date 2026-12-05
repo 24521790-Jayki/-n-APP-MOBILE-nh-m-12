@@ -52,11 +52,6 @@ public class ReadingHistoryActivity extends BaseActivity {
     private ReadingHistoryAdapter adapter;
 
     @Override
-    protected boolean isDarkStatusBarHeader() {
-        return true;
-    }
-
-    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 

@@ -2,14 +2,10 @@
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.Group12.CardView.Outlined"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
-    app:cardBackgroundColor="#FFFFFF"
-    app:cardCornerRadius="14dp"
-    app:cardElevation="0dp"
-    app:strokeColor="#E2E8F0"
-    app:strokeWidth="1dp"
     tools:ignore="HardcodedText,ContentDescription,SmallSp">
 
     <LinearLayout
@@ -20,29 +16,24 @@
         android:padding="12dp">
 
         <!-- Bìa sách -->
-        <androidx.cardview.widget.CardView
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="72dp"
             android:layout_height="100dp"
-            app:cardBackgroundColor="#EFF6FF"
-            app:cardCornerRadius="8dp"
-            app:cardElevation="0dp">
+            app:cardBackgroundColor="?attr/colorPrimary"
+            app:cardCornerRadius="@dimen/shape_small"
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp">
 
-            <FrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="#2563EB">
-
-                <TextView
-                    android:id="@+id/tvBookCoverInitial"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center"
-                    android:text="ST"
-                    android:textColor="#FFFFFF"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-            </FrameLayout>
-        </androidx.cardview.widget.CardView>
+            <TextView
+                android:id="@+id/tvBookCoverInitial"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:text="ST"
+                android:textColor="?attr/colorOnPrimary"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+        </com.google.android.material.card.MaterialCardView>
 
         <!-- Thông tin sách -->
         <LinearLayout
@@ -58,13 +49,13 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_tag_pill"
-                android:backgroundTint="#DCFCE7"
+                android:backgroundTint="@color/status_success_bg"
                 android:paddingStart="8dp"
                 android:paddingTop="2dp"
                 android:paddingEnd="8dp"
                 android:paddingBottom="2dp"
                 android:text="@string/uploaded_status_approved"
-                android:textColor="#16A34A"
+                android:textColor="@color/status_success_fg"
                 android:textSize="10sp"
                 android:textStyle="bold" />
 
@@ -76,8 +67,8 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/book_placeholder_title"
-                android:textColor="#0F172A"
-                android:textSize="14sp"
+                android:textAppearance="?attr/textAppearanceTitleSmall"
+                android:textColor="?attr/colorOnSurface"
                 android:textStyle="bold" />
 
             <TextView
@@ -88,8 +79,8 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/book_placeholder_author"
-                android:textColor="#64748B"
-                android:textSize="12sp" />
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="?attr/colorOnSurfaceVariant" />
 
             <TextView
                 android:id="@+id/tvUploadDate"
@@ -97,19 +88,20 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:text=""
-                android:textColor="#9CA3AF"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="11sp" />
         </LinearLayout>
 
         <!-- Nút tùy chọn -->
         <ImageView
             android:id="@+id/btnMore"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
             android:layout_gravity="top"
             android:background="?attr/selectableItemBackgroundBorderless"
+            android:padding="2dp"
             android:src="@drawable/ic_more_vert"
-            app:tint="#9CA3AF" />
+            app:tint="?attr/colorOnSurfaceVariant" />
     </LinearLayout>
 
 </com.google.android.material.card.MaterialCardView>

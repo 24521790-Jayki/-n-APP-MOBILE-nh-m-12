@@ -4,16 +4,23 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="#FFFFFF"
+    android:background="@drawable/bg_bottom_sheet_top_rounded"
     android:orientation="vertical"
     android:padding="20dp"
     tools:ignore="HardcodedText,ContentDescription,SmallSp,UseCompoundDrawables,DisableBaselineAlignment">
+
+    <View
+        android:layout_width="40dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="14dp"
+        android:background="?attr/colorOutlineVariant" />
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/reading_settings_title"
-        android:textColor="#111827"
+        android:textColor="?attr/colorOnSurface"
         android:textSize="18sp"
         android:textStyle="bold" />
 
@@ -22,7 +29,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:text="@string/reading_settings_subtitle"
-        android:textColor="#6B7280"
+        android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="13sp" />
 
     <View
@@ -30,14 +37,14 @@
         android:layout_height="1dp"
         android:layout_marginTop="12dp"
         android:layout_marginBottom="16dp"
-        android:background="#E5E7EB" />
+        android:background="?attr/colorOutlineVariant" />
 
     <!-- Chọn giao diện -->
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/reading_settings_theme_label"
-        android:textColor="#1F2937"
+        android:textColor="?attr/colorOnSurface"
         android:textSize="14sp"
         android:textStyle="bold" />
 
@@ -71,7 +78,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/reading_theme_light_full"
-                android:textColor="#111827"
+                android:textColor="?attr/colorOnSurface"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -98,7 +105,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/reading_theme_dark_full"
-                android:textColor="#111827"
+                android:textColor="?attr/colorOnSurface"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -125,7 +132,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/reading_theme_sepia"
-                android:textColor="#111827"
+                android:textColor="?attr/colorOnSurface"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -153,7 +160,7 @@
                 android:layout_marginTop="4dp"
                 android:maxLines="1"
                 android:text="@string/reading_theme_system"
-                android:textColor="#111827"
+                android:textColor="?attr/colorOnSurface"
                 android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>
@@ -163,14 +170,14 @@
         android:layout_height="1dp"
         android:layout_marginTop="16dp"
         android:layout_marginBottom="16dp"
-        android:background="#E5E7EB" />
+        android:background="?attr/colorOutlineVariant" />
 
     <!-- Cỡ chữ -->
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/reading_settings_font_size"
-        android:textColor="#1F2937"
+        android:textColor="?attr/colorOnSurface"
         android:textSize="14sp"
         android:textStyle="bold" />
 
@@ -185,7 +192,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="A-"
-            android:textColor="#4B5563"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="14sp"
             android:textStyle="bold" />
 
@@ -202,7 +209,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="A+"
-            android:textColor="#4B5563"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="18sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -213,7 +220,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
         android:text="@string/reading_settings_font_family"
-        android:textColor="#1F2937"
+        android:textColor="?attr/colorOnSurface"
         android:textSize="14sp"
         android:textStyle="bold" />
 
@@ -240,7 +247,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="serif"
                 android:text="Aa"
-                android:textColor="#111827"
+                android:textColor="?attr/colorOnSurface"
                 android:textSize="20sp" />
 
             <TextView
@@ -248,7 +255,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="Serif"
-                android:textColor="#6B7280"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="11sp" />
         </LinearLayout>
 
@@ -268,7 +275,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif"
                 android:text="Aa"
-                android:textColor="#111827"
+                android:textColor="?attr/colorOnSurface"
                 android:textSize="20sp" />
 
             <TextView
@@ -276,7 +283,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="Sans"
-                android:textColor="#6B7280"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="11sp" />
         </LinearLayout>
 
@@ -296,7 +303,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="monospace"
                 android:text="Aa"
-                android:textColor="#111827"
+                android:textColor="?attr/colorOnSurface"
                 android:textSize="20sp" />
 
             <TextView
@@ -304,7 +311,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="Mono"
-                android:textColor="#6B7280"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="11sp" />
         </LinearLayout>
 
@@ -324,7 +331,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="cursive"
                 android:text="Aa"
-                android:textColor="#111827"
+                android:textColor="?attr/colorOnSurface"
                 android:textSize="20sp" />
 
             <TextView
@@ -332,10 +339,11 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="Cursive"
-                android:textColor="#6B7280"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
+
     <!-- Nút Lưu -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnSaveReadingSettings"
@@ -344,10 +352,8 @@
         android:layout_marginTop="20dp"
         android:text="@string/btn_save_settings"
         android:textAllCaps="false"
-        android:textColor="#FFFFFF"
         android:textSize="15sp"
         android:textStyle="bold"
-        app:backgroundTint="#2563EB"
         app:cornerRadius="24dp"
         app:elevation="0dp" />
 

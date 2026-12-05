@@ -2,7 +2,6 @@ package com.example.group12;
 
 import android.content.Intent;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.Editable;
@@ -15,17 +14,20 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.group12.databinding.ActivitySearchBinding;
+import com.example.group12.databinding.ItemSearchHistoryBinding;
+import com.example.group12.util.SearchHistoryStore;
 import com.example.group12.util.WindowInsetsHelper;
 import com.google.android.material.chip.Chip;
+import com.google.android.material.color.MaterialColors;
+
+import java.util.List;
 
 public class SearchActivity extends AppCompatActivity {
 
     private static final String STATE_SEARCH_TYPE = "state_search_type";
-    private static final String STATE_HISTORY_CLEARED = "state_history_cleared";
 
     private ActivitySearchBinding binding;
     private String searchType = "all";
-    private boolean historyCleared = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -43,10 +45,6 @@ public class SearchActivity extends AppCompatActivity {
 
         if (savedInstanceState != null) {
             searchType = savedInstanceState.getString(STATE_SEARCH_TYPE, "all");
-            historyCleared = savedInstanceState.getBoolean(STATE_HISTORY_CLEARED, false);
-            if (historyCleared) {
-                binding.layoutHistorySection.setVisibility(View.GONE);
-            }
         }
 
         // Nút Quay lại
@@ -97,22 +95,10 @@ public class SearchActivity extends AppCompatActivity {
         binding.chipCategory.setOnClickListener(v -> selectSearchType("category"));
         updateSearchChipStyles(searchType);
 
-        // Lịch sử tìm kiếm
-        binding.itemHistory1.setOnClickListener(v -> {
-            String q = binding.tvHistory1.getText().toString().trim();
-            binding.edtSearchKey.setText(q);
-            performSearch(q);
-        });
-
-        binding.itemHistory2.setOnClickListener(v -> {
-            String q = binding.tvHistory2.getText().toString().trim();
-            binding.edtSearchKey.setText(q);
-            performSearch(q);
-        });
-
+        // Xóa toàn bộ lịch sử tìm kiếm
         binding.btnClearHistory.setOnClickListener(v -> {
-            historyCleared = true;
-            binding.layoutHistorySection.setVisibility(View.GONE);
+            SearchHistoryStore.clearHistory(this);
+            renderSearchHistory();
             Toast.makeText(this, getString(R.string.search_history_cleared), Toast.LENGTH_SHORT).show();
         });
 
@@ -121,13 +107,55 @@ public class SearchActivity extends AppCompatActivity {
             Intent intent = new Intent(SearchActivity.this, AdvancedSearchActivity.class);
             startActivity(intent);
         });
+
+        renderSearchHistory();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        renderSearchHistory();
     }
 
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putString(STATE_SEARCH_TYPE, searchType);
-        outState.putBoolean(STATE_HISTORY_CLEARED, historyCleared);
+    }
+
+    private void renderSearchHistory() {
+        List<String> history = SearchHistoryStore.getHistory(this);
+        binding.historyItemsContainer.removeAllViews();
+
+        if (history.isEmpty()) {
+            binding.btnClearHistory.setVisibility(View.GONE);
+            binding.historyItemsContainer.setVisibility(View.GONE);
+            binding.tvHistoryEmpty.setVisibility(View.VISIBLE);
+            return;
+        }
+
+        binding.btnClearHistory.setVisibility(View.VISIBLE);
+        binding.historyItemsContainer.setVisibility(View.VISIBLE);
+        binding.tvHistoryEmpty.setVisibility(View.GONE);
+
+        for (String query : history) {
+            ItemSearchHistoryBinding itemBinding = ItemSearchHistoryBinding.inflate(
+                    getLayoutInflater(),
+                    binding.historyItemsContainer,
+                    false
+            );
+            itemBinding.tvHistoryQuery.setText(query);
+            itemBinding.getRoot().setOnClickListener(v -> {
+                binding.edtSearchKey.setText(query);
+                binding.edtSearchKey.setSelection(query.length());
+                performSearch(query);
+            });
+            itemBinding.btnRemoveHistoryItem.setOnClickListener(v -> {
+                SearchHistoryStore.removeQuery(this, query);
+                renderSearchHistory();
+            });
+            binding.historyItemsContainer.addView(itemBinding.getRoot());
+        }
     }
 
     private void selectSearchType(String type) {
@@ -145,22 +173,31 @@ public class SearchActivity extends AppCompatActivity {
     private void setChipStyle(Chip chip, boolean isActive) {
         if (chip == null) return;
         if (isActive) {
-            chip.setChipBackgroundColor(ColorStateList.valueOf(Color.parseColor("#DBEAFE")));
-            chip.setTextColor(Color.parseColor("#2563EB"));
+            int activeBg = MaterialColors.getColor(chip, com.google.android.material.R.attr.colorPrimaryContainer);
+            int activeText = MaterialColors.getColor(chip, com.google.android.material.R.attr.colorOnPrimaryContainer);
+            chip.setChipBackgroundColor(ColorStateList.valueOf(activeBg));
+            chip.setTextColor(activeText);
             chip.setTypeface(null, Typeface.BOLD);
-            chip.setChipStrokeWidth(0);
+            chip.setChipStrokeWidth(0f);
         } else {
-            chip.setChipBackgroundColor(ColorStateList.valueOf(Color.parseColor("#FFFFFF")));
-            chip.setTextColor(Color.parseColor("#4B5563"));
+            int inactiveBg = MaterialColors.getColor(chip, com.google.android.material.R.attr.colorSurfaceContainerLowest);
+            int inactiveText = MaterialColors.getColor(chip, com.google.android.material.R.attr.colorOnSurfaceVariant);
+            int strokeColor = MaterialColors.getColor(chip, com.google.android.material.R.attr.colorOutlineVariant);
+            chip.setChipBackgroundColor(ColorStateList.valueOf(inactiveBg));
+            chip.setTextColor(inactiveText);
             chip.setTypeface(null, Typeface.NORMAL);
-            chip.setChipStrokeColor(ColorStateList.valueOf(Color.parseColor("#E5E7EB")));
-            chip.setChipStrokeWidth(1);
+            chip.setChipStrokeColor(ColorStateList.valueOf(strokeColor));
+            chip.setChipStrokeWidth(getResources().getDisplayMetrics().density);
         }
     }
 
     private void performSearch(String query) {
+        String trimmed = query != null ? query.trim() : "";
+        if (!trimmed.isEmpty()) {
+            SearchHistoryStore.addQuery(this, trimmed);
+        }
         Intent intent = new Intent(SearchActivity.this, SearchResultsActivity.class);
-        intent.putExtra("search_query", query);
+        intent.putExtra("search_query", trimmed);
         intent.putExtra("filter_type", searchType);
         startActivity(intent);
     }

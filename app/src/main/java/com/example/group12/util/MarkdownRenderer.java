@@ -1,6 +1,5 @@
 package com.example.group12.util;
 
-import android.graphics.Color;
 import android.graphics.Typeface;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -44,12 +43,16 @@ public final class MarkdownRenderer {
     }
 
     public static CharSequence render(String markdown) {
+        return render(markdown, 0xFF2563EB, 0x2694A3B8);
+    }
+
+    public static CharSequence render(String markdown, int accentColor, int codeBgColor) {
         if (markdown == null || markdown.isEmpty()) {
             return "";
         }
         Node document = PARSER.parse(markdown);
         SpannableStringBuilder builder = new SpannableStringBuilder();
-        SpannableVisitor visitor = new SpannableVisitor(builder);
+        SpannableVisitor visitor = new SpannableVisitor(builder, accentColor, codeBgColor);
         document.accept(visitor);
         // Trim trailing extra newlines
         while (builder.length() > 0 && builder.charAt(builder.length() - 1) == '\n') {
@@ -60,12 +63,16 @@ public final class MarkdownRenderer {
 
     private static class SpannableVisitor extends AbstractVisitor {
         private final SpannableStringBuilder sb;
+        private final int accentColor;
+        private final int codeBgColor;
         private int listDepth = 0;
         private boolean inOrderedList = false;
         private int orderedIndex = 1;
 
-        SpannableVisitor(SpannableStringBuilder sb) {
+        SpannableVisitor(SpannableStringBuilder sb, int accentColor, int codeBgColor) {
             this.sb = sb;
+            this.accentColor = accentColor;
+            this.codeBgColor = codeBgColor;
         }
 
         private void ensureBlankLineBeforeBlock() {
@@ -141,7 +148,7 @@ public final class MarkdownRenderer {
             sb.append(' ').append(code.getLiteral()).append(' ');
             int end = sb.length();
             sb.setSpan(new TypefaceSpan("monospace"), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            sb.setSpan(new BackgroundColorSpan(Color.parseColor("#E2E8F0")), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            sb.setSpan(new BackgroundColorSpan(codeBgColor), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
 
         @Override
@@ -155,7 +162,7 @@ public final class MarkdownRenderer {
             int end = sb.length();
             if (end > start) {
                 sb.setSpan(new TypefaceSpan("monospace"), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                sb.setSpan(new BackgroundColorSpan(Color.parseColor("#E2E8F0")), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                sb.setSpan(new BackgroundColorSpan(codeBgColor), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
             sb.append('\n');
         }
@@ -171,7 +178,7 @@ public final class MarkdownRenderer {
             int end = sb.length();
             if (end > start) {
                 sb.setSpan(new TypefaceSpan("monospace"), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                sb.setSpan(new BackgroundColorSpan(Color.parseColor("#E2E8F0")), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                sb.setSpan(new BackgroundColorSpan(codeBgColor), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
             sb.append('\n');
         }
@@ -183,7 +190,7 @@ public final class MarkdownRenderer {
             visitChildren(blockQuote);
             int end = sb.length();
             if (end > start) {
-                sb.setSpan(new QuoteSpan(Color.parseColor("#2563EB")), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                sb.setSpan(new QuoteSpan(accentColor), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 sb.setSpan(new StyleSpan(Typeface.ITALIC), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
             ensureNewLine();
@@ -235,7 +242,7 @@ public final class MarkdownRenderer {
             visitChildren(link);
             int end = sb.length();
             if (end > start) {
-                sb.setSpan(new ForegroundColorSpan(Color.parseColor("#2563EB")), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                sb.setSpan(new ForegroundColorSpan(accentColor), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 sb.setSpan(new UnderlineSpan(), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
         }

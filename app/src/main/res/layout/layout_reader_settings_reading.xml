@@ -15,7 +15,7 @@
         android:layout_height="wrap_content"
         android:layout_marginBottom="8dp"
         android:text="@string/reader_settings_mode_section"
-        android:textColor="#2563EB"
+        android:textColor="?attr/colorPrimary"
         android:textSize="11sp"
         android:textStyle="bold" />
 
@@ -34,10 +34,10 @@
             android:layout_weight="1"
             android:clickable="true"
             android:focusable="true"
-            app:cardBackgroundColor="#EFF6FF"
+            app:cardBackgroundColor="?attr/colorPrimaryContainer"
             app:cardCornerRadius="14dp"
             app:cardElevation="0dp"
-            app:strokeColor="#2563EB"
+            app:strokeColor="?attr/colorPrimary"
             app:strokeWidth="1.5dp">
 
             <LinearLayout
@@ -52,7 +52,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/reader_settings_mode_scroll"
-                    android:textColor="#1D4ED8"
+                    android:textColor="?attr/colorOnPrimaryContainer"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
@@ -62,7 +62,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="@string/reader_settings_mode_scroll_sub"
-                    android:textColor="#64748B"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="11sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -75,10 +75,10 @@
             android:layout_weight="1"
             android:clickable="true"
             android:focusable="true"
-            app:cardBackgroundColor="#F8FAFC"
+            app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
             app:cardCornerRadius="14dp"
             app:cardElevation="0dp"
-            app:strokeColor="#E2E8F0"
+            app:strokeColor="?attr/colorOutlineVariant"
             app:strokeWidth="1dp">
 
             <LinearLayout
@@ -93,7 +93,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/reader_settings_mode_paginated"
-                    android:textColor="#334155"
+                    android:textColor="?attr/colorOnSurface"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
@@ -103,7 +103,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="@string/reader_settings_mode_paginated_sub"
-                    android:textColor="#64748B"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="11sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -116,7 +116,7 @@
         android:layout_marginTop="16dp"
         android:layout_marginBottom="8dp"
         android:text="@string/reader_settings_behavior_section"
-        android:textColor="#2563EB"
+        android:textColor="?attr/colorPrimary"
         android:textSize="11sp"
         android:textStyle="bold" />
 
@@ -124,10 +124,10 @@
         android:id="@+id/cardBehaviorBox"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:cardBackgroundColor="#F8FAFC"
+        app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
         app:cardCornerRadius="14dp"
         app:cardElevation="0dp"
-        app:strokeColor="#E2E8F0"
+        app:strokeColor="?attr/colorOutlineVariant"
         app:strokeWidth="1dp">
 
         <LinearLayout
@@ -156,7 +156,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/reader_settings_tap_turn_title"
-                        android:textColor="#111827"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
@@ -165,7 +165,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/reader_settings_tap_turn_sub"
-                        android:textColor="#64748B"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" />
                 </LinearLayout>
 
@@ -179,7 +179,7 @@
                 android:id="@+id/divBehavior1"
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:background="#E2E8F0" />
+                android:background="?attr/colorOutlineVariant" />
 
             <!-- Giu man hinh sang -->
             <LinearLayout
@@ -200,7 +200,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/reader_settings_keep_screen_title"
-                        android:textColor="#111827"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
@@ -209,7 +209,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/reader_settings_keep_screen_sub"
-                        android:textColor="#64748B"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" />
                 </LinearLayout>
 
@@ -223,7 +223,7 @@
                 android:id="@+id/divBehavior2"
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:background="#E2E8F0" />
+                android:background="?attr/colorOutlineVariant" />
 
             <!-- An thanh he thong -->
             <LinearLayout
@@ -244,7 +244,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/reader_settings_hide_sys_title"
-                        android:textColor="#111827"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
@@ -253,7 +253,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/reader_settings_hide_sys_sub"
-                        android:textColor="#64748B"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" />
                 </LinearLayout>
 
@@ -267,7 +267,7 @@
                 android:id="@+id/divBehavior3"
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:background="#E2E8F0" />
+                android:background="?attr/colorOutlineVariant" />
 
             <!-- Thanh tien do gon o day -->
             <LinearLayout
@@ -288,7 +288,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/reader_settings_bottom_info_title"
-                        android:textColor="#111827"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
@@ -297,7 +297,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/reader_settings_bottom_info_sub"
-                        android:textColor="#64748B"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" />
                 </LinearLayout>
 
@@ -317,7 +317,7 @@
         android:layout_marginTop="16dp"
         android:layout_marginBottom="8dp"
         android:text="@string/reader_settings_tools_section"
-        android:textColor="#2563EB"
+        android:textColor="?attr/colorPrimary"
         android:textSize="11sp"
         android:textStyle="bold" />
 

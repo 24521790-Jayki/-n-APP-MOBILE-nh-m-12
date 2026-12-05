@@ -20,21 +20,21 @@
             android:layout_height="4dp"
             android:layout_gravity="center_horizontal"
             android:layout_marginBottom="14dp"
-            android:background="#CBD5E1" />
+            android:background="?attr/colorOutlineVariant" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"
             android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:layout_marginBottom="14dp">
+            android:orientation="horizontal">
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="@string/tts_settings_title"
-                android:textColor="#0F172A"
+                android:textColor="?attr/colorOnSurface"
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
@@ -49,14 +49,14 @@
                 android:paddingHorizontal="12dp"
                 android:text="@string/tts_sample_btn"
                 android:textAllCaps="false"
-                android:textColor="#6D28D9"
+                android:textColor="?attr/colorOnSecondaryContainer"
                 android:textSize="12sp"
                 android:textStyle="bold"
-                app:backgroundTint="#EDE9FE"
+                app:backgroundTint="?attr/colorSecondaryContainer"
                 app:cornerRadius="18dp"
                 app:icon="@drawable/ic_volume_up"
                 app:iconSize="16dp"
-                app:iconTint="#6D28D9" />
+                app:iconTint="?attr/colorOnSecondaryContainer" />
         </LinearLayout>
 
         <!-- Toc do doc (0.5x - 2.5x) -->
@@ -64,7 +64,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/tts_speed_label"
-            android:textColor="#475569"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -81,7 +81,7 @@
                 android:layout_width="52dp"
                 android:layout_height="wrap_content"
                 android:text="1.0x"
-                android:textColor="#7C3AED"
+                android:textColor="?attr/colorSecondary"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -99,7 +99,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/tts_pitch_label"
-            android:textColor="#475569"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -116,7 +116,7 @@
                 android:layout_width="52dp"
                 android:layout_height="wrap_content"
                 android:text="1.0x"
-                android:textColor="#7C3AED"
+                android:textColor="?attr/colorSecondary"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -135,7 +135,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/tts_timer_off_label"
-            android:textColor="#475569"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -221,23 +221,20 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/tts_voice_section"
-            android:textColor="#475569"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="13sp"
             android:textStyle="bold" />
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardVoicePicker"
+            style="@style/Widget.Group12.CardView.Outlined"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:layout_marginBottom="12dp"
             android:clickable="true"
             android:focusable="true"
-            app:cardBackgroundColor="#F8FAFC"
-            app:cardCornerRadius="12dp"
-            app:cardElevation="0dp"
-            app:strokeColor="#CBD5E1"
-            app:strokeWidth="1dp">
+            app:cardCornerRadius="@dimen/shape_medium">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -260,7 +257,7 @@
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:text="@string/tts_voice_default"
-                        android:textColor="#0F172A"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
@@ -270,7 +267,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="@string/tts_voice_meta_hint"
-                        android:textColor="#64748B"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="11sp" />
                 </LinearLayout>
 
@@ -288,7 +285,7 @@
                     android:layout_height="18dp"
                     android:layout_marginStart="4dp"
                     app:srcCompat="@drawable/ic_chevron_right"
-                    app:tint="#64748B" />
+                    app:tint="?attr/colorOnSurfaceVariant" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -297,7 +294,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/tts_engine_section"
-            android:textColor="#475569"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="13sp"
             android:textStyle="bold" />
 

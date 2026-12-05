@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.group12.R;
 import com.example.group12.model.Chapter;
 import com.example.group12.util.LanguageManager;
+import com.google.android.material.color.MaterialColors;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -69,13 +70,16 @@ public class AudioChapterAdapter extends RecyclerView.Adapter<AudioChapterAdapte
         holder.tvName.setText(title);
 
         if (isActive) {
-            holder.itemView.setBackgroundColor(Color.parseColor("#F5F3FF"));
-            holder.tvName.setTextColor(Color.parseColor("#6D28D9"));
+            holder.itemView.setBackgroundColor(MaterialColors.getColor(
+                    holder.itemView, com.google.android.material.R.attr.colorSecondaryContainer, Color.parseColor("#F5F3FF")));
+            holder.tvName.setTextColor(MaterialColors.getColor(
+                    holder.tvName, com.google.android.material.R.attr.colorOnSecondaryContainer, Color.parseColor("#6D28D9")));
             holder.tvName.setTypeface(Typeface.DEFAULT_BOLD);
             holder.ivPlaying.setVisibility(View.VISIBLE);
         } else {
             holder.itemView.setBackgroundColor(Color.TRANSPARENT);
-            holder.tvName.setTextColor(Color.parseColor("#1E293B"));
+            holder.tvName.setTextColor(MaterialColors.getColor(
+                    holder.tvName, com.google.android.material.R.attr.colorOnSurface, Color.parseColor("#1E293B")));
             holder.tvName.setTypeface(Typeface.DEFAULT);
             holder.ivPlaying.setVisibility(View.GONE);
         }

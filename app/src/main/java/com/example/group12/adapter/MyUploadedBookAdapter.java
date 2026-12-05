@@ -1,13 +1,13 @@
 package com.example.group12.adapter;
 
 import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.group12.R;
@@ -56,11 +56,11 @@ public class MyUploadedBookAdapter extends RecyclerView.Adapter<MyUploadedBookAd
         boolean isApproved = "approved".equals(item.getStatus()) || "Đã duyệt".equals(item.getStatus());
         holder.tvBookStatusBadge.setText(ctx.getString(isApproved ? R.string.uploaded_status_approved : R.string.uploaded_status_pending));
         if (isApproved) {
-            holder.tvBookStatusBadge.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#DCFCE7")));
-            holder.tvBookStatusBadge.setTextColor(Color.parseColor("#16A34A"));
+            holder.tvBookStatusBadge.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.status_success_bg)));
+            holder.tvBookStatusBadge.setTextColor(ContextCompat.getColor(ctx, R.color.status_success_fg));
         } else {
-            holder.tvBookStatusBadge.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#FEF3C7")));
-            holder.tvBookStatusBadge.setTextColor(Color.parseColor("#D97706"));
+            holder.tvBookStatusBadge.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.status_warning_bg)));
+            holder.tvBookStatusBadge.setTextColor(ContextCompat.getColor(ctx, R.color.status_warning_fg));
         }
 
         holder.itemView.setOnClickListener(v -> {

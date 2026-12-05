@@ -3,7 +3,6 @@ package com.example.group12;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.database.Cursor;
-import android.graphics.Color;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Bundle;
@@ -36,6 +35,7 @@ import com.example.group12.util.AudioImportValidator;
 import com.example.group12.util.BaseActivity;
 import com.example.group12.util.LanguageManager;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
@@ -160,10 +160,14 @@ public class AudioLibraryActivity extends BaseActivity {
                 binding.chipInProgress,
                 binding.chipUnstarted
         };
-        int activeBg = Color.parseColor("#7C3AED");
-        int activeText = Color.WHITE;
-        int inactiveBg = Color.parseColor("#F1F5F9");
-        int inactiveText = Color.parseColor("#475569");
+        int activeBg = MaterialColors.getColor(
+                binding.getRoot(), com.google.android.material.R.attr.colorSecondary);
+        int activeText = MaterialColors.getColor(
+                binding.getRoot(), com.google.android.material.R.attr.colorOnSecondary);
+        int inactiveBg = MaterialColors.getColor(
+                binding.getRoot(), com.google.android.material.R.attr.colorSurfaceContainerHigh);
+        int inactiveText = MaterialColors.getColor(
+                binding.getRoot(), com.google.android.material.R.attr.colorOnSurfaceVariant);
 
         for (int i = 0; i < chips.length; i++) {
             chips[i].setBackgroundTintList(ColorStateList.valueOf(i == selectedIdx ? activeBg : inactiveBg));

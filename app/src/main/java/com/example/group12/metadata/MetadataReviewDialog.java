@@ -7,13 +7,15 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 
 import com.example.group12.R;
 import com.example.group12.db.entity.BookEntity;
 import com.example.group12.parser.EpubMetadata;
 import com.example.group12.repository.BookRepository;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.color.MaterialColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.List;
 
@@ -53,7 +55,7 @@ public class MetadataReviewDialog {
             List<BookMetadataCandidate> candidates,
             OnMetadataAppliedListener listener
     ) {
-        AlertDialog.Builder builder = new AlertDialog.Builder(activity);
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(activity);
         builder.setTitle(activity.getString(R.string.metadata_results_title, candidates.size()));
 
         LinearLayout container = new LinearLayout(activity);
@@ -106,7 +108,7 @@ public class MetadataReviewDialog {
         ));
         txtTitle.setTextSize(15);
         txtTitle.setTypeface(null, android.graphics.Typeface.BOLD);
-        txtTitle.setTextColor(0xFF1E293B);
+        txtTitle.setTextColor(MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurface, 0xFF0F172A));
 
         TextView txtAuthor = new TextView(context);
         txtAuthor.setText(context.getString(
@@ -114,7 +116,7 @@ public class MetadataReviewDialog {
                 candidate.getAuthor() != null ? candidate.getAuthor() : context.getString(R.string.metadata_author_unknown)
         ));
         txtAuthor.setTextSize(13);
-        txtAuthor.setTextColor(0xFF475569);
+        txtAuthor.setTextColor(MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF475569));
 
         TextView txtReasons = new TextView(context);
         txtReasons.setText(context.getString(
@@ -122,7 +124,7 @@ public class MetadataReviewDialog {
                 String.join(", ", candidate.getMatchReasons())
         ));
         txtReasons.setTextSize(12);
-        txtReasons.setTextColor(0xFF16A34A);
+        txtReasons.setTextColor(ContextCompat.getColor(context, R.color.status_success_fg));
 
         MaterialButton btnApply = new MaterialButton(context);
         btnApply.setText(context.getString(R.string.metadata_apply_btn));

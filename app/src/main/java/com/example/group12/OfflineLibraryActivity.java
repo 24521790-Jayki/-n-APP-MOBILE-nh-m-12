@@ -3,7 +3,6 @@ package com.example.group12;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.os.Bundle;
 import android.os.StatFs;
 import android.view.View;
@@ -25,6 +24,7 @@ import com.example.group12.repository.LocalBookStorageManager;
 import com.example.group12.util.AppExecutors;
 import com.example.group12.util.BaseActivity;
 import com.example.group12.util.LanguageManager;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
@@ -390,10 +390,14 @@ public class OfflineLibraryActivity extends BaseActivity {
     }
 
     private void applyCategoryFilter() {
-        int activeBg = Color.parseColor("#059669");
-        int activeText = Color.parseColor("#FFFFFF");
-        int inactiveBg = Color.parseColor("#F1F5F9");
-        int inactiveText = Color.parseColor("#4B5563");
+        int activeBg = MaterialColors.getColor(
+                this, com.google.android.material.R.attr.colorTertiary, 0xFF0F766E);
+        int activeText = MaterialColors.getColor(
+                this, com.google.android.material.R.attr.colorOnTertiary, 0xFFFFFFFF);
+        int inactiveBg = MaterialColors.getColor(
+                this, com.google.android.material.R.attr.colorSurfaceContainer, 0xFFF1F5F9);
+        int inactiveText = MaterialColors.getColor(
+                this, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF475569);
 
         binding.chipAll.setBackgroundTintList(ColorStateList.valueOf(inactiveBg));
         binding.chipAll.setTextColor(inactiveText);

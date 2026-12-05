@@ -205,7 +205,8 @@ public class BookRepository {
                         result.bookEntity.getTitle() != null ? result.bookEntity.getTitle() : "",
                         result.bookEntity.getAuthor() != null ? result.bookEntity.getAuthor() : "",
                         result.bookEntity.getCategoryName() != null ? result.bookEntity.getCategoryName() : "",
-                        result.bookEntity.getCoverImagePath() != null ? result.bookEntity.getCoverImagePath() : ""
+                        result.bookEntity.getCoverImagePath() != null ? result.bookEntity.getCoverImagePath() : "",
+                        result.bookEntity.getDescription() != null ? result.bookEntity.getDescription() : ""
                 );
             }
         }
@@ -213,8 +214,48 @@ public class BookRepository {
     }
 
     public void saveBookMetadata(BookEntity book) {
+        if (book == null) return;
         executor.execute(() -> {
-            bookDao.updateBook(book);
+            int id = book.getBookId();
+            if (id != 0) {
+                SharedPreferences prefs = context.getSharedPreferences("epub_prefs", Context.MODE_PRIVATE);
+                SharedPreferences.Editor editor = prefs.edit();
+                if (EpubContentParser.isUsableTitle(book.getTitle())) {
+                    editor.putString("epub_title_" + id, book.getTitle().trim());
+                }
+                if (EpubContentParser.isUsableAuthor(book.getAuthor())) {
+                    editor.putString("epub_author_" + id, book.getAuthor().trim());
+                }
+                if (EpubContentParser.isUsableDescription(book.getDescription())) {
+                    editor.putString("epub_desc_" + id, book.getDescription().trim());
+                }
+                if (book.getCoverImagePath() != null && !book.getCoverImagePath().trim().isEmpty()) {
+                    editor.putString("epub_cover_" + id, book.getCoverImagePath().trim());
+                }
+                editor.apply();
+
+                BookEntity existing = bookDao.getBookSync(id);
+                if (existing != null) {
+                    if (EpubContentParser.isUsableTitle(book.getTitle())) {
+                        existing.setTitle(book.getTitle().trim());
+                    }
+                    if (EpubContentParser.isUsableAuthor(book.getAuthor())) {
+                        existing.setAuthor(book.getAuthor().trim());
+                    }
+                    if (EpubContentParser.isUsableDescription(book.getDescription())) {
+                        existing.setDescription(book.getDescription().trim());
+                    }
+                    if (book.getCoverImagePath() != null && !book.getCoverImagePath().trim().isEmpty()) {
+                        existing.setCoverImagePath(book.getCoverImagePath().trim());
+                    }
+                    existing.setLastUpdated(System.currentTimeMillis());
+                    bookDao.updateBook(existing);
+                } else {
+                    bookDao.updateBook(book);
+                }
+            } else {
+                bookDao.updateBook(book);
+            }
         });
     }
 
@@ -549,7 +590,7 @@ public class BookRepository {
         }
     }
 
-    private static final int META_CACHE_VERSION = 2;
+    private static final int META_CACHE_VERSION = 3;
 
     public static class CachedEpubMetadata {
         public final String title;
@@ -557,13 +598,19 @@ public class BookRepository {
         public final List<String> genres;
         public final String joinedGenres;
         public final String coverPath;
+        public final String description;
 
         public CachedEpubMetadata(String title, String author, List<String> genres, String coverPath) {
+            this(title, author, genres, coverPath, "");
+        }
+
+        public CachedEpubMetadata(String title, String author, List<String> genres, String coverPath, String description) {
             this.title = title != null ? title.trim() : "";
             this.author = author != null ? author.trim() : "";
             this.genres = genres != null ? new ArrayList<>(genres) : new ArrayList<>();
             this.joinedGenres = this.genres.isEmpty() ? "" : String.join(", ", this.genres);
             this.coverPath = coverPath != null ? coverPath.trim() : "";
+            this.description = description != null ? description.trim() : "";
         }
     }
 
@@ -577,8 +624,9 @@ public class BookRepository {
         String author = prefs.getString("epub_author_" + bookId, "");
         String genresRaw = prefs.getString("epub_genres_" + bookId, "");
         String cover = getCachedCoverPath(bookId);
+        String description = prefs.getString("epub_desc_" + bookId, "");
         List<String> genres = EpubContentParser.parseGenreTokens(genresRaw);
-        return new CachedEpubMetadata(title, author, genres, cover);
+        return new CachedEpubMetadata(title, author, genres, cover, description);
     }
 
     public void cacheMetadata(int bookId, EpubMetadata meta) {
@@ -587,7 +635,8 @@ public class BookRepository {
         String usableAuthor = EpubContentParser.isUsableAuthor(meta.getAuthor()) ? meta.getAuthor().trim() : "";
         String joinedGenres = meta.getJoinedSubjects();
         String coverPath = meta.getCoverPath() != null ? meta.getCoverPath().trim() : "";
-        persistMetadata(bookId, usableTitle, usableAuthor, joinedGenres, coverPath);
+        String usableDesc = EpubContentParser.isUsableDescription(meta.getDescription()) ? meta.getDescription().trim() : "";
+        persistMetadata(bookId, usableTitle, usableAuthor, joinedGenres, coverPath, usableDesc);
     }
 
     public void cacheMetadataFromContent(int bookId, BookContent content) {
@@ -596,15 +645,24 @@ public class BookRepository {
         String usableAuthor = EpubContentParser.isUsableAuthor(content.getAuthor()) ? content.getAuthor().trim() : "";
         String joinedGenres = content.getJoinedGenres();
         String coverPath = content.getCoverImagePath() != null ? content.getCoverImagePath().trim() : "";
-        persistMetadata(bookId, usableTitle, usableAuthor, joinedGenres, coverPath);
+        String usableDesc = EpubContentParser.isUsableDescription(content.getDescription()) ? content.getDescription().trim() : "";
+        persistMetadata(bookId, usableTitle, usableAuthor, joinedGenres, coverPath, usableDesc);
     }
 
-    private void persistMetadata(int bookId, String usableTitle, String usableAuthor, String joinedGenres, String coverPath) {
+    private void persistMetadata(
+            int bookId,
+            String usableTitle,
+            String usableAuthor,
+            String joinedGenres,
+            String coverPath,
+            String usableDescription
+    ) {
         SharedPreferences.Editor editor = context.getSharedPreferences("epub_prefs", Context.MODE_PRIVATE).edit();
         editor.putInt("epub_meta_ver_" + bookId, META_CACHE_VERSION);
         editor.putString("epub_title_" + bookId, usableTitle);
         editor.putString("epub_author_" + bookId, usableAuthor);
         editor.putString("epub_genres_" + bookId, joinedGenres != null ? joinedGenres : "");
+        editor.putString("epub_desc_" + bookId, usableDescription != null ? usableDescription : "");
         if (coverPath != null && !coverPath.isEmpty()) {
             editor.putString("epub_cover_" + bookId, coverPath);
         }
@@ -624,6 +682,11 @@ public class BookRepository {
                 }
                 if (joinedGenres != null && !joinedGenres.isEmpty() && !joinedGenres.equals(entity.getCategoryName())) {
                     entity.setCategoryName(joinedGenres);
+                    changed = true;
+                }
+                if (usableDescription != null && !usableDescription.isEmpty()
+                        && !usableDescription.equals(entity.getDescription())) {
+                    entity.setDescription(usableDescription);
                     changed = true;
                 }
                 if (coverPath != null && !coverPath.isEmpty()
@@ -675,17 +738,69 @@ public class BookRepository {
         return getCachedCoverPath(bookId);
     }
 
+    public static boolean areMetadataTextsRoughlyRelated(String first, String second) {
+        if (first == null || second == null) return false;
+        String n1 = normalizeForComparison(first);
+        String n2 = normalizeForComparison(second);
+        if (n1.isEmpty() || n2.isEmpty()) return false;
+        if (n1.equals(n2) || n1.contains(n2) || n2.contains(n1)) {
+            return true;
+        }
+        String[] tokens1 = n1.split("\\s+");
+        String[] tokens2 = n2.split("\\s+");
+        java.util.Set<String> set2 = new java.util.HashSet<>();
+        for (String t : tokens2) {
+            if (t.length() >= 2) set2.add(t);
+        }
+        int total1 = 0;
+        int matched = 0;
+        for (String t : tokens1) {
+            if (t.length() < 2) continue;
+            total1++;
+            if (set2.contains(t)) {
+                matched++;
+            }
+        }
+        if (total1 == 0 || set2.isEmpty()) return false;
+        int denom = Math.min(total1, set2.size());
+        return matched * 2 >= denom;
+    }
+
+    private static String normalizeForComparison(String raw) {
+        if (raw == null) return "";
+        String decomposed = java.text.Normalizer.normalize(raw, java.text.Normalizer.Form.NFD);
+        String noMarks = decomposed.replaceAll("\\p{InCombiningDiacriticalMarks}+", "")
+                .replace('đ', 'd')
+                .replace('Đ', 'D');
+        return noMarks.toLowerCase(Locale.ROOT)
+                .replaceAll("[^\\p{L}\\p{Nd}\\s]", " ")
+                .replaceAll("\\s+", " ")
+                .trim();
+    }
+
     public boolean enrichBookFromEpubCache(Book book) {
         if (book == null || book.getBookID() == 0) return false;
         CachedEpubMetadata meta = ensureMetadataExtractedFromEpub(book.getBookID());
         if (meta == null) return false;
 
         boolean changed = false;
-        if (EpubContentParser.isUsableTitle(meta.title) && !meta.title.equals(book.getTitle())) {
+        String originalTitle = book.getTitle();
+        String originalAuthor = book.getAuthor();
+        boolean hasUsableEpubTitle = EpubContentParser.isUsableTitle(meta.title);
+        boolean titleMismatch = hasUsableEpubTitle
+                && EpubContentParser.isUsableTitle(originalTitle)
+                && !areMetadataTextsRoughlyRelated(originalTitle, meta.title);
+        boolean authorMismatch = !hasUsableEpubTitle
+                && EpubContentParser.isUsableAuthor(meta.author)
+                && EpubContentParser.isUsableAuthor(originalAuthor)
+                && !areMetadataTextsRoughlyRelated(originalAuthor, meta.author);
+        boolean metadataMismatch = titleMismatch || authorMismatch;
+
+        if (hasUsableEpubTitle && !meta.title.equals(originalTitle)) {
             book.setTitle(meta.title);
             changed = true;
         }
-        if (EpubContentParser.isUsableAuthor(meta.author) && !meta.author.equals(book.getAuthor())) {
+        if (EpubContentParser.isUsableAuthor(meta.author) && !meta.author.equals(originalAuthor)) {
             book.setAuthor(meta.author);
             changed = true;
         }
@@ -695,6 +810,22 @@ public class BookRepository {
             }
             if (!meta.joinedGenres.equals(book.getCategoryName())) {
                 book.setCategoryName(meta.joinedGenres);
+                changed = true;
+            }
+        }
+        if (book.getServerDescription() == null && book.getDescription() != null) {
+            book.setServerDescription(book.getDescription());
+        }
+        if (EpubContentParser.isUsableDescription(meta.description)) {
+            if (!meta.description.equals(book.getDescription())) {
+                book.setDescription(meta.description);
+                changed = true;
+            }
+            book.setEpubMetadataMismatch(false);
+        } else if (metadataMismatch) {
+            book.setEpubMetadataMismatch(true);
+            if (book.getDescription() != null && !book.getDescription().isEmpty()) {
+                book.setDescription("");
                 changed = true;
             }
         }

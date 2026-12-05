@@ -62,24 +62,6 @@ private ActivityLoginBinding binding;
         // Đăng nhập bằng Backend API
         binding.btnLogin.setOnClickListener(v -> login());
 
-        // Google: chưa tích hợp OAuth
-        binding.btnGoogle.setOnClickListener(v ->
-                Toast.makeText(
-                        this,
-                        getString(R.string.login_google_unimplemented),
-                        Toast.LENGTH_SHORT
-                ).show()
-        );
-
-        // Facebook: chưa tích hợp OAuth
-        binding.btnFacebook.setOnClickListener(v ->
-                Toast.makeText(
-                        this,
-                        getString(R.string.login_facebook_unimplemented),
-                        Toast.LENGTH_SHORT
-                ).show()
-        );
-
         // Quên mật khẩu
         binding.tvForgotPassword.setOnClickListener(v -> {
             Intent intent = new Intent(

@@ -183,6 +183,10 @@ public class LocalBookStorageManager {
             if (!joinedGenres.isEmpty()) {
                 bookEntity.setCategoryName(joinedGenres);
             }
+            String parsedDescription = metadata != null ? metadata.getDescription() : null;
+            if (EpubContentParser.isUsableDescription(parsedDescription)) {
+                bookEntity.setDescription(parsedDescription.trim());
+            }
             bookEntity.setSourceType(BookEntity.SOURCE_LOCAL);
             bookEntity.setSha256Hash(sha256Hash);
             bookEntity.setOriginalFilename(originalFilename);

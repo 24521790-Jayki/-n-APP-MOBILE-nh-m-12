@@ -13,9 +13,15 @@ import android.widget.RadioButton;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.example.group12.databinding.ActivityLibrarySortBinding;
 import com.example.group12.util.BaseActivity;
+import com.example.group12.util.WindowInsetsHelper;
+import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.color.MaterialColors;
 
 public class LibrarySortActivity extends BaseActivity {
 
@@ -49,7 +55,7 @@ public class LibrarySortActivity extends BaseActivity {
         ActivityLibrarySortBinding binding = ActivityLibrarySortBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        applyRootInsets(binding.getRoot(), false);
+        applyCenteredModalInsets(binding.getRoot());
 
         preferences = getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
 
@@ -114,6 +120,19 @@ public class LibrarySortActivity extends BaseActivity {
         outState.putInt("state_selected_index", selectedIndex);
     }
 
+    private void applyCenteredModalInsets(View rootView) {
+        WindowInsetsHelper.enableEdgeToEdge(this, rootView, rootView);
+        ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, windowInsets) -> {
+            Insets bars = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            int hPad = Math.max(bars.left, bars.right);
+            int vPad = Math.max(bars.top, bars.bottom);
+            v.setPadding(hPad, vPad, hPad, vPad);
+            return windowInsets;
+        });
+        ViewCompat.requestApplyInsets(rootView);
+    }
+
     private void setupSortClick(View layout, RadioButton rb, int index, RadioButton[] rbs, View[] layouts) {
         View.OnClickListener listener = v -> selectSortOption(index, rbs, layouts);
         layout.setOnClickListener(listener);
@@ -130,14 +149,25 @@ public class LibrarySortActivity extends BaseActivity {
     private void updateItem(int itemIndex, int curSelectedIndex, RadioButton[] rbs, View[] layouts) {
         boolean selected = (itemIndex == curSelectedIndex);
         rbs[itemIndex].setChecked(selected);
+        int activeText = MaterialColors.getColor(
+                rbs[itemIndex], com.google.android.material.R.attr.colorOnPrimaryContainer);
+        int activeBg = MaterialColors.getColor(
+                layouts[itemIndex], com.google.android.material.R.attr.colorPrimaryContainer);
+        int inactiveText = MaterialColors.getColor(
+                rbs[itemIndex], com.google.android.material.R.attr.colorOnSurface);
+
         if (selected) {
-            rbs[itemIndex].setTextColor(Color.parseColor("#2563EB"));
+            rbs[itemIndex].setTextColor(activeText);
             rbs[itemIndex].setTypeface(null, Typeface.BOLD);
-            layouts[itemIndex].setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#EEF2FF")));
         } else {
-            rbs[itemIndex].setTextColor(Color.parseColor("#1F2937"));
+            rbs[itemIndex].setTextColor(inactiveText);
             rbs[itemIndex].setTypeface(null, Typeface.NORMAL);
-            layouts[itemIndex].setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
+        }
+        int bgColor = selected ? activeBg : Color.TRANSPARENT;
+        if (layouts[itemIndex] instanceof MaterialCardView) {
+            ((MaterialCardView) layouts[itemIndex]).setCardBackgroundColor(bgColor);
+        } else {
+            layouts[itemIndex].setBackgroundTintList(ColorStateList.valueOf(bgColor));
         }
     }
 }

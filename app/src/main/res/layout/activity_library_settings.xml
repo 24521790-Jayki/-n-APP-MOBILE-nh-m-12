@@ -5,7 +5,7 @@
     android:id="@+id/overlaySettingsModal"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#00000000"
+    android:background="@android:color/transparent"
     android:clickable="true"
     android:focusable="true"
     tools:ignore="HardcodedText,ContentDescription,SmallSp,UseCompoundDrawables,DisableBaselineAlignment">
@@ -15,11 +15,11 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:layout_margin="16dp"
-        app:cardBackgroundColor="#FFFFFF"
-        app:cardCornerRadius="24dp"
-        app:cardElevation="8dp"
-        app:strokeColor="#E2E8F0"
-        app:strokeWidth="1dp">
+        app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
+        app:cardCornerRadius="@dimen/shape_extra_large"
+        app:cardElevation="3dp"
+        app:strokeColor="?attr/colorOutlineVariant"
+        app:strokeWidth="@dimen/card_stroke_width">
 
         <ScrollView
             android:layout_width="match_parent"
@@ -40,11 +40,13 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <FrameLayout
+                <com.google.android.material.card.MaterialCardView
                     android:layout_width="36dp"
                     android:layout_height="36dp"
-                    android:background="@drawable/bg_home_indicator"
-                    android:backgroundTint="#EFF6FF">
+                    app:cardBackgroundColor="?attr/colorPrimaryContainer"
+                    app:cardCornerRadius="@dimen/shape_medium"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
 
                     <ImageView
                         android:layout_width="20dp"
@@ -52,8 +54,8 @@
                         android:layout_gravity="center"
                         android:contentDescription="Settings Icon"
                         android:src="@drawable/ic_tune"
-                        app:tint="#2563EB" />
-                </FrameLayout>
+                        app:tint="?attr/colorOnPrimaryContainer" />
+                </com.google.android.material.card.MaterialCardView>
 
                 <TextView
                     android:layout_width="0dp"
@@ -61,19 +63,19 @@
                     android:layout_marginStart="10dp"
                     android:layout_weight="1"
                     android:text="@string/library_settings_title"
-                    android:textColor="#111827"
-                    android:textSize="17sp"
+                    android:textAppearance="?attr/textAppearanceTitleMedium"
+                    android:textColor="?attr/colorOnSurface"
                     android:textStyle="bold" />
 
                 <ImageButton
                     android:id="@+id/btnCloseSettings"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/btn_close"
                     android:padding="6dp"
                     android:src="@drawable/ic_close"
-                    app:tint="#9CA3AF" />
+                    app:tint="?attr/colorOnSurfaceVariant" />
             </LinearLayout>
 
             <TextView
@@ -81,100 +83,127 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/library_settings_subtitle"
-                android:textColor="#6B7280"
-                android:textSize="13sp" />
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="?attr/colorOnSurfaceVariant" />
 
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="12dp"
                 android:layout_marginBottom="12dp"
-                android:background="#F1F5F9" />
+                android:background="?attr/colorOutlineVariant" />
 
-            <!-- BỘ CHỌN KIỂU HIỂN THỊ (Display Mode Switcher) -->
+            <!-- BỘ CHỌN KIỂU HIỂN THỊ -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="6dp"
                 android:text="@string/library_settings_display_mode"
-                android:textColor="#374151"
-                android:textSize="12sp"
+                android:textAppearance="?attr/textAppearanceLabelMedium"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textStyle="bold" />
 
-            <LinearLayout
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
-                android:background="@drawable/bg_home_indicator"
-                android:backgroundTint="#F8FAFC"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="4dp">
-
-                <!-- Nút Dạng lưới (Active) -->
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnGridMode"
-                    android:layout_width="0dp"
-                    android:layout_height="40dp"
-                    android:layout_weight="1"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:paddingStart="4dp"
-                    android:paddingEnd="4dp"
-                    android:text="@string/library_settings_grid"
-                    android:textAllCaps="false"
-                    android:textColor="#FFFFFF"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    app:backgroundTint="#2563EB"
-                    app:cornerRadius="10dp"
-                    app:elevation="0dp"
-                    app:icon="@drawable/ic_grid"
-                    app:iconGravity="textStart"
-                    app:iconPadding="4dp"
-                    app:iconTint="#FFFFFF" />
-
-                <!-- Nút Danh sách -->
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnListMode"
-                    android:layout_width="0dp"
-                    android:layout_height="40dp"
-                    android:layout_marginStart="4dp"
-                    android:layout_weight="1"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:paddingStart="4dp"
-                    android:paddingEnd="4dp"
-                    android:text="@string/library_settings_list"
-                    android:textAllCaps="false"
-                    android:textColor="#4B5563"
-                    android:textSize="12sp"
-                    app:backgroundTint="@android:color/transparent"
-                    app:cornerRadius="10dp"
-                    app:elevation="0dp"
-                    app:icon="@drawable/ic_list"
-                    app:iconGravity="textStart"
-                    app:iconPadding="4dp"
-                    app:iconTint="#4B5563" />
-            </LinearLayout>
-
-            <!-- MỤC 1: Hiện tiến độ đọc -->
-            <RelativeLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp">
+                app:cardBackgroundColor="?attr/colorSurfaceContainer"
+                app:cardCornerRadius="@dimen/shape_medium"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="4dp">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnGridMode"
+                        style="@style/Widget.Material3.Button.UnelevatedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="40dp"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:insetLeft="0dp"
+                        android:insetTop="0dp"
+                        android:insetRight="0dp"
+                        android:insetBottom="0dp"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:paddingStart="8dp"
+                        android:paddingTop="0dp"
+                        android:paddingEnd="8dp"
+                        android:paddingBottom="0dp"
+                        android:text="@string/library_settings_grid"
+                        android:textAllCaps="false"
+                        android:textColor="?attr/colorOnPrimary"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        app:backgroundTint="?attr/colorPrimary"
+                        app:cornerRadius="10dp"
+                        app:elevation="0dp"
+                        app:icon="@drawable/ic_grid"
+                        app:iconGravity="textStart"
+                        app:iconPadding="6dp"
+                        app:iconSize="18dp"
+                        app:iconTint="?attr/colorOnPrimary" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnListMode"
+                        style="@style/Widget.Material3.Button.UnelevatedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="40dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:insetLeft="0dp"
+                        android:insetTop="0dp"
+                        android:insetRight="0dp"
+                        android:insetBottom="0dp"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:paddingStart="8dp"
+                        android:paddingTop="0dp"
+                        android:paddingEnd="8dp"
+                        android:paddingBottom="0dp"
+                        android:text="@string/library_settings_list"
+                        android:textAllCaps="false"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="12sp"
+                        app:backgroundTint="@android:color/transparent"
+                        app:cornerRadius="10dp"
+                        app:elevation="0dp"
+                        app:icon="@drawable/ic_list"
+                        app:iconGravity="textStart"
+                        app:iconPadding="6dp"
+                        app:iconSize="18dp"
+                        app:iconTint="?attr/colorOnSurfaceVariant" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- MỤC 1: Hiện tiến độ đọc -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_toStartOf="@+id/switchShowProgress"
+                    android:layout_marginEnd="12dp"
+                    android:layout_weight="1"
                     android:orientation="vertical">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/library_settings_show_progress"
-                        android:textColor="#111827"
-                        android:textSize="14sp"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="?attr/colorOnSurface"
                         android:textStyle="bold" />
 
                     <TextView
@@ -182,45 +211,45 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="@string/library_settings_show_progress_desc"
-                        android:textColor="#6B7280"
-                        android:textSize="11sp" />
+                        android:textAppearance="?attr/textAppearanceBodySmall"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
                 </LinearLayout>
 
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/switchShowProgress"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true"
-                    android:checked="true"
-                    app:thumbTint="@color/switch_thumb"
-                    app:trackTint="@color/switch_track" />
-            </RelativeLayout>
+                    android:checked="true" />
+            </LinearLayout>
 
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:layout_marginTop="12dp"
-                android:background="#F1F5F9" />
+                android:background="?attr/colorOutlineVariant" />
 
-            <!-- MỤC 3: Chỉ tải sách qua Wi-Fi -->
-            <RelativeLayout
+            <!-- MỤC 2: Chỉ tải sách qua Wi-Fi -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp">
+                android:layout_marginTop="12dp"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:orientation="horizontal">
 
                 <LinearLayout
-                    android:layout_width="match_parent"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_toStartOf="@+id/switchWifiOnly"
+                    android:layout_marginEnd="12dp"
+                    android:layout_weight="1"
                     android:orientation="vertical">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/library_settings_wifi_only"
-                        android:textColor="#111827"
-                        android:textSize="14sp"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="?attr/colorOnSurface"
                         android:textStyle="bold" />
 
                     <TextView
@@ -228,20 +257,16 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="@string/library_settings_wifi_only_desc"
-                        android:textColor="#6B7280"
-                        android:textSize="11sp" />
+                        android:textAppearance="?attr/textAppearanceBodySmall"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
                 </LinearLayout>
 
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/switchWifiOnly"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true"
-                    android:checked="false"
-                    app:thumbTint="@color/switch_thumb"
-                    app:trackTint="@color/switch_track" />
-            </RelativeLayout>
+                    android:checked="false" />
+            </LinearLayout>
 
             <!-- NÚT LƯU CÀI ĐẶT -->
             <com.google.android.material.button.MaterialButton
@@ -251,12 +276,7 @@
                 android:layout_marginTop="20dp"
                 android:text="@string/btn_save_settings"
                 android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                app:backgroundTint="#2563EB"
-                app:cornerRadius="24dp"
-                app:elevation="0dp" />
+                app:cornerRadius="24dp" />
 
         </LinearLayout>
         </ScrollView>

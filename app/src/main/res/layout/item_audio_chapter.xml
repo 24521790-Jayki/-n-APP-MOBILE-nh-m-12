@@ -14,9 +14,10 @@
         android:layout_width="30dp"
         android:layout_height="30dp"
         android:background="@drawable/bg_circle_light_purple"
+        android:backgroundTint="?attr/colorSecondaryContainer"
         android:gravity="center"
         android:text="1"
-        android:textColor="#6D28D9"
+        android:textColor="?attr/colorOnSecondaryContainer"
         android:textSize="12sp"
         android:textStyle="bold" />
 
@@ -29,7 +30,7 @@
         android:ellipsize="end"
         android:maxLines="2"
         android:text="@string/audio_player_dock_chapters"
-        android:textColor="#1E293B"
+        android:textColor="?attr/colorOnSurface"
         android:textSize="14sp" />
 
     <ImageView
@@ -40,6 +41,6 @@
         android:contentDescription="@string/audio_chapter_playing_desc"
         android:visibility="gone"
         app:srcCompat="@drawable/ic_volume_up"
-        app:tint="#7C3AED" />
+        app:tint="?attr/colorSecondary" />
 
 </LinearLayout>

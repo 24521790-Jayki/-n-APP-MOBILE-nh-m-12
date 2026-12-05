@@ -49,6 +49,7 @@ import com.example.group12.ui.tts.TtsSettingsBottomSheet;
 import com.example.group12.util.AppExecutors;
 import com.example.group12.util.BaseActivity;
 import com.example.group12.util.TtsEngineHelper;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
@@ -896,11 +897,14 @@ public class AudioPlayerActivity extends BaseActivity
         android.widget.TextView tv = (android.widget.TextView) view;
         if (active) {
             tv.setBackgroundResource(R.drawable.bg_home_indicator);
-            tv.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#7C3AED")));
-            tv.setTextColor(Color.WHITE);
+            tv.setBackgroundTintList(ColorStateList.valueOf(MaterialColors.getColor(
+                    tv, com.google.android.material.R.attr.colorSecondary, Color.parseColor("#7C3AED"))));
+            tv.setTextColor(MaterialColors.getColor(
+                    tv, com.google.android.material.R.attr.colorOnSecondary, Color.WHITE));
         } else {
             tv.setBackground(null);
-            tv.setTextColor(Color.parseColor("#6D28D9"));
+            tv.setTextColor(MaterialColors.getColor(
+                    tv, com.google.android.material.R.attr.colorOnSecondaryContainer, Color.parseColor("#6D28D9")));
         }
     }
 
@@ -955,10 +959,12 @@ public class AudioPlayerActivity extends BaseActivity
     private void updateFavoriteIcon() {
         if (isFavorite) {
             binding.btnFavorite.setImageResource(R.drawable.ic_favorite);
-            binding.btnFavorite.setImageTintList(ColorStateList.valueOf(Color.parseColor("#EF4444")));
+            binding.btnFavorite.setImageTintList(ColorStateList.valueOf(MaterialColors.getColor(
+                    binding.btnFavorite, androidx.appcompat.R.attr.colorError, Color.parseColor("#EF4444"))));
         } else {
             binding.btnFavorite.setImageResource(R.drawable.ic_favorite_border);
-            binding.btnFavorite.setImageTintList(ColorStateList.valueOf(Color.parseColor("#7C3AED")));
+            binding.btnFavorite.setImageTintList(ColorStateList.valueOf(MaterialColors.getColor(
+                    binding.btnFavorite, com.google.android.material.R.attr.colorSecondary, Color.parseColor("#7C3AED"))));
         }
     }
 
@@ -1109,10 +1115,12 @@ public class AudioPlayerActivity extends BaseActivity
             long mins = totalSec / 60L;
             long secs = totalSec % 60L;
             binding.tvDockTimer.setText(String.format(Locale.US, "%02d:%02d", mins, secs));
-            binding.tvDockTimer.setTextColor(Color.parseColor("#7C3AED"));
+            binding.tvDockTimer.setTextColor(MaterialColors.getColor(
+                    binding.tvDockTimer, com.google.android.material.R.attr.colorSecondary, Color.parseColor("#7C3AED")));
         } else {
             binding.tvDockTimer.setText(getString(R.string.audio_player_dock_timer));
-            binding.tvDockTimer.setTextColor(Color.parseColor("#1E293B"));
+            binding.tvDockTimer.setTextColor(MaterialColors.getColor(
+                    binding.tvDockTimer, com.google.android.material.R.attr.colorOnSurface, Color.parseColor("#1E293B")));
         }
     }
 

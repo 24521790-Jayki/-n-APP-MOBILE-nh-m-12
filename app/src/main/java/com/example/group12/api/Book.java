@@ -20,6 +20,8 @@ public class Book {
     private String SeriesName;
     private Integer SeriesIndex;
     private String ServerCategoryName;
+    private String ServerDescription;
+    private transient boolean epubMetadataMismatch;
 
     public int getBookID() {
         return BookID;
@@ -47,6 +49,20 @@ public class Book {
     }
     public void setDescription(String description) {
         this.Description = description;
+    }
+
+    public String getServerDescription() {
+        return ServerDescription;
+    }
+    public void setServerDescription(String serverDescription) {
+        this.ServerDescription = serverDescription;
+    }
+
+    public boolean isEpubMetadataMismatch() {
+        return epubMetadataMismatch;
+    }
+    public void setEpubMetadataMismatch(boolean epubMetadataMismatch) {
+        this.epubMetadataMismatch = epubMetadataMismatch;
     }
 
     public int getCategoryID() {

@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.group12.R;
 import com.example.group12.model.Paragraph;
+import com.google.android.material.color.MaterialColors;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -103,14 +104,17 @@ public class AudioTranscriptAdapter extends RecyclerView.Adapter<AudioTranscript
 
         holder.tvLine.setText(item.text);
         if (isActive) {
-            holder.itemView.setBackgroundColor(Color.parseColor("#F5F3FF"));
+            holder.itemView.setBackgroundColor(MaterialColors.getColor(
+                    holder.itemView, com.google.android.material.R.attr.colorSecondaryContainer, Color.parseColor("#F5F3FF")));
             holder.indicator.setVisibility(View.VISIBLE);
-            holder.tvLine.setTextColor(Color.parseColor("#4C1D95"));
+            holder.tvLine.setTextColor(MaterialColors.getColor(
+                    holder.tvLine, com.google.android.material.R.attr.colorOnSecondaryContainer, Color.parseColor("#4C1D95")));
             holder.tvLine.setTypeface(Typeface.DEFAULT_BOLD);
         } else {
             holder.itemView.setBackgroundColor(Color.TRANSPARENT);
             holder.indicator.setVisibility(View.INVISIBLE);
-            holder.tvLine.setTextColor(Color.parseColor("#475569"));
+            holder.tvLine.setTextColor(MaterialColors.getColor(
+                    holder.tvLine, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.parseColor("#475569")));
             holder.tvLine.setTypeface(Typeface.DEFAULT);
         }
 

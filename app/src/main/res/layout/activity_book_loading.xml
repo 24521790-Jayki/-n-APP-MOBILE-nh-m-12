@@ -179,13 +179,14 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnErrorBack"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="10dp"
                         android:text="@string/btn_back"
                         android:textAllCaps="false"
-                        android:textColor="#FFFFFF"
+                        android:textColor="@color/white"
+                        app:cornerRadius="@dimen/shape_extra_large"
                         app:strokeColor="#80FFFFFF" />
 
                     <com.google.android.material.button.MaterialButton
@@ -194,8 +195,9 @@
                         android:layout_height="wrap_content"
                         android:text="@string/btn_retry"
                         android:textAllCaps="false"
-                        android:textColor="#FFFFFF"
-                        app:backgroundTint="#2563EB" />
+                        android:textColor="?attr/colorOnPrimary"
+                        app:backgroundTint="?attr/colorPrimary"
+                        app:cornerRadius="@dimen/shape_extra_large" />
                 </LinearLayout>
             </LinearLayout>
 

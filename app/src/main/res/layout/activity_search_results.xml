@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8FAFC"
+    android:background="?attr/colorSurface"
     tools:ignore="HardcodedText,ContentDescription,SmallSp,UseCompoundDrawables,DisableBaselineAlignment">
 
     <!-- TẦNG 1: TOP BAR & SEARCH CONTAINER -->
@@ -13,9 +13,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentTop="true"
-        android:background="#FFFFFF"
-        android:elevation="2dp"
-        android:paddingBottom="12dp">
+        android:background="?attr/colorSurface"
+        android:elevation="0dp">
 
         <!-- Hàng 1: Search Header -->
         <LinearLayout
@@ -24,28 +23,30 @@
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="16dp"
+            android:paddingStart="12dp"
             android:paddingTop="12dp"
             android:paddingEnd="16dp">
 
             <ImageView
                 android:id="@+id/btnBack"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_marginEnd="12dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginEnd="6dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
+                android:padding="8dp"
                 android:src="@drawable/ic_arrow_back"
-                app:tint="#1E293B" />
+                app:tint="?attr/colorOnSurface" />
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardSearchBar"
                 android:layout_width="0dp"
                 android:layout_height="44dp"
                 android:layout_weight="1"
-                app:cardBackgroundColor="#F1F5F9"
+                app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
                 app:cardCornerRadius="22dp"
                 app:cardElevation="0dp"
-                app:strokeWidth="0dp">
+                app:strokeColor="?attr/colorOutlineVariant"
+                app:strokeWidth="1dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -59,7 +60,7 @@
                         android:layout_width="20dp"
                         android:layout_height="20dp"
                         android:src="@drawable/ic_search"
-                        app:tint="#64748B" />
+                        app:tint="?attr/colorOnSurfaceVariant" />
 
                     <EditText
                         android:id="@+id/edtSearchQuery"
@@ -73,18 +74,19 @@
                         android:inputType="text"
                         android:singleLine="true"
                         android:text=""
-                        android:textColor="#0F172A"
-                        android:textColorHint="#9CA3AF"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textColorHint="?attr/colorOnSurfaceVariant"
                         android:textSize="13sp" />
 
                     <ImageView
                         android:id="@+id/btnClearSearch"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
+                        android:padding="2dp"
                         android:src="@drawable/ic_close"
                         android:visibility="visible"
-                        app:tint="#9CA3AF" />
+                        app:tint="?attr/colorOnSurfaceVariant" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
@@ -105,81 +107,83 @@
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp">
 
-                <!-- Chip 1 (Active): Tất cả (12) -->
+                <!-- Chip 1 (Active) -->
                 <TextView
                     android:id="@+id/chipAll"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_tag_pill"
-                    android:backgroundTint="#2563EB"
+                    android:backgroundTint="?attr/colorPrimary"
                     android:paddingStart="16dp"
-                    android:paddingTop="6dp"
+                    android:paddingTop="7dp"
                     android:paddingEnd="16dp"
-                    android:paddingBottom="6dp"
+                    android:paddingBottom="7dp"
                     android:text="@string/search_chip_all"
-                    android:textColor="#FFFFFF"
+                    android:textColor="?attr/colorOnPrimary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
-                <!-- Chip 2 (Inactive): Sách nói -->
+                <!-- Chip 2: Sách nói -->
                 <TextView
                     android:id="@+id/chipAudio"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:background="@drawable/bg_tag_pill"
-                    android:backgroundTint="#F1F5F9"
+                    android:backgroundTint="?attr/colorSurfaceContainerHighest"
                     android:paddingStart="16dp"
-                    android:paddingTop="6dp"
+                    android:paddingTop="7dp"
                     android:paddingEnd="16dp"
-                    android:paddingBottom="6dp"
+                    android:paddingBottom="7dp"
                     android:text="@string/search_results_chip_audio"
-                    android:textColor="#4B5563"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="12sp" />
 
-                <!-- Chip 3 (Inactive): Ebook -->
+                <!-- Chip 3: Ebook -->
                 <TextView
                     android:id="@+id/chipEbook"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:background="@drawable/bg_tag_pill"
-                    android:backgroundTint="#F1F5F9"
+                    android:backgroundTint="?attr/colorSurfaceContainerHighest"
                     android:paddingStart="16dp"
-                    android:paddingTop="6dp"
+                    android:paddingTop="7dp"
                     android:paddingEnd="16dp"
-                    android:paddingBottom="6dp"
+                    android:paddingBottom="7dp"
                     android:text="@string/search_results_chip_ebook"
-                    android:textColor="#4B5563"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="12sp" />
 
-                <!-- Chip 4 (Inactive): Tác giả -->
+                <!-- Chip 4: Tác giả -->
                 <TextView
                     android:id="@+id/chipAuthor"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:background="@drawable/bg_tag_pill"
-                    android:backgroundTint="#F1F5F9"
+                    android:backgroundTint="?attr/colorSurfaceContainerHighest"
                     android:paddingStart="16dp"
-                    android:paddingTop="6dp"
+                    android:paddingTop="7dp"
                     android:paddingEnd="16dp"
-                    android:paddingBottom="6dp"
+                    android:paddingBottom="7dp"
                     android:text="@string/search_chip_author"
-                    android:textColor="#4B5563"
+                    android:textColor="?attr/colorOnSurfaceVariant"
                     android:textSize="12sp" />
 
             </LinearLayout>
         </HorizontalScrollView>
 
-        <!-- Hàng 3 (Phần 2): Thống kê & Sắp xếp -->
+        <!-- Hàng 3: Thống kê & Sắp xếp -->
         <RelativeLayout
+            android:id="@+id/statsRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_below="@id/scrollChips"
             android:layout_marginStart="16dp"
             android:layout_marginTop="12dp"
-            android:layout_marginEnd="16dp">
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="10dp">
 
             <TextView
                 android:id="@+id/tvResultCount"
@@ -192,8 +196,8 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text=""
-                android:textColor="#64748B"
-                android:textSize="12sp" />
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="?attr/colorOnSurfaceVariant" />
 
             <LinearLayout
                 android:id="@+id/btnSort"
@@ -210,7 +214,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/library_sort_newest"
-                    android:textColor="#2563EB"
+                    android:textColor="?attr/colorPrimary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -219,12 +223,18 @@
                     android:layout_height="16dp"
                     android:layout_marginStart="4dp"
                     android:src="@drawable/ic_sort"
-                    app:tint="#2563EB" />
+                    app:tint="?attr/colorPrimary" />
             </LinearLayout>
         </RelativeLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_below="@id/statsRow"
+            android:background="?attr/colorOutlineVariant" />
     </RelativeLayout>
 
-    <!-- TẦNG 2 / PHẦN 3: DANH SÁCH KẾT QUẢ TÌM KIẾM -->
+    <!-- TẦNG 2: DANH SÁCH KẾT QUẢ TÌM KIẾM -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvSearchResults"
         android:layout_width="match_parent"
@@ -232,7 +242,7 @@
         android:layout_below="@id/topContainer"
         android:clipToPadding="false"
         android:paddingStart="16dp"
-        android:paddingTop="8dp"
+        android:paddingTop="10dp"
         android:paddingEnd="16dp"
         android:paddingBottom="16dp"
         android:scrollbars="vertical"
@@ -257,18 +267,18 @@
             android:padding="24dp">
 
             <ImageView
-                android:layout_width="120dp"
-                android:layout_height="120dp"
+                android:layout_width="112dp"
+                android:layout_height="112dp"
                 android:src="@drawable/ic_search"
-                app:tint="#CBD5E1" />
+                app:tint="?attr/colorOutlineVariant" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:text="@string/search_results_empty_title"
-                android:textColor="#1E293B"
-                android:textSize="16sp"
+                android:textAppearance="?attr/textAppearanceTitleMedium"
+                android:textColor="?attr/colorOnSurface"
                 android:textStyle="bold" />
 
             <TextView
@@ -279,8 +289,8 @@
                 android:paddingStart="32dp"
                 android:paddingEnd="32dp"
                 android:text="@string/search_results_empty_desc"
-                android:textColor="#64748B"
-                android:textSize="12sp" />
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
     </ScrollView>
 

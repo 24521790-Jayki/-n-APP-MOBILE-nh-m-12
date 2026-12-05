@@ -12,7 +12,7 @@
         android:layout_width="3dp"
         android:layout_height="match_parent"
         android:layout_marginEnd="10dp"
-        android:background="#7C3AED"
+        android:background="?attr/colorSecondary"
         android:visibility="invisible" />
 
     <TextView
@@ -22,7 +22,7 @@
         android:layout_weight="1"
         android:lineSpacingMultiplier="1.35"
         android:text="Đoạn văn mẫu trong chương sách..."
-        android:textColor="#334155"
+        android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="15sp" />
 
 </LinearLayout>

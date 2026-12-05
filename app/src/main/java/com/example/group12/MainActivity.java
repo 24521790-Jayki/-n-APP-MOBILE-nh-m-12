@@ -10,11 +10,6 @@ import com.example.group12.util.BaseActivity;
 public class MainActivity extends BaseActivity {
 
     @Override
-    protected boolean isDarkStatusBarHeader() {
-        return true;
-    }
-
-    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         ActivityMainBinding binding = ActivityMainBinding.inflate(getLayoutInflater());

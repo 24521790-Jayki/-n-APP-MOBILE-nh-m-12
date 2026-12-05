@@ -78,7 +78,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnErrorBack"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="10dp"
@@ -90,8 +90,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/reader_retry"
-                android:textAllCaps="false"
-                android:textColor="#FFFFFF" />
+                android:textAllCaps="false" />
         </LinearLayout>
     </LinearLayout>
 
@@ -249,10 +248,10 @@
             android:clickable="true"
             android:focusable="true"
             android:visibility="gone"
-            app:cardBackgroundColor="#FFFFFF"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="8dp"
-            app:strokeColor="#E2E8F0"
+            app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
+            app:cardCornerRadius="@dimen/shape_large"
+            app:cardElevation="3dp"
+            app:strokeColor="?attr/colorOutlineVariant"
             app:strokeWidth="1dp">
 
             <LinearLayout
@@ -279,14 +278,14 @@
                         android:layout_width="20dp"
                         android:layout_height="20dp"
                         android:src="@drawable/ic_translate"
-                        app:tint="#2563EB" />
+                        app:tint="?attr/colorPrimary" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:text="@string/reader_action_translate_dict"
-                        android:textColor="#2563EB"
+                        android:textColor="?attr/colorPrimary"
                         android:textSize="10sp" />
                 </LinearLayout>
 
@@ -306,14 +305,14 @@
                         android:layout_width="20dp"
                         android:layout_height="20dp"
                         android:src="@drawable/ic_sparkles"
-                        app:tint="#2563EB" />
+                        app:tint="?attr/colorPrimary" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:text="@string/reader_action_ai_chat"
-                        android:textColor="#2563EB"
+                        android:textColor="?attr/colorPrimary"
                         android:textSize="10sp" />
                 </LinearLayout>
 
@@ -333,14 +332,14 @@
                         android:layout_width="20dp"
                         android:layout_height="20dp"
                         android:src="@drawable/ic_bookmark"
-                        app:tint="#2563EB" />
+                        app:tint="?attr/colorPrimary" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:text="@string/reader_action_bookmark"
-                        android:textColor="#2563EB"
+                        android:textColor="?attr/colorPrimary"
                         android:textSize="10sp" />
                 </LinearLayout>
             </LinearLayout>

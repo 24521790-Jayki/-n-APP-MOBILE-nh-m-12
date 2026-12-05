@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8FAFC"
+    android:background="?attr/colorSurface"
     tools:ignore="HardcodedText,ContentDescription,SmallSp,UseCompoundDrawables,DisableBaselineAlignment">
 
     <!-- TOP BAR -->
@@ -13,17 +13,17 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentTop="true"
-        android:background="#FFFFFF"
-        android:elevation="2dp"
+        android:background="?attr/colorSurface"
+        android:elevation="0dp"
         android:orientation="vertical">
 
         <RelativeLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingStart="16dp"
-            android:paddingTop="12dp"
-            android:paddingEnd="16dp"
-            android:paddingBottom="12dp"
+            android:paddingStart="12dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="10dp"
             tools:ignore="UselessParent">
 
             <ImageView
@@ -35,20 +35,20 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:padding="8dp"
                 android:src="@drawable/ic_arrow_back"
-                app:tint="#1E293B" />
+                app:tint="?attr/colorOnSurface" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_centerInParent="true"
-                android:layout_toEndOf="@id/btnBack"
                 android:layout_toStartOf="@id/btnEditFilter"
+                android:layout_toEndOf="@id/btnBack"
                 android:ellipsize="end"
                 android:gravity="center"
                 android:maxLines="1"
                 android:text="@string/adv_search_results_title"
-                android:textColor="#111827"
-                android:textSize="17sp"
+                android:textAppearance="?attr/textAppearanceTitleMedium"
+                android:textColor="?attr/colorOnSurface"
                 android:textStyle="bold" />
 
             <ImageView
@@ -60,8 +60,13 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:padding="8dp"
                 android:src="@drawable/ic_filter"
-                app:tint="#2563EB" />
+                app:tint="?attr/colorPrimary" />
         </RelativeLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="?attr/colorOutlineVariant" />
     </LinearLayout>
 
     <!-- FILTER SUMMARY BANNER -->
@@ -74,11 +79,10 @@
         android:layout_marginTop="12dp"
         android:layout_marginEnd="16dp"
         android:layout_marginBottom="8dp"
-        app:cardBackgroundColor="#EFF6FF"
-        app:cardCornerRadius="12dp"
+        app:cardBackgroundColor="?attr/colorPrimaryContainer"
+        app:cardCornerRadius="@dimen/shape_medium"
         app:cardElevation="0dp"
-        app:strokeColor="#DBEAFE"
-        app:strokeWidth="1dp">
+        app:strokeWidth="0dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -90,8 +94,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/adv_search_applied_filters_label"
-                android:textColor="#1E40AF"
-                android:textSize="12sp"
+                android:textAppearance="?attr/textAppearanceLabelLarge"
+                android:textColor="?attr/colorOnPrimaryContainer"
                 android:textStyle="bold" />
 
             <TextView
@@ -100,7 +104,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text=""
-                android:textColor="#3B82F6"
+                android:textColor="?attr/colorOnPrimaryContainer"
                 android:textSize="12sp" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
@@ -138,18 +142,18 @@
             android:padding="24dp">
 
             <ImageView
-                android:layout_width="120dp"
-                android:layout_height="120dp"
+                android:layout_width="112dp"
+                android:layout_height="112dp"
                 android:src="@drawable/ic_search"
-                app:tint="#CBD5E1" />
+                app:tint="?attr/colorOutlineVariant" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:text="@string/adv_search_empty_title"
-                android:textColor="#1E293B"
-                android:textSize="16sp"
+                android:textAppearance="?attr/textAppearanceTitleMedium"
+                android:textColor="?attr/colorOnSurface"
                 android:textStyle="bold" />
 
             <TextView
@@ -160,8 +164,8 @@
                 android:paddingStart="32dp"
                 android:paddingEnd="32dp"
                 android:text="@string/adv_search_empty_desc"
-                android:textColor="#64748B"
-                android:textSize="12sp" />
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
     </ScrollView>
 

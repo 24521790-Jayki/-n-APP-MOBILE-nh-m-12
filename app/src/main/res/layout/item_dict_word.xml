@@ -17,7 +17,7 @@
             android:id="@+id/tvDictWord"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#111827"
+            android:textColor="?attr/colorOnSurface"
             android:textSize="14sp"
             android:textStyle="bold" />
 
@@ -26,7 +26,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:textColor="#6B7280"
+            android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="12sp" />
 
         <com.google.android.material.card.MaterialCardView
@@ -34,7 +34,7 @@
             android:layout_width="28dp"
             android:layout_height="28dp"
             android:layout_marginStart="8dp"
-            app:cardBackgroundColor="#E8F6F6"
+            app:cardBackgroundColor="?attr/colorTertiaryContainer"
             app:cardCornerRadius="14dp"
             app:cardElevation="0dp"
             app:strokeWidth="0dp">
@@ -45,7 +45,7 @@
                 android:layout_gravity="center"
                 android:contentDescription="@string/dict_speak_desc"
                 android:src="@drawable/ic_volume_up"
-                app:tint="#00796B" />
+                app:tint="?attr/colorOnTertiaryContainer" />
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 
@@ -54,6 +54,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:textColor="#6B7280"
+        android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="12sp" />
 </LinearLayout>

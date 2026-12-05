@@ -1,5 +1,87 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Base -->
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Light Material 3 Color Roles -->
+    <color name="md_theme_light_primary">#2563EB</color>
+    <color name="md_theme_light_onPrimary">#FFFFFF</color>
+    <color name="md_theme_light_primaryContainer">#DBEAFE</color>
+    <color name="md_theme_light_onPrimaryContainer">#0A2463</color>
+
+    <color name="md_theme_light_secondary">#6D28D9</color>
+    <color name="md_theme_light_onSecondary">#FFFFFF</color>
+    <color name="md_theme_light_secondaryContainer">#EDE9FE</color>
+    <color name="md_theme_light_onSecondaryContainer">#2E1065</color>
+
+    <color name="md_theme_light_tertiary">#0F766E</color>
+    <color name="md_theme_light_onTertiary">#FFFFFF</color>
+    <color name="md_theme_light_tertiaryContainer">#CCFBF1</color>
+    <color name="md_theme_light_onTertiaryContainer">#042F2E</color>
+
+    <color name="md_theme_light_error">#DC2626</color>
+    <color name="md_theme_light_onError">#FFFFFF</color>
+    <color name="md_theme_light_errorContainer">#FEE2E2</color>
+    <color name="md_theme_light_onErrorContainer">#7F1D1D</color>
+
+    <color name="md_theme_light_background">#F8FAFC</color>
+    <color name="md_theme_light_onBackground">#0F172A</color>
+    <color name="md_theme_light_surface">#F8FAFC</color>
+    <color name="md_theme_light_onSurface">#0F172A</color>
+    <color name="md_theme_light_onSurfaceVariant">#475569</color>
+    <color name="md_theme_light_outline">#94A3B8</color>
+    <color name="md_theme_light_outlineVariant">#E2E8F0</color>
+
+    <color name="md_theme_light_surfaceContainerLowest">#FFFFFF</color>
+    <color name="md_theme_light_surfaceContainerLow">#FFFFFF</color>
+    <color name="md_theme_light_surfaceContainer">#F1F5F9</color>
+    <color name="md_theme_light_surfaceContainerHigh">#E8EEF5</color>
+    <color name="md_theme_light_surfaceContainerHighest">#E2E8F0</color>
+
+    <!-- Dark Material 3 Color Roles -->
+    <color name="md_theme_dark_primary">#B2C5FF</color>
+    <color name="md_theme_dark_onPrimary">#002B75</color>
+    <color name="md_theme_dark_primaryContainer">#1641B5</color>
+    <color name="md_theme_dark_onPrimaryContainer">#DBEAFE</color>
+
+    <color name="md_theme_dark_secondary">#D0BCFF</color>
+    <color name="md_theme_dark_onSecondary">#381E72</color>
+    <color name="md_theme_dark_secondaryContainer">#4C1D95</color>
+    <color name="md_theme_dark_onSecondaryContainer">#EDE9FE</color>
+
+    <color name="md_theme_dark_tertiary">#74D7CB</color>
+    <color name="md_theme_dark_onTertiary">#003733</color>
+    <color name="md_theme_dark_tertiaryContainer">#00504A</color>
+    <color name="md_theme_dark_onTertiaryContainer">#99F6E4</color>
+
+    <color name="md_theme_dark_error">#FFB4AB</color>
+    <color name="md_theme_dark_onError">#690005</color>
+    <color name="md_theme_dark_errorContainer">#93000A</color>
+    <color name="md_theme_dark_onErrorContainer">#FFDAD6</color>
+
+    <color name="md_theme_dark_background">#111318</color>
+    <color name="md_theme_dark_onBackground">#E2E2E9</color>
+    <color name="md_theme_dark_surface">#111318</color>
+    <color name="md_theme_dark_onSurface">#E2E2E9</color>
+    <color name="md_theme_dark_onSurfaceVariant">#C4C6D0</color>
+    <color name="md_theme_dark_outline">#8E9099</color>
+    <color name="md_theme_dark_outlineVariant">#2E3138</color>
+
+    <color name="md_theme_dark_surfaceContainerLowest">#0C0E13</color>
+    <color name="md_theme_dark_surfaceContainerLow">#191C22</color>
+    <color name="md_theme_dark_surfaceContainer">#1D2026</color>
+    <color name="md_theme_dark_surfaceContainerHigh">#282A30</color>
+    <color name="md_theme_dark_surfaceContainerHighest">#33353C</color>
+
+    <!-- Semantic Status & Domain Accents -->
+    <color name="status_success_bg">#DCFCE7</color>
+    <color name="status_success_fg">#15803D</color>
+    <color name="status_warning_bg">#FEF3C7</color>
+    <color name="status_warning_fg">#B45309</color>
+    <color name="audio_backdrop_start">#F3EEFF</color>
+    <color name="audio_backdrop_center">#FAF8F5</color>
+    <color name="audio_backdrop_end">#FFFFFF</color>
+    <color name="upload_dropzone_bg">#F8FAFC</color>
+    <color name="upload_dropzone_stroke">#2563EB</color>
 </resources>

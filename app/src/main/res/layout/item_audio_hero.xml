@@ -6,9 +6,9 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
-    app:cardBackgroundColor="#4C1D95"
+    app:cardBackgroundColor="?attr/colorSecondary"
     app:cardCornerRadius="20dp"
-    app:cardElevation="4dp"
+    app:cardElevation="2dp"
     app:strokeWidth="0dp"
     tools:ignore="HardcodedText,ContentDescription">
 
@@ -22,8 +22,8 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="64dp"
             android:layout_height="84dp"
-            app:cardBackgroundColor="#312E81"
-            app:cardCornerRadius="12dp"
+            app:cardBackgroundColor="?attr/colorSecondaryContainer"
+            app:cardCornerRadius="@dimen/shape_medium"
             app:cardElevation="0dp"
             app:strokeWidth="0dp">
 
@@ -43,7 +43,7 @@
                     android:layout_height="match_parent"
                     android:gravity="center"
                     android:text="SN"
-                    android:textColor="#DDD6FE"
+                    android:textColor="?attr/colorOnSecondaryContainer"
                     android:textSize="18sp"
                     android:textStyle="bold" />
             </FrameLayout>
@@ -59,9 +59,10 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:alpha="0.85"
                 android:letterSpacing="0.08"
                 android:text="@string/audio_lib_hero_label"
-                android:textColor="#C4B5FD"
+                android:textColor="?attr/colorOnSecondary"
                 android:textSize="10sp"
                 android:textStyle="bold" />
 
@@ -73,7 +74,7 @@
                 android:ellipsize="end"
                 android:maxLines="2"
                 android:text="@string/audio_lib_hero_title_placeholder"
-                android:textColor="#FFFFFF"
+                android:textColor="?attr/colorOnSecondary"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -82,10 +83,11 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
+                android:alpha="0.85"
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/audio_lib_hero_subtitle_placeholder"
-                android:textColor="#E2E8F0"
+                android:textColor="?attr/colorOnSecondary"
                 android:textSize="12sp" />
 
             <ProgressBar
@@ -96,8 +98,8 @@
                 android:layout_marginTop="8dp"
                 android:max="100"
                 android:progress="30"
-                android:progressBackgroundTint="#6D28D9"
-                android:progressTint="#FFFFFF" />
+                android:progressBackgroundTint="?attr/colorSecondaryContainer"
+                android:progressTint="?attr/colorOnSecondary" />
         </LinearLayout>
 
         <ImageButton
@@ -105,9 +107,9 @@
             android:layout_width="46dp"
             android:layout_height="46dp"
             android:background="@drawable/bg_circle_purple_solid"
-            android:backgroundTint="#FFFFFF"
+            android:backgroundTint="?attr/colorOnSecondary"
             android:padding="12dp"
             app:srcCompat="@drawable/ic_play"
-            app:tint="#4C1D95" />
+            app:tint="?attr/colorSecondary" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

@@ -279,7 +279,17 @@ public class ReaderActivity extends BaseActivity
         styleConfig = ReaderStyleConfig.load(this);
         overlayTranslator = new ChapterOverlayTranslator(this);
         SharedPreferences overlayPrefs = getSharedPreferences(PREFS_OVERLAY, MODE_PRIVATE);
-        isOverlayEnabled = overlayPrefs.getBoolean(KEY_OVERLAY_ENABLED, false);
+        if (savedInstanceState != null) {
+            isOverlayEnabled = savedInstanceState.getBoolean("saved_overlay_enabled", false);
+            isOverlayShowingOriginal = savedInstanceState.getBoolean("saved_overlay_showing_original", false);
+        } else {
+            // Không tự động dịch khi mở sách; người dùng chủ động bật khi cần
+            isOverlayEnabled = false;
+            isOverlayShowingOriginal = false;
+            if (overlayPrefs.getBoolean(KEY_OVERLAY_ENABLED, false)) {
+                overlayPrefs.edit().putBoolean(KEY_OVERLAY_ENABLED, false).apply();
+            }
+        }
         overlayTargetPref = overlayPrefs.getString(KEY_OVERLAY_TARGET_LANG, "app");
 
         setupWindowInsets();
@@ -754,7 +764,7 @@ public class ReaderActivity extends BaseActivity
         isOverlayEnabled = !isOverlayEnabled;
         getSharedPreferences(PREFS_OVERLAY, MODE_PRIVATE)
                 .edit()
-                .putBoolean(KEY_OVERLAY_ENABLED, isOverlayEnabled)
+                .putBoolean(KEY_OVERLAY_ENABLED, false)
                 .apply();
         if (isOverlayEnabled) {
             isOverlayShowingOriginal = false;
@@ -809,7 +819,7 @@ public class ReaderActivity extends BaseActivity
                         isOverlayEnabled = true;
                         getSharedPreferences(PREFS_OVERLAY, MODE_PRIVATE)
                                 .edit()
-                                .putBoolean(KEY_OVERLAY_ENABLED, true)
+                                .putBoolean(KEY_OVERLAY_ENABLED, false)
                                 .apply();
                         isOverlayShowingOriginal = false;
                         currentOverlayMap.clear();
@@ -1252,7 +1262,8 @@ public class ReaderActivity extends BaseActivity
         TextView quotePreview = new TextView(this);
         quotePreview.setText(String.format(Locale.US, "“%s”",
                 selected.length() > 140 ? selected.substring(0, 140) + "…" : selected));
-        quotePreview.setTextColor(android.graphics.Color.parseColor("#374151"));
+        quotePreview.setTextColor(com.google.android.material.color.MaterialColors.getColor(
+                this, com.google.android.material.R.attr.colorOnSurfaceVariant, android.graphics.Color.parseColor("#374151")));
         quotePreview.setTextSize(13f);
         container.addView(quotePreview);
 
@@ -2402,7 +2413,8 @@ public class ReaderActivity extends BaseActivity
     private View addAiMessage(String text, boolean isBot) {
         ReaderStyleConfig.ThemePalette p = styleConfig.resolveThemePalette(this);
         TextView tv = new TextView(this);
-        tv.setText(isBot ? MarkdownRenderer.render(text) : text);
+        int codeBgColor = (p.primaryTextColor & 0x00FFFFFF) | 0x22000000;
+        tv.setText(isBot ? MarkdownRenderer.render(text, p.accentColor, codeBgColor) : text);
         tv.setTextColor(p.primaryTextColor);
         tv.setTextSize(14);
         int padH = dp(12);
@@ -3038,6 +3050,8 @@ public class ReaderActivity extends BaseActivity
         outState.putInt("saved_sent_idx", currentSentenceIndex);
         outState.putInt("saved_total_chapters", totalChapters);
         outState.putString("saved_theme_key", styleConfig != null ? styleConfig.themeKey : "sepia");
+        outState.putBoolean("saved_overlay_enabled", isOverlayEnabled);
+        outState.putBoolean("saved_overlay_showing_original", isOverlayShowingOriginal);
     }
 
     private abstract static class SimpleSeekBarListener implements SeekBar.OnSeekBarChangeListener {

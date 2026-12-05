@@ -15,11 +15,11 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:layout_margin="16dp"
-        app:cardBackgroundColor="#FFFFFF"
-        app:cardCornerRadius="24dp"
-        app:cardElevation="16dp"
-        app:strokeColor="#E2E8F0"
-        app:strokeWidth="1dp">
+        app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
+        app:cardCornerRadius="@dimen/shape_extra_large"
+        app:cardElevation="3dp"
+        app:strokeColor="?attr/colorOutlineVariant"
+        app:strokeWidth="@dimen/card_stroke_width">
 
         <ScrollView
             android:layout_width="match_parent"
@@ -40,11 +40,13 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <FrameLayout
+                <com.google.android.material.card.MaterialCardView
                     android:layout_width="36dp"
                     android:layout_height="36dp"
-                    android:background="@drawable/bg_home_indicator"
-                    android:backgroundTint="#EFF6FF">
+                    app:cardBackgroundColor="?attr/colorPrimaryContainer"
+                    app:cardCornerRadius="@dimen/shape_medium"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
 
                     <ImageView
                         android:layout_width="20dp"
@@ -52,8 +54,8 @@
                         android:layout_gravity="center"
                         android:contentDescription="Sort Icon"
                         android:src="@drawable/ic_sort"
-                        app:tint="#2563EB" />
-                </FrameLayout>
+                        app:tint="?attr/colorOnPrimaryContainer" />
+                </com.google.android.material.card.MaterialCardView>
 
                 <TextView
                     android:layout_width="0dp"
@@ -61,19 +63,19 @@
                     android:layout_marginStart="10dp"
                     android:layout_weight="1"
                     android:text="@string/library_sort_title"
-                    android:textColor="#111827"
-                    android:textSize="17sp"
+                    android:textAppearance="?attr/textAppearanceTitleMedium"
+                    android:textColor="?attr/colorOnSurface"
                     android:textStyle="bold" />
 
                 <ImageButton
                     android:id="@+id/btnCloseSort"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/btn_close"
                     android:padding="6dp"
                     android:src="@drawable/ic_close"
-                    app:tint="#9CA3AF" />
+                    app:tint="?attr/colorOnSurfaceVariant" />
             </LinearLayout>
 
             <TextView
@@ -81,158 +83,133 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:text="@string/library_sort_subtitle"
-                android:textColor="#6B7280"
-                android:textSize="13sp" />
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="?attr/colorOnSurfaceVariant" />
 
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:layout_marginTop="12dp"
                 android:layout_marginBottom="12dp"
-                android:background="#F1F5F9" />
+                android:background="?attr/colorOutlineVariant" />
 
-            <!-- RadioGroup / Containers -->
+            <!-- Sort Options -->
             <LinearLayout
                 android:id="@+id/rgSortOptions"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="4dp"
                 android:orientation="vertical">
 
-                <!-- Item 1: Mới nhất (Active) -->
-                <LinearLayout
+                <com.google.android.material.card.MaterialCardView
                     android:id="@+id/layoutNewest"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_home_indicator"
-                    android:backgroundTint="#EEF2FF"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="12dp"
-                    android:paddingTop="10dp"
-                    android:paddingEnd="12dp"
-                    android:paddingBottom="10dp">
+                    app:cardBackgroundColor="?attr/colorPrimaryContainer"
+                    app:cardCornerRadius="@dimen/shape_medium"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
 
-                    <RadioButton
+                    <com.google.android.material.radiobutton.MaterialRadioButton
                         android:id="@+id/rbNewest"
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:checked="true"
-                        android:buttonTint="#2563EB"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="8dp"
                         android:text="@string/library_sort_newest"
-                        android:textColor="#2563EB"
+                        android:textColor="?attr/colorOnPrimaryContainer"
                         android:textSize="14sp"
                         android:textStyle="bold" />
-                </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
 
-                <!-- Item 2: Cũ nhất -->
-                <LinearLayout
+                <com.google.android.material.card.MaterialCardView
                     android:id="@+id/layoutOldest"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:background="@drawable/bg_home_indicator"
-                    android:backgroundTint="@android:color/transparent"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="12dp"
-                    android:paddingTop="10dp"
-                    android:paddingEnd="12dp"
-                    android:paddingBottom="10dp">
+                    app:cardBackgroundColor="@android:color/transparent"
+                    app:cardCornerRadius="@dimen/shape_medium"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
 
-                    <RadioButton
+                    <com.google.android.material.radiobutton.MaterialRadioButton
                         android:id="@+id/rbOldest"
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:checked="false"
-                        android:buttonTint="#2563EB"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="8dp"
                         android:text="@string/library_sort_oldest"
-                        android:textColor="#1F2937"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="14sp" />
-                </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
 
-                <!-- Item 3: Tên sách (A-Z) -->
-                <LinearLayout
+                <com.google.android.material.card.MaterialCardView
                     android:id="@+id/layoutTitleAZ"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:background="@drawable/bg_home_indicator"
-                    android:backgroundTint="@android:color/transparent"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="12dp"
-                    android:paddingTop="10dp"
-                    android:paddingEnd="12dp"
-                    android:paddingBottom="10dp">
+                    app:cardBackgroundColor="@android:color/transparent"
+                    app:cardCornerRadius="@dimen/shape_medium"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
 
-                    <RadioButton
+                    <com.google.android.material.radiobutton.MaterialRadioButton
                         android:id="@+id/rbTitleAZ"
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:checked="false"
-                        android:buttonTint="#2563EB"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="8dp"
                         android:text="@string/library_sort_title_az"
-                        android:textColor="#1F2937"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="14sp" />
-                </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
 
-                <!-- Item 4: Tên tác giả (A-Z) -->
-                <LinearLayout
+                <com.google.android.material.card.MaterialCardView
                     android:id="@+id/layoutAuthorAZ"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:background="@drawable/bg_home_indicator"
-                    android:backgroundTint="@android:color/transparent"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="12dp"
-                    android:paddingTop="10dp"
-                    android:paddingEnd="12dp"
-                    android:paddingBottom="10dp">
+                    app:cardBackgroundColor="@android:color/transparent"
+                    app:cardCornerRadius="@dimen/shape_medium"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
 
-                    <RadioButton
+                    <com.google.android.material.radiobutton.MaterialRadioButton
                         android:id="@+id/rbAuthorAZ"
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:checked="false"
-                        android:buttonTint="#2563EB"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="8dp"
                         android:text="@string/library_sort_author_az"
-                        android:textColor="#1F2937"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="14sp" />
-                </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
 
-                <!-- Item 5: Đọc gần đây -->
-                <LinearLayout
+                <com.google.android.material.card.MaterialCardView
                     android:id="@+id/layoutRecentRead"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:background="@drawable/bg_home_indicator"
-                    android:backgroundTint="@android:color/transparent"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="12dp"
-                    android:paddingTop="10dp"
-                    android:paddingEnd="12dp"
-                    android:paddingBottom="10dp">
+                    app:cardBackgroundColor="@android:color/transparent"
+                    app:cardCornerRadius="@dimen/shape_medium"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
 
-                    <RadioButton
+                    <com.google.android.material.radiobutton.MaterialRadioButton
                         android:id="@+id/rbRecentRead"
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:checked="false"
-                        android:buttonTint="#2563EB"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="8dp"
                         android:text="@string/library_sort_recent"
-                        android:textColor="#1F2937"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="14sp" />
-                </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
 
             <!-- Nút Áp dụng -->
@@ -243,12 +220,7 @@
                 android:layout_marginTop="16dp"
                 android:text="@string/btn_apply"
                 android:textAllCaps="false"
-                android:textColor="#FFFFFF"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                app:backgroundTint="#2563EB"
-                app:cornerRadius="24dp"
-                app:elevation="0dp" />
+                app:cornerRadius="24dp" />
 
         </LinearLayout>
         </ScrollView>

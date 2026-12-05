@@ -12,11 +12,11 @@
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground"
     android:visibility="gone"
-    app:cardBackgroundColor="#FFFFFF"
-    app:cardCornerRadius="16dp"
-    app:cardElevation="8dp"
-    app:strokeColor="#CBD5E1"
-    app:strokeWidth="1dp"
+    app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
+    app:cardCornerRadius="@dimen/shape_large"
+    app:cardElevation="2dp"
+    app:strokeColor="?attr/colorOutlineVariant"
+    app:strokeWidth="@dimen/card_stroke_width"
     tools:ignore="HardcodedText,ContentDescription"
     tools:visibility="visible">
 
@@ -32,8 +32,8 @@
             android:layout_height="3dp"
             android:max="1000"
             android:progress="0"
-            android:progressBackgroundTint="#E2E8F0"
-            android:progressTint="#2563EB" />
+            android:progressBackgroundTint="?attr/colorSurfaceContainerHighest"
+            android:progressTint="?attr/colorPrimary" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -63,7 +63,7 @@
                         android:layout_height="match_parent"
                         android:gravity="center"
                         android:text="AU"
-                        android:textColor="#FFFFFF"
+                        android:textColor="@color/white"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -91,9 +91,8 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="@string/mini_bar_default_title"
-                    android:textColor="#0F172A"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
+                    android:textAppearance="?attr/textAppearanceTitleSmall"
+                    android:textColor="?attr/colorOnSurface" />
 
                 <TextView
                     android:id="@+id/tvMiniSubtitle"
@@ -103,51 +102,59 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="@string/mini_bar_default_subtitle"
-                    android:textColor="#64748B"
-                    android:textSize="11sp" />
+                    android:textAppearance="?attr/textAppearanceBodySmall"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
             </LinearLayout>
 
             <ImageButton
                 android:id="@+id/btnMiniPrev"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/mini_bar_rewind_desc"
                 android:padding="6dp"
                 app:srcCompat="@drawable/ic_replay_15"
-                app:tint="#334155" />
+                app:tint="?attr/colorOnSurfaceVariant" />
 
-            <ImageButton
-                android:id="@+id/btnMiniPlayPause"
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="38dp"
                 android:layout_height="38dp"
                 android:layout_marginHorizontal="2dp"
-                android:background="@drawable/bg_home_indicator"
-                android:backgroundTint="#DBEAFE"
-                android:contentDescription="@string/mini_bar_play_pause_desc"
-                android:padding="8dp"
-                app:srcCompat="@drawable/ic_play"
-                app:tint="#2563EB" />
+                app:cardBackgroundColor="?attr/colorPrimaryContainer"
+                app:cardCornerRadius="19dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <ImageButton
+                    android:id="@+id/btnMiniPlayPause"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/mini_bar_play_pause_desc"
+                    android:padding="8dp"
+                    app:srcCompat="@drawable/ic_play"
+                    app:tint="?attr/colorOnPrimaryContainer" />
+            </com.google.android.material.card.MaterialCardView>
 
             <ImageButton
                 android:id="@+id/btnMiniNext"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/mini_bar_forward_desc"
                 android:padding="6dp"
                 app:srcCompat="@drawable/ic_forward_15"
-                app:tint="#334155" />
+                app:tint="?attr/colorOnSurfaceVariant" />
 
             <ImageButton
                 android:id="@+id/btnMiniClose"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/mini_bar_close_desc"
                 android:padding="6dp"
                 app:srcCompat="@drawable/ic_close"
-                app:tint="#64748B" />
+                app:tint="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

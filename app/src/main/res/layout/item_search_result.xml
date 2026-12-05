@@ -2,14 +2,10 @@
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.Group12.CardView.Outlined"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
-    app:cardBackgroundColor="#FFFFFF"
-    app:cardCornerRadius="14dp"
-    app:cardElevation="0dp"
-    app:strokeColor="#E2E8F0"
-    app:strokeWidth="1dp"
     tools:ignore="HardcodedText,ContentDescription,SmallSp">
 
     <LinearLayout
@@ -20,17 +16,17 @@
         android:padding="12dp">
 
         <!-- Bìa sách -->
-        <androidx.cardview.widget.CardView
+        <com.google.android.material.card.MaterialCardView
             android:layout_width="72dp"
             android:layout_height="100dp"
-            app:cardBackgroundColor="#EFF6FF"
-            app:cardCornerRadius="8dp"
-            app:cardElevation="0dp">
+            app:cardBackgroundColor="?attr/colorPrimary"
+            app:cardCornerRadius="@dimen/shape_small"
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp">
 
             <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="#2563EB">
+                android:layout_height="match_parent">
 
                 <ImageView
                     android:id="@+id/ivBookCover"
@@ -45,11 +41,11 @@
                     android:layout_height="wrap_content"
                     android:layout_gravity="center"
                     android:text="TH"
-                    android:textColor="#FFFFFF"
+                    android:textColor="?attr/colorOnPrimary"
                     android:textSize="16sp"
                     android:textStyle="bold" />
             </FrameLayout>
-        </androidx.cardview.widget.CardView>
+        </com.google.android.material.card.MaterialCardView>
 
         <!-- Cột thông tin -->
         <LinearLayout
@@ -65,15 +61,15 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_tag_pill"
-                android:backgroundTint="#DBEAFE"
+                android:backgroundTint="?attr/colorPrimaryContainer"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:paddingStart="6dp"
+                android:paddingStart="8dp"
                 android:paddingTop="2dp"
-                android:paddingEnd="6dp"
+                android:paddingEnd="8dp"
                 android:paddingBottom="2dp"
                 android:text="E-Book"
-                android:textColor="#2563EB"
+                android:textColor="?attr/colorOnPrimaryContainer"
                 android:textSize="10sp"
                 android:textStyle="bold" />
 
@@ -83,11 +79,11 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:maxLines="1"
                 android:ellipsize="end"
+                android:maxLines="1"
                 android:text="@string/book_placeholder_title"
-                android:textColor="#0F172A"
-                android:textSize="14sp"
+                android:textAppearance="?attr/textAppearanceTitleSmall"
+                android:textColor="?attr/colorOnSurface"
                 android:textStyle="bold" />
 
             <!-- Tác giả -->
@@ -96,22 +92,23 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:maxLines="1"
                 android:ellipsize="end"
+                android:maxLines="1"
                 android:text="@string/book_placeholder_author"
-                android:textColor="#64748B"
-                android:textSize="12sp" />
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:textColor="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
 
         <!-- Nút Lưu/Đọc -->
         <ImageView
             android:id="@+id/btnBookmark"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
             android:layout_gravity="top"
             android:background="?attr/selectableItemBackgroundBorderless"
+            android:padding="2dp"
             android:src="@drawable/ic_bookmark"
-            app:tint="#9CA3AF" />
+            app:tint="?attr/colorOnSurfaceVariant" />
     </LinearLayout>
 
 </com.google.android.material.card.MaterialCardView>

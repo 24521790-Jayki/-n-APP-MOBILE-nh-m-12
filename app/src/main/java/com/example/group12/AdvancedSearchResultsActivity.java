@@ -203,6 +203,9 @@ public class AdvancedSearchResultsActivity extends AppCompatActivity {
                     String coverPath = (entity.getCoverImagePath() != null && !entity.getCoverImagePath().trim().isEmpty())
                             ? entity.getCoverImagePath()
                             : (meta != null ? meta.coverPath : null);
+                    String description = (meta != null && EpubContentParser.isUsableDescription(meta.description))
+                            ? meta.description
+                            : entity.getDescription();
                     built.add(new AdvancedSearchItem(
                             entity.getBookId(),
                             title,
@@ -213,7 +216,7 @@ public class AdvancedSearchResultsActivity extends AppCompatActivity {
                             getString(R.string.language_option_vi),
                             buildInitial(title),
                             coverPath,
-                            entity.getDescription(),
+                            description,
                             entity.getEpubStoragePath()
                     ));
                 }

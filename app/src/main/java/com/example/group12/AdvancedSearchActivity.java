@@ -2,7 +2,6 @@ package com.example.group12;
 
 import android.content.Intent;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.View;
@@ -20,6 +19,7 @@ import com.example.group12.databinding.ActivityAdvancedSearchBinding;
 import com.example.group12.repository.BookRepository;
 import com.example.group12.util.AppExecutors;
 import com.google.android.material.chip.Chip;
+import com.google.android.material.color.MaterialColors;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -161,16 +161,21 @@ public class AdvancedSearchActivity extends AppCompatActivity {
     private void setChipStyle(Chip chip, boolean isActive) {
         if (chip == null) return;
         if (isActive) {
-            chip.setChipBackgroundColor(ColorStateList.valueOf(Color.parseColor("#DBEAFE")));
-            chip.setTextColor(Color.parseColor("#2563EB"));
+            int activeBg = MaterialColors.getColor(chip, com.google.android.material.R.attr.colorPrimaryContainer);
+            int activeText = MaterialColors.getColor(chip, com.google.android.material.R.attr.colorOnPrimaryContainer);
+            chip.setChipBackgroundColor(ColorStateList.valueOf(activeBg));
+            chip.setTextColor(activeText);
             chip.setTypeface(null, Typeface.BOLD);
-            chip.setChipStrokeWidth(0);
+            chip.setChipStrokeWidth(0f);
         } else {
-            chip.setChipBackgroundColor(ColorStateList.valueOf(Color.parseColor("#FFFFFF")));
-            chip.setTextColor(Color.parseColor("#4B5563"));
+            int inactiveBg = MaterialColors.getColor(chip, com.google.android.material.R.attr.colorSurfaceContainerLowest);
+            int inactiveText = MaterialColors.getColor(chip, com.google.android.material.R.attr.colorOnSurfaceVariant);
+            int strokeColor = MaterialColors.getColor(chip, com.google.android.material.R.attr.colorOutlineVariant);
+            chip.setChipBackgroundColor(ColorStateList.valueOf(inactiveBg));
+            chip.setTextColor(inactiveText);
             chip.setTypeface(null, Typeface.NORMAL);
-            chip.setChipStrokeColor(ColorStateList.valueOf(Color.parseColor("#E5E7EB")));
-            chip.setChipStrokeWidth(1);
+            chip.setChipStrokeColor(ColorStateList.valueOf(strokeColor));
+            chip.setChipStrokeWidth(getResources().getDisplayMetrics().density);
         }
     }
 

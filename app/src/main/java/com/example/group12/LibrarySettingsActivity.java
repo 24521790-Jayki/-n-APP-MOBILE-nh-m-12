@@ -4,14 +4,21 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.os.Bundle;
+import android.view.View;
 import android.view.Window;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.example.group12.databinding.ActivityLibrarySettingsBinding;
 import com.example.group12.util.BaseActivity;
+import com.example.group12.util.WindowInsetsHelper;
+import com.google.android.material.color.MaterialColors;
 
 public class LibrarySettingsActivity extends BaseActivity {
 
@@ -31,7 +38,7 @@ public class LibrarySettingsActivity extends BaseActivity {
         binding = ActivityLibrarySettingsBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        applyRootInsets(binding.getRoot(), false);
+        applyCenteredModalInsets(binding.getRoot());
 
         preferences = getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
 
@@ -80,27 +87,47 @@ public class LibrarySettingsActivity extends BaseActivity {
         outState.putBoolean("state_is_grid_mode", isGridMode);
     }
 
+    private void applyCenteredModalInsets(View rootView) {
+        WindowInsetsHelper.enableEdgeToEdge(this, rootView, rootView);
+        ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, windowInsets) -> {
+            Insets bars = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            int hPad = Math.max(bars.left, bars.right);
+            int vPad = Math.max(bars.top, bars.bottom);
+            v.setPadding(hPad, vPad, hPad, vPad);
+            return windowInsets;
+        });
+        ViewCompat.requestApplyInsets(rootView);
+    }
+
     private void updateDisplayModeUI() {
-        int blueColor = Color.parseColor("#2563EB");
-        int grayColor = Color.parseColor("#4B5563");
-        int whiteColor = Color.parseColor("#FFFFFF");
+        int primaryColor = MaterialColors.getColor(
+                binding.getRoot(), androidx.appcompat.R.attr.colorPrimary);
+        int onPrimaryColor = MaterialColors.getColor(
+                binding.getRoot(), com.google.android.material.R.attr.colorOnPrimary);
+        int mutedColor = MaterialColors.getColor(
+                binding.getRoot(), com.google.android.material.R.attr.colorOnSurfaceVariant);
 
         if (isGridMode) {
-            binding.btnGridMode.setBackgroundTintList(ColorStateList.valueOf(blueColor));
-            binding.btnGridMode.setTextColor(whiteColor);
-            binding.btnGridMode.setIconTint(ColorStateList.valueOf(whiteColor));
+            binding.btnGridMode.setBackgroundTintList(ColorStateList.valueOf(primaryColor));
+            binding.btnGridMode.setTextColor(onPrimaryColor);
+            binding.btnGridMode.setIconTint(ColorStateList.valueOf(onPrimaryColor));
+            binding.btnGridMode.setTypeface(null, Typeface.BOLD);
 
             binding.btnListMode.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
-            binding.btnListMode.setTextColor(grayColor);
-            binding.btnListMode.setIconTint(ColorStateList.valueOf(grayColor));
+            binding.btnListMode.setTextColor(mutedColor);
+            binding.btnListMode.setIconTint(ColorStateList.valueOf(mutedColor));
+            binding.btnListMode.setTypeface(null, Typeface.NORMAL);
         } else {
-            binding.btnListMode.setBackgroundTintList(ColorStateList.valueOf(blueColor));
-            binding.btnListMode.setTextColor(whiteColor);
-            binding.btnListMode.setIconTint(ColorStateList.valueOf(whiteColor));
+            binding.btnListMode.setBackgroundTintList(ColorStateList.valueOf(primaryColor));
+            binding.btnListMode.setTextColor(onPrimaryColor);
+            binding.btnListMode.setIconTint(ColorStateList.valueOf(onPrimaryColor));
+            binding.btnListMode.setTypeface(null, Typeface.BOLD);
 
             binding.btnGridMode.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
-            binding.btnGridMode.setTextColor(grayColor);
-            binding.btnGridMode.setIconTint(ColorStateList.valueOf(grayColor));
+            binding.btnGridMode.setTextColor(mutedColor);
+            binding.btnGridMode.setIconTint(ColorStateList.valueOf(mutedColor));
+            binding.btnGridMode.setTypeface(null, Typeface.NORMAL);
         }
     }
 }

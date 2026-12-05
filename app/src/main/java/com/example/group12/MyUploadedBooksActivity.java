@@ -2,7 +2,6 @@ package com.example.group12;
 
 import android.content.Intent;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.View;
@@ -23,6 +22,7 @@ import com.example.group12.repository.BookRepository;
 import com.example.group12.util.AppExecutors;
 import com.example.group12.util.BaseActivity;
 import com.example.group12.util.UploadedBooksTracker;
+import com.google.android.material.color.MaterialColors;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
@@ -217,8 +217,10 @@ public class MyUploadedBooksActivity extends BaseActivity {
     }
 
     private void updateChipStyles(String type) {
-        int inactiveBg = Color.parseColor("#F1F5F9");
-        int inactiveText = Color.parseColor("#4B5563");
+        int inactiveBg = MaterialColors.getColor(binding.getRoot(), com.google.android.material.R.attr.colorSurfaceContainerHighest);
+        int inactiveText = MaterialColors.getColor(binding.getRoot(), com.google.android.material.R.attr.colorOnSurfaceVariant);
+        int activeBg = MaterialColors.getColor(binding.getRoot(), androidx.appcompat.R.attr.colorPrimary);
+        int activeText = MaterialColors.getColor(binding.getRoot(), com.google.android.material.R.attr.colorOnPrimary);
 
         binding.chipAll.setBackgroundTintList(ColorStateList.valueOf(inactiveBg));
         binding.chipAll.setTextColor(inactiveText);
@@ -236,8 +238,8 @@ public class MyUploadedBooksActivity extends BaseActivity {
         if ("approved".equals(type)) activeChip = binding.chipApproved;
         else if ("pending".equals(type)) activeChip = binding.chipPending;
 
-        activeChip.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#2563EB")));
-        activeChip.setTextColor(Color.parseColor("#FFFFFF"));
+        activeChip.setBackgroundTintList(ColorStateList.valueOf(activeBg));
+        activeChip.setTextColor(activeText);
         activeChip.setTypeface(null, Typeface.BOLD);
     }
 

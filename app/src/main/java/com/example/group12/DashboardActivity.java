@@ -2,7 +2,6 @@ package com.example.group12;
 
 import android.content.Intent;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -18,6 +17,8 @@ import com.example.group12.repository.BookRepository;
 import com.example.group12.util.AppExecutors;
 import com.example.group12.util.BaseActivity;
 import com.example.group12.util.BookCoverHelper;
+import com.example.group12.util.BottomNavHelper;
+import com.google.android.material.color.MaterialColors;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -131,23 +132,7 @@ public class DashboardActivity extends BaseActivity {
             startActivity(intent);
         });
 
-        binding.navHome.setOnClickListener(v -> {
-            // Đang ở Trang chủ
-        });
-
-        binding.navLibrary.setOnClickListener(v -> {
-            Intent intent = new Intent(DashboardActivity.this, LibraryActivity.class);
-            startActivity(intent);
-            disableTransitionAnimation();
-            finish();
-        });
-
-        binding.navProfile.setOnClickListener(v -> {
-            Intent intent = new Intent(DashboardActivity.this, ProfileActivity.class);
-            startActivity(intent);
-            disableTransitionAnimation();
-            finish();
-        });
+        BottomNavHelper.setup(this, binding.bottomNav, R.id.navHome);
 
         com.example.group12.ui.audio.GlobalAudioMiniBarHelper.attach(this, binding.getRoot());
     }
@@ -304,8 +289,10 @@ public class DashboardActivity extends BaseActivity {
                 ((float) binding.hsvRecommendations.getScrollX() / maxScroll) * (dotCount - 1));
         activeIndex = Math.max(0, Math.min(dotCount - 1, activeIndex));
 
-        int activeColor = Color.parseColor("#2563EB");
-        int inactiveColor = Color.parseColor("#CBD5E1");
+        int activeColor = MaterialColors.getColor(
+                binding.dotsContainer, androidx.appcompat.R.attr.colorPrimary);
+        int inactiveColor = MaterialColors.getColor(
+                binding.dotsContainer, com.google.android.material.R.attr.colorOutlineVariant);
         int activeWidth = dp(16);
         int inactiveWidth = dp(4);
 

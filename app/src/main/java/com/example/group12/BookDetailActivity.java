@@ -35,6 +35,9 @@ public class BookDetailActivity extends BaseActivity {
     private int bookId = -1;
     private String bookTitle = "";
     private String bookAuthor = "";
+    private String bookDescription = "";
+    private String initialIntentTitle = "";
+    private String initialIntentAuthor = "";
     private String bookEpubPath = "";
     private String bookCoverPath = "";
     private SharedPreferences favPrefs;
@@ -59,6 +62,8 @@ public class BookDetailActivity extends BaseActivity {
         bookId = getIntent().getIntExtra("book_id", getIntent().getIntExtra("bookId", -1));
         bookTitle = getIntent().getStringExtra("book_title");
         bookAuthor = getIntent().getStringExtra("book_author");
+        initialIntentTitle = bookTitle != null ? bookTitle : "";
+        initialIntentAuthor = bookAuthor != null ? bookAuthor : "";
         bookEpubPath = getIntent().getStringExtra("book_epub_path");
         bookCoverPath = getIntent().getStringExtra("book_cover_path");
         String category = getIntent().getStringExtra("book_category");
@@ -74,8 +79,12 @@ public class BookDetailActivity extends BaseActivity {
         if (category != null && !category.isEmpty()) {
             binding.tvBookCategory.setText(category);
         }
-        if (description != null && !description.isEmpty()) {
-            binding.tvBookDescription.setText(description);
+        if (com.example.group12.parser.EpubContentParser.isUsableDescription(description)) {
+            bookDescription = description.trim();
+            binding.tvBookDescription.setText(bookDescription);
+        } else {
+            bookDescription = "";
+            binding.tvBookDescription.setText(R.string.book_detail_no_description);
         }
 
         BookCoverHelper.loadCoverInto(binding.imgBookCover, binding.tvBookCoverTitle, bookTitle, bookCoverPath);
@@ -155,19 +164,23 @@ public class BookDetailActivity extends BaseActivity {
         entity.setBookId(bookId);
         entity.setTitle(bookTitle);
         entity.setAuthor(bookAuthor);
+        entity.setDescription(bookDescription);
 
         MetadataReviewDialog.show(this, entity, updated -> {
             if (updated.getTitle() != null) {
                 bookTitle = updated.getTitle();
+                initialIntentTitle = bookTitle;
                 binding.tvBookTitle.setText(bookTitle);
                 binding.tvBookCoverTitle.setText(bookTitle);
             }
             if (updated.getAuthor() != null) {
                 bookAuthor = updated.getAuthor();
+                initialIntentAuthor = bookAuthor;
                 binding.tvBookAuthor.setText(bookAuthor);
             }
-            if (updated.getDescription() != null) {
-                binding.tvBookDescription.setText(updated.getDescription());
+            if (com.example.group12.parser.EpubContentParser.isUsableDescription(updated.getDescription())) {
+                bookDescription = updated.getDescription().trim();
+                binding.tvBookDescription.setText(bookDescription);
             }
             if (updated.getCoverImagePath() != null && !updated.getCoverImagePath().trim().isEmpty()) {
                 bookCoverPath = updated.getCoverImagePath().trim();
@@ -205,7 +218,16 @@ public class BookDetailActivity extends BaseActivity {
     private void applyExtractedMetadataToUi(BookRepository.CachedEpubMetadata meta, String fallbackCover) {
         boolean coverNeedsReload = false;
         if (meta != null) {
-            if (com.example.group12.parser.EpubContentParser.isUsableTitle(meta.title)) {
+            boolean hasUsableEpubTitle = com.example.group12.parser.EpubContentParser.isUsableTitle(meta.title);
+            boolean titleMismatch = hasUsableEpubTitle
+                    && com.example.group12.parser.EpubContentParser.isUsableTitle(initialIntentTitle)
+                    && !BookRepository.areMetadataTextsRoughlyRelated(initialIntentTitle, meta.title);
+            boolean authorMismatch = !hasUsableEpubTitle
+                    && com.example.group12.parser.EpubContentParser.isUsableAuthor(meta.author)
+                    && com.example.group12.parser.EpubContentParser.isUsableAuthor(initialIntentAuthor)
+                    && !BookRepository.areMetadataTextsRoughlyRelated(initialIntentAuthor, meta.author);
+
+            if (hasUsableEpubTitle) {
                 bookTitle = meta.title;
                 binding.tvBookTitle.setText(bookTitle);
                 binding.tvBookCoverTitle.setText(bookTitle);
@@ -216,6 +238,15 @@ public class BookDetailActivity extends BaseActivity {
             }
             if (!meta.joinedGenres.isEmpty()) {
                 binding.tvBookCategory.setText(meta.joinedGenres);
+            }
+            if (com.example.group12.parser.EpubContentParser.isUsableDescription(meta.description)) {
+                bookDescription = meta.description;
+                binding.tvBookDescription.setText(bookDescription);
+            } else if (titleMismatch || authorMismatch) {
+                bookDescription = "";
+                binding.tvBookDescription.setText(R.string.book_detail_no_description);
+            } else if (bookDescription.isEmpty()) {
+                binding.tvBookDescription.setText(R.string.book_detail_no_description);
             }
         }
         String candidateCover = (meta != null && !meta.coverPath.isEmpty()) ? meta.coverPath : fallbackCover;

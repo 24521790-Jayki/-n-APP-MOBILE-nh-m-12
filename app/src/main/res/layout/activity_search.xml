@@ -4,9 +4,9 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8FAFC"
-    tools:ignore="HardcodedText,ContentDescription,SmallSp,UseCompoundDrawables,DisableBaselineAlignment"
-    tools:context=".MainActivity">
+    android:background="?attr/colorSurface"
+    tools:context=".SearchActivity"
+    tools:ignore="HardcodedText,ContentDescription,SmallSp,UseCompoundDrawables,DisableBaselineAlignment">
 
     <!-- TẦNG 1: TOP HEADER TÌM KIẾM -->
     <LinearLayout
@@ -14,11 +14,10 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentTop="true"
-        android:background="#FFFFFF"
-        android:elevation="4dp"
+        android:background="?attr/colorSurface"
+        android:elevation="0dp"
         android:orientation="vertical"
-        android:paddingTop="12dp"
-        android:paddingBottom="12dp">
+        android:paddingTop="12dp">
 
         <!-- Hàng 1: Thanh Search -->
         <LinearLayout
@@ -26,7 +25,7 @@
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="16dp"
+            android:paddingStart="12dp"
             android:paddingEnd="16dp">
 
             <ImageButton
@@ -34,20 +33,21 @@
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Back"
+                android:contentDescription="@string/btn_back"
                 android:padding="8dp"
                 app:srcCompat="@drawable/ic_arrow_back"
-                app:tint="#111827" />
+                app:tint="?attr/colorOnSurface" />
 
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="0dp"
                 android:layout_height="44dp"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="6dp"
                 android:layout_weight="1"
-                app:cardBackgroundColor="#F1F5F9"
+                app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
                 app:cardCornerRadius="22dp"
                 app:cardElevation="0dp"
-                app:strokeWidth="0dp">
+                app:strokeColor="?attr/colorOutlineVariant"
+                app:strokeWidth="1dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -59,15 +59,15 @@
 
                     <ImageView
                         android:id="@+id/btnSearchIcon"
-                        android:layout_width="26dp"
-                        android:layout_height="26dp"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:clickable="true"
                         android:contentDescription="Search Icon"
                         android:focusable="true"
-                        android:padding="3dp"
+                        android:padding="2dp"
                         android:src="@drawable/ic_search"
-                        app:tint="#2563EB" />
+                        app:tint="?attr/colorPrimary" />
 
                     <EditText
                         android:id="@+id/edtSearchKey"
@@ -80,8 +80,8 @@
                         android:hint="@string/search_hint"
                         android:imeOptions="actionSearch"
                         android:inputType="text"
-                        android:textColor="#111827"
-                        android:textColorHint="#9CA3AF"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textColorHint="?attr/colorOnSurfaceVariant"
                         android:textSize="14sp" />
 
                     <ImageView
@@ -95,7 +95,7 @@
                         android:padding="4dp"
                         android:src="@drawable/ic_close"
                         android:visibility="gone"
-                        app:tint="#9CA3AF" />
+                        app:tint="?attr/colorOnSurfaceVariant" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -104,15 +104,17 @@
                 android:layout_width="wrap_content"
                 android:layout_height="42dp"
                 android:layout_marginStart="8dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
                 android:minWidth="60dp"
                 android:paddingStart="14dp"
                 android:paddingEnd="14dp"
                 android:text="@string/search_btn"
                 android:textAllCaps="false"
-                android:textColor="#FFFFFF"
+                android:textColor="?attr/colorOnPrimary"
                 android:textSize="13sp"
                 android:textStyle="bold"
-                app:backgroundTint="#2563EB"
+                app:backgroundTint="?attr/colorPrimary"
                 app:cornerRadius="21dp"
                 app:elevation="0dp" />
         </LinearLayout>
@@ -130,8 +132,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/search_by_label"
-                android:textColor="#111827"
-                android:textSize="13sp"
+                android:textAppearance="?attr/textAppearanceLabelLarge"
+                android:textColor="?attr/colorOnSurface"
                 android:textStyle="bold" />
 
             <HorizontalScrollView
@@ -150,57 +152,57 @@
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipAll"
                         android:layout_width="wrap_content"
-                        android:layout_height="32dp"
+                        android:layout_height="34dp"
                         android:checked="true"
                         android:text="@string/search_chip_all"
-                        android:textColor="#2563EB"
-                        android:textSize="11sp"
+                        android:textColor="?attr/colorOnPrimaryContainer"
+                        android:textSize="12sp"
                         android:textStyle="bold"
-                        app:chipBackgroundColor="#DBEAFE"
-                        app:chipCornerRadius="16dp"
+                        app:chipBackgroundColor="?attr/colorPrimaryContainer"
+                        app:chipCornerRadius="17dp"
                         app:chipIconEnabled="false"
                         app:chipStrokeWidth="0dp" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipTitle"
                         android:layout_width="wrap_content"
-                        android:layout_height="32dp"
+                        android:layout_height="34dp"
                         android:layout_marginStart="6dp"
                         android:text="@string/search_chip_title"
-                        android:textColor="#4B5563"
-                        android:textSize="11sp"
-                        app:chipBackgroundColor="#FFFFFF"
-                        app:chipCornerRadius="16dp"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="12sp"
+                        app:chipBackgroundColor="?attr/colorSurfaceContainerLowest"
+                        app:chipCornerRadius="17dp"
                         app:chipIconEnabled="false"
-                        app:chipStrokeColor="#E5E7EB"
+                        app:chipStrokeColor="?attr/colorOutlineVariant"
                         app:chipStrokeWidth="1dp" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipAuthor"
                         android:layout_width="wrap_content"
-                        android:layout_height="32dp"
+                        android:layout_height="34dp"
                         android:layout_marginStart="6dp"
                         android:text="@string/search_chip_author"
-                        android:textColor="#4B5563"
-                        android:textSize="11sp"
-                        app:chipBackgroundColor="#FFFFFF"
-                        app:chipCornerRadius="16dp"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="12sp"
+                        app:chipBackgroundColor="?attr/colorSurfaceContainerLowest"
+                        app:chipCornerRadius="17dp"
                         app:chipIconEnabled="false"
-                        app:chipStrokeColor="#E5E7EB"
+                        app:chipStrokeColor="?attr/colorOutlineVariant"
                         app:chipStrokeWidth="1dp" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipCategory"
                         android:layout_width="wrap_content"
-                        android:layout_height="32dp"
+                        android:layout_height="34dp"
                         android:layout_marginStart="6dp"
                         android:text="@string/search_chip_category"
-                        android:textColor="#4B5563"
-                        android:textSize="11sp"
-                        app:chipBackgroundColor="#FFFFFF"
-                        app:chipCornerRadius="16dp"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="12sp"
+                        app:chipBackgroundColor="?attr/colorSurfaceContainerLowest"
+                        app:chipCornerRadius="17dp"
                         app:chipIconEnabled="false"
-                        app:chipStrokeColor="#E5E7EB"
+                        app:chipStrokeColor="?attr/colorOutlineVariant"
                         app:chipStrokeWidth="1dp" />
 
                 </com.google.android.material.chip.ChipGroup>
@@ -212,6 +214,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
+            android:layout_marginBottom="8dp"
             android:paddingStart="16dp"
             android:paddingEnd="16dp">
 
@@ -226,10 +229,15 @@
                 android:minHeight="36dp"
                 android:text="@string/search_advanced_btn"
                 android:textAllCaps="false"
-                android:textColor="#2563EB"
+                android:textColor="?attr/colorPrimary"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </RelativeLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="?attr/colorOutlineVariant" />
     </LinearLayout>
 
     <!-- TẦNG 2: NỘI DUNG GỢI Ý & LỊCH SỬ -->
@@ -265,8 +273,8 @@
                         android:layout_alignParentStart="true"
                         android:layout_centerVertical="true"
                         android:text="@string/search_history_title"
-                        android:textColor="#111827"
-                        android:textSize="14sp"
+                        android:textAppearance="?attr/textAppearanceTitleSmall"
+                        android:textColor="?attr/colorOnSurface"
                         android:textStyle="bold" />
 
                     <TextView
@@ -278,83 +286,26 @@
                         android:background="?attr/selectableItemBackground"
                         android:padding="4dp"
                         android:text="@string/search_history_clear"
-                        android:textColor="#9CA3AF"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp" />
                 </RelativeLayout>
 
-                <!-- Item Lịch sử 1 -->
                 <LinearLayout
-                    android:id="@+id/itemHistory1"
+                    android:id="@+id/historyItemsContainer"
                     android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:background="?attr/selectableItemBackground"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
 
-                    <ImageView
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:contentDescription="History Clock"
-                        android:src="@drawable/ic_clock"
-                        app:tint="#9CA3AF" />
-
-                    <TextView
-                        android:id="@+id/tvHistory1"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_marginEnd="8dp"
-                        android:layout_weight="1"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="@string/search_history_item_1"
-                        android:textColor="#374151"
-                        android:textSize="13sp" />
-
-                    <ImageView
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
-                        android:contentDescription="Fill Search"
-                        android:src="@drawable/ic_arrow_north_east"
-                        app:tint="#9CA3AF" />
-                </LinearLayout>
-
-                <!-- Item Lịch sử 2 -->
-                <LinearLayout
-                    android:id="@+id/itemHistory2"
+                <TextView
+                    android:id="@+id/tvHistoryEmpty"
                     android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:background="?attr/selectableItemBackground"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <ImageView
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:contentDescription="History Clock"
-                        android:src="@drawable/ic_clock"
-                        app:tint="#9CA3AF" />
-
-                    <TextView
-                        android:id="@+id/tvHistory2"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_marginEnd="8dp"
-                        android:layout_weight="1"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="@string/search_history_item_2"
-                        android:textColor="#374151"
-                        android:textSize="13sp" />
-
-                    <ImageView
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
-                        android:contentDescription="Fill Search"
-                        android:src="@drawable/ic_arrow_north_east"
-                        app:tint="#9CA3AF" />
-                </LinearLayout>
+                    android:layout_height="wrap_content"
+                    android:paddingTop="16dp"
+                    android:paddingBottom="16dp"
+                    android:text="@string/search_history_empty"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:visibility="gone" />
             </LinearLayout>
 
         </LinearLayout>

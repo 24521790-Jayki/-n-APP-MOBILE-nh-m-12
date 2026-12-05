@@ -1,6 +1,7 @@
 package com.example.group12;
 
-import android.graphics.Color;
+import android.content.Context;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -15,7 +16,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -24,8 +24,10 @@ import com.example.group12.opds.OpdsFeed;
 import com.example.group12.opds.OpdsParser;
 import com.example.group12.repository.BookRepository;
 import com.example.group12.util.AppExecutors;
+import com.example.group12.util.BaseActivity;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.color.MaterialColors;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -46,7 +48,7 @@ import okhttp3.ResponseBody;
  * Allows browsing public-domain or custom OPDS feeds (Calibre, Kavita, Standard Ebooks, Gutenberg)
  * and downloading EPUBs directly into the local library with SHA-256 deduplication and cover extraction.
  */
-public class OpdsBrowserActivity extends AppCompatActivity {
+public class OpdsBrowserActivity extends BaseActivity {
 
     private static final String PRESET_STANDARD_EBOOKS = "https://standardebooks.org/feeds/opds";
     private static final String PRESET_GUTENBERG = "https://m.gutenberg.org/ebooks/search.opds/";
@@ -72,8 +74,7 @@ public class OpdsBrowserActivity extends AppCompatActivity {
         View root = findViewById(R.id.opdsRoot);
         View topHeader = findViewById(R.id.topHeader);
         RecyclerView rv = findViewById(R.id.rvOpdsEntries);
-        com.example.group12.util.WindowInsetsHelper.applyStandardInsets(
-                this,
+        applyStandardInsets(
                 root,
                 topHeader,
                 rv,
@@ -283,62 +284,76 @@ public class OpdsBrowserActivity extends AppCompatActivity {
         @NonNull
         @Override
         public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            MaterialCardView card = new MaterialCardView(parent.getContext());
+            Context ctx = parent.getContext();
+            int surfaceLow = MaterialColors.getColor(
+                    ctx, com.google.android.material.R.attr.colorSurfaceContainerLow, 0xFFFFFFFF);
+            int outlineVariant = MaterialColors.getColor(
+                    ctx, com.google.android.material.R.attr.colorOutlineVariant, 0xFFE2E8F0);
+            int surfaceHighest = MaterialColors.getColor(
+                    ctx, com.google.android.material.R.attr.colorSurfaceContainerHighest, 0xFFE2E8F0);
+            int onSurface = MaterialColors.getColor(
+                    ctx, com.google.android.material.R.attr.colorOnSurface, 0xFF0F172A);
+            int primary = MaterialColors.getColor(
+                    ctx, androidx.appcompat.R.attr.colorPrimary, 0xFF2563EB);
+            int onSurfaceVariant = MaterialColors.getColor(
+                    ctx, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF64748B);
+
+            MaterialCardView card = new MaterialCardView(ctx);
             RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.setMargins(0, dp(4), 0, dp(6));
             card.setLayoutParams(lp);
-            card.setRadius(dp(12));
-            card.setCardElevation(dp(1));
-            card.setCardBackgroundColor(Color.WHITE);
-            card.setStrokeColor(Color.parseColor("#E2E8F0"));
+            card.setRadius(dp(16));
+            card.setCardElevation(0f);
+            card.setCardBackgroundColor(surfaceLow);
+            card.setStrokeColor(outlineVariant);
             card.setStrokeWidth(dp(1));
 
-            LinearLayout row = new LinearLayout(parent.getContext());
+            LinearLayout row = new LinearLayout(ctx);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(12), dp(10), dp(12), dp(10));
 
-            ImageView imgCover = new ImageView(parent.getContext());
+            ImageView imgCover = new ImageView(ctx);
             LinearLayout.LayoutParams imgLp = new LinearLayout.LayoutParams(dp(52), dp(72));
             imgLp.setMarginEnd(dp(12));
             imgCover.setLayoutParams(imgLp);
             imgCover.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            imgCover.setBackgroundColor(Color.parseColor("#E2E8F0"));
+            imgCover.setBackgroundColor(surfaceHighest);
             row.addView(imgCover);
 
-            LinearLayout textCol = new LinearLayout(parent.getContext());
+            LinearLayout textCol = new LinearLayout(ctx);
             textCol.setOrientation(LinearLayout.VERTICAL);
             LinearLayout.LayoutParams colLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             textCol.setLayoutParams(colLp);
 
-            TextView tvTitle = new TextView(parent.getContext());
+            TextView tvTitle = new TextView(ctx);
             tvTitle.setTextSize(15f);
-            tvTitle.setTextColor(Color.parseColor("#0F172A"));
+            tvTitle.setTextColor(onSurface);
             tvTitle.setMaxLines(2);
             tvTitle.setTypeface(null, android.graphics.Typeface.BOLD);
             textCol.addView(tvTitle);
 
-            TextView tvAuthor = new TextView(parent.getContext());
+            TextView tvAuthor = new TextView(ctx);
             tvAuthor.setTextSize(12f);
-            tvAuthor.setTextColor(Color.parseColor("#2563EB"));
+            tvAuthor.setTextColor(primary);
             tvAuthor.setMaxLines(1);
             textCol.addView(tvAuthor);
 
-            TextView tvSummary = new TextView(parent.getContext());
+            TextView tvSummary = new TextView(ctx);
             tvSummary.setTextSize(12f);
-            tvSummary.setTextColor(Color.parseColor("#64748B"));
+            tvSummary.setTextColor(onSurfaceVariant);
             tvSummary.setMaxLines(2);
             textCol.addView(tvSummary);
 
             row.addView(textCol);
 
-            TextView tvAction = new TextView(parent.getContext());
+            TextView tvAction = new TextView(ctx);
             LinearLayout.LayoutParams actLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             actLp.setMarginStart(dp(8));
             tvAction.setLayoutParams(actLp);
-            tvAction.setPadding(dp(10), dp(6), dp(10), dp(6));
+            tvAction.setPadding(dp(12), dp(6), dp(12), dp(6));
             tvAction.setTextSize(12f);
             tvAction.setTypeface(null, android.graphics.Typeface.BOLD);
             row.addView(tvAction);
@@ -350,6 +365,7 @@ public class OpdsBrowserActivity extends AppCompatActivity {
         @Override
         public void onBindViewHolder(@NonNull VH h, int position) {
             OpdsFeed.OpdsEntry entry = items.get(position);
+            Context ctx = h.itemView.getContext();
             h.tvTitle.setText(entry.title != null ? entry.title : "");
 
             if (entry.author != null && !entry.author.isEmpty()) {
@@ -368,24 +384,36 @@ public class OpdsBrowserActivity extends AppCompatActivity {
 
             if (entry.coverUrl != null && !entry.coverUrl.isEmpty()) {
                 h.imgCover.setVisibility(View.VISIBLE);
-                Glide.with(h.imgCover.getContext())
+                Glide.with(ctx)
                         .load(entry.coverUrl)
                         .centerCrop()
                         .into(h.imgCover);
             } else {
-                Glide.with(h.imgCover.getContext()).clear(h.imgCover);
+                Glide.with(ctx).clear(h.imgCover);
                 h.imgCover.setVisibility(entry.isBook() ? View.VISIBLE : View.GONE);
             }
 
+            GradientDrawable pill = new GradientDrawable();
+            pill.setCornerRadius(dp(12));
             if (entry.isBook()) {
+                int primary = MaterialColors.getColor(
+                        ctx, androidx.appcompat.R.attr.colorPrimary, 0xFF2563EB);
+                int onPrimary = MaterialColors.getColor(
+                        ctx, com.google.android.material.R.attr.colorOnPrimary, 0xFFFFFFFF);
                 h.tvAction.setText(getString(R.string.opds_action_download));
-                h.tvAction.setTextColor(Color.WHITE);
-                h.tvAction.setBackgroundColor(Color.parseColor("#2563EB"));
+                h.tvAction.setTextColor(onPrimary);
+                pill.setColor(primary);
+                h.tvAction.setBackground(pill);
                 h.itemView.setOnClickListener(v -> downloadAndImportBook(entry));
             } else {
+                int container = MaterialColors.getColor(
+                        ctx, com.google.android.material.R.attr.colorSecondaryContainer, 0xFFEDE9FE);
+                int onContainer = MaterialColors.getColor(
+                        ctx, com.google.android.material.R.attr.colorOnSecondaryContainer, 0xFF2E1065);
                 h.tvAction.setText(getString(R.string.opds_action_open));
-                h.tvAction.setTextColor(Color.parseColor("#1E293B"));
-                h.tvAction.setBackgroundColor(Color.parseColor("#F1F5F9"));
+                h.tvAction.setTextColor(onContainer);
+                pill.setColor(container);
+                h.tvAction.setBackground(pill);
                 h.itemView.setOnClickListener(v -> loadFeed(entry.navigationUrl, true));
             }
         }

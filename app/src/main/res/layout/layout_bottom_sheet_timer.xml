@@ -13,7 +13,7 @@
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
         android:layout_marginTop="12dp"
-        android:background="#E5E7EB" />
+        android:background="?attr/colorOutlineVariant" />
 
     <!-- Title -->
     <TextView
@@ -23,7 +23,7 @@
         android:layout_marginBottom="16dp"
         android:gravity="center"
         android:text="Hẹn giờ tắt"
-        android:textColor="#111827"
+        android:textColor="?attr/colorOnSurface"
         android:textSize="18sp"
         android:textStyle="bold" />
 
@@ -47,7 +47,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Tắt hẹn giờ"
-                android:textColor="#7C3AED"
+                android:textColor="?attr/colorSecondary"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -56,13 +56,13 @@
                 android:layout_height="20dp"
                 android:contentDescription="Selected"
                 android:src="@drawable/ic_check_small"
-                app:tint="#7C3AED" />
+                app:tint="?attr/colorSecondary" />
         </LinearLayout>
 
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:background="#F1F5F9" />
+            android:background="?attr/colorOutlineVariant" />
 
         <!-- Row 2: 15 phút -->
         <LinearLayout
@@ -78,14 +78,14 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="15 phút"
-                android:textColor="#4B5563"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="15sp" />
         </LinearLayout>
 
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:background="#F1F5F9" />
+            android:background="?attr/colorOutlineVariant" />
 
         <!-- Row 3: 30 phút -->
         <LinearLayout
@@ -101,14 +101,14 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="30 phút"
-                android:textColor="#4B5563"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="15sp" />
         </LinearLayout>
 
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:background="#F1F5F9" />
+            android:background="?attr/colorOutlineVariant" />
 
         <!-- Row 4: 45 phút -->
         <LinearLayout
@@ -124,14 +124,14 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="45 phút"
-                android:textColor="#4B5563"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="15sp" />
         </LinearLayout>
 
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:background="#F1F5F9" />
+            android:background="?attr/colorOutlineVariant" />
 
         <!-- Row 5: 60 phút -->
         <LinearLayout
@@ -147,14 +147,14 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="60 phút"
-                android:textColor="#4B5563"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="15sp" />
         </LinearLayout>
 
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:background="#F1F5F9" />
+            android:background="?attr/colorOutlineVariant" />
 
         <!-- Row 6: Hết chương này -->
         <LinearLayout
@@ -170,7 +170,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="Hết chương này"
-                android:textColor="#4B5563"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="15sp" />
         </LinearLayout>
     </LinearLayout>

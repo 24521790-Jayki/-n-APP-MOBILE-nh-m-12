@@ -1,6 +1,6 @@
 package com.example.group12.adapter;
 
-import android.graphics.Color;
+import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -12,6 +12,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
@@ -21,6 +22,7 @@ import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.target.Target;
 import com.example.group12.R;
 import com.example.group12.util.LanguageManager;
+import com.google.android.material.color.MaterialColors;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -248,12 +250,16 @@ public class AudioLibraryAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
         h.tvStatusMeta.setText(displayMeta);
 
         if (item.isAudioFile) {
-            h.tvTypeBadge.setBackgroundColor(Color.parseColor("#DBEAFE"));
-            h.tvTypeBadge.setTextColor(Color.parseColor("#1D4ED8"));
+            ViewCompat.setBackgroundTintList(h.tvTypeBadge, ColorStateList.valueOf(MaterialColors.getColor(
+                    h.tvTypeBadge, com.google.android.material.R.attr.colorPrimaryContainer)));
+            h.tvTypeBadge.setTextColor(MaterialColors.getColor(
+                    h.tvTypeBadge, com.google.android.material.R.attr.colorOnPrimaryContainer));
             h.btnMore.setVisibility(View.VISIBLE);
         } else {
-            h.tvTypeBadge.setBackgroundColor(Color.parseColor("#EDE9FE"));
-            h.tvTypeBadge.setTextColor(Color.parseColor("#6D28D9"));
+            ViewCompat.setBackgroundTintList(h.tvTypeBadge, ColorStateList.valueOf(MaterialColors.getColor(
+                    h.tvTypeBadge, com.google.android.material.R.attr.colorSecondaryContainer)));
+            h.tvTypeBadge.setTextColor(MaterialColors.getColor(
+                    h.tvTypeBadge, com.google.android.material.R.attr.colorOnSecondaryContainer));
             h.btnMore.setVisibility(View.GONE);
         }
 

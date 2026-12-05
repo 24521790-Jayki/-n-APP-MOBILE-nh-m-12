@@ -19,6 +19,7 @@ import com.example.group12.translate.TranslatorRepository;
 import com.example.group12.util.BaseActivity;
 import com.example.group12.util.LanguageManager;
 import com.example.group12.util.WindowInsetsHelper;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.List;
@@ -153,7 +154,8 @@ public class AiDictionaryActivity extends BaseActivity {
             binding.tvDictCount.setText(R.string.dict_count_zero);
             TextView hint = new TextView(this);
             hint.setText(R.string.dict_need_key_hint);
-            hint.setTextColor(0xFF9CA3AF);
+            hint.setTextColor(MaterialColors.getColor(
+                    this, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF64748B));
             hint.setTextSize(12);
             hint.setPadding(0, 24, 0, 8);
             card.addView(hint, card.indexOfChild(saveBtn));

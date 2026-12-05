@@ -24,6 +24,7 @@ import com.example.group12.model.Chapter;
 import com.example.group12.util.AppExecutors;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.tabs.TabLayout;
 
@@ -208,9 +209,15 @@ public class TocAndAnnotationsBottomSheet extends BottomSheetDialogFragment {
             holder.tv.setText((position + 1) + ". " + title);
 
             boolean isActive = (position == activeIdx);
-            holder.tv.setTextColor(isActive ? Color.parseColor("#2563EB") : Color.parseColor("#1F2937"));
+            int primaryColor = MaterialColors.getColor(
+                    holder.tv, androidx.appcompat.R.attr.colorPrimary, Color.parseColor("#2563EB"));
+            int onSurfaceColor = MaterialColors.getColor(
+                    holder.tv, com.google.android.material.R.attr.colorOnSurface, Color.parseColor("#1F2937"));
+            int primaryContainerColor = MaterialColors.getColor(
+                    holder.tv, com.google.android.material.R.attr.colorPrimaryContainer, Color.parseColor("#EFF6FF"));
+            holder.tv.setTextColor(isActive ? primaryColor : onSurfaceColor);
             holder.tv.setTypeface(null, isActive ? Typeface.BOLD : Typeface.NORMAL);
-            holder.tv.setBackgroundColor(isActive ? Color.parseColor("#EFF6FF") : Color.TRANSPARENT);
+            holder.tv.setBackgroundColor(isActive ? primaryContainerColor : Color.TRANSPARENT);
 
             holder.tv.setOnClickListener(v -> {
                 if (listener != null) listener.onChapterSelected(position);
@@ -253,16 +260,19 @@ public class TocAndAnnotationsBottomSheet extends BottomSheetDialogFragment {
             TextView title = new TextView(parent.getContext());
             title.setTextSize(13f);
             title.setTypeface(null, Typeface.BOLD);
-            title.setTextColor(Color.parseColor("#111827"));
+            title.setTextColor(MaterialColors.getColor(
+                    parent, com.google.android.material.R.attr.colorOnSurface, Color.parseColor("#111827")));
 
             TextView snippet = new TextView(parent.getContext());
             snippet.setTextSize(13f);
-            snippet.setTextColor(Color.parseColor("#4B5563"));
+            snippet.setTextColor(MaterialColors.getColor(
+                    parent, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.parseColor("#4B5563")));
             snippet.setMaxLines(2);
 
             TextView meta = new TextView(parent.getContext());
             meta.setTextSize(11f);
-            meta.setTextColor(Color.parseColor("#9CA3AF"));
+            meta.setTextColor(MaterialColors.getColor(
+                    parent, com.google.android.material.R.attr.colorOutline, Color.parseColor("#9CA3AF")));
 
             row.addView(title);
             row.addView(snippet);
@@ -341,17 +351,20 @@ public class TocAndAnnotationsBottomSheet extends BottomSheetDialogFragment {
 
             TextView quote = new TextView(parent.getContext());
             quote.setTextSize(13.5f);
-            quote.setTextColor(Color.parseColor("#111827"));
+            quote.setTextColor(MaterialColors.getColor(
+                    parent, com.google.android.material.R.attr.colorOnSurface, Color.parseColor("#111827")));
             quote.setMaxLines(3);
 
             TextView note = new TextView(parent.getContext());
             note.setTextSize(12.5f);
             note.setTypeface(null, Typeface.ITALIC);
-            note.setTextColor(Color.parseColor("#2563EB"));
+            note.setTextColor(MaterialColors.getColor(
+                    parent, androidx.appcompat.R.attr.colorPrimary, Color.parseColor("#2563EB")));
 
             TextView meta = new TextView(parent.getContext());
             meta.setTextSize(11f);
-            meta.setTextColor(Color.parseColor("#9CA3AF"));
+            meta.setTextColor(MaterialColors.getColor(
+                    parent, com.google.android.material.R.attr.colorOutline, Color.parseColor("#9CA3AF")));
 
             col.addView(quote);
             col.addView(note);

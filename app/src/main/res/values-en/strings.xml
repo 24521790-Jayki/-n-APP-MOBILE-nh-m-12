@@ -46,7 +46,6 @@
     <string name="profile_connect_failed">Unable to connect to Backend: %1$s</string>
 
     <!-- Dashboard -->
-    <string name="dashboard_brand_subtitle">Smart Reading Station</string>
     <string name="dashboard_greeting_format">Hello, %1$s!</string>
     <string name="dashboard_greeting_default">Hello, Group 12!</string>
     <string name="dashboard_search_hint">Search books, authors, local files...</string>
@@ -90,8 +89,8 @@
     <string name="search_advanced_btn">⚙️  Advanced Search</string>
     <string name="search_history_title">Search History</string>
     <string name="search_history_clear">Clear</string>
-    <string name="search_history_item_1">Novel</string>
-    <string name="search_history_item_2">Psychology books</string>
+    <string name="search_history_empty">No search history yet</string>
+    <string name="search_history_remove_item">Remove history item</string>
     <string name="search_history_cleared">Search history cleared</string>
 
     <!-- Common Book & Status -->
@@ -181,6 +180,7 @@
     <string name="book_detail_default_category">Fantasy / Healing</string>
     <string name="book_detail_intro_title">About this book</string>
     <string name="book_detail_intro_placeholder">Book description...</string>
+    <string name="book_detail_no_description">No description available for this book.</string>
     <string name="book_detail_chapters_title">Chapters</string>
     <string name="book_detail_chapter_1_default">Chapter 1</string>
     <string name="book_detail_chapter_2_default">Chapter 2</string>
@@ -1001,10 +1001,7 @@
     <string name="login_password_hint">Enter password</string>
     <string name="login_forgot_password">Forgot password?</string>
     <string name="login_btn">Sign in</string>
-    <string name="login_social_divider">Or sign in with</string>
     <string name="login_signup_prompt">Don\'t have an account? Sign up now</string>
-    <string name="login_google_unimplemented">Google sign-in is not integrated yet.</string>
-    <string name="login_facebook_unimplemented">Facebook sign-in is not integrated yet.</string>
     <string name="login_err_empty_email">Please enter your email</string>
     <string name="login_err_invalid_email">Invalid email address</string>
     <string name="login_err_empty_password">Please enter your password</string>

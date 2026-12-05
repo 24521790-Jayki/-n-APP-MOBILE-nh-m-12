@@ -2,7 +2,6 @@ package com.example.group12;
 
 import android.content.Intent;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.View;
@@ -29,7 +28,9 @@ import com.example.group12.db.entity.BookEntity;
 import com.example.group12.parser.EpubContentParser;
 import com.example.group12.repository.BookRepository;
 import com.example.group12.util.AppExecutors;
+import com.example.group12.util.SearchHistoryStore;
 import com.example.group12.util.WindowInsetsHelper;
+import com.google.android.material.color.MaterialColors;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -120,6 +121,9 @@ public class SearchResultsActivity extends AppCompatActivity {
         binding.edtSearchQuery.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE) {
                 String newQuery = binding.edtSearchQuery.getText().toString().trim();
+                if (!newQuery.isEmpty()) {
+                    SearchHistoryStore.addQuery(this, newQuery);
+                }
                 applyFilterAndSearch(newQuery, currentFilter);
                 return true;
             }
@@ -261,6 +265,9 @@ public class SearchResultsActivity extends AppCompatActivity {
                     String coverPath = (entity.getCoverImagePath() != null && !entity.getCoverImagePath().trim().isEmpty())
                             ? entity.getCoverImagePath()
                             : (meta != null ? meta.coverPath : null);
+                    String description = (meta != null && EpubContentParser.isUsableDescription(meta.description))
+                            ? meta.description
+                            : entity.getDescription();
                     String initial = title.substring(0, Math.min(2, title.length())).toUpperCase(Locale.getDefault());
 
                     builtBooks.add(new SearchResultItem(
@@ -271,7 +278,7 @@ public class SearchResultsActivity extends AppCompatActivity {
                             null,
                             initial,
                             coverPath,
-                            entity.getDescription(),
+                            description,
                             entity.getEpubStoragePath()
                     ));
                     authorBookCount.put(author, authorBookCount.getOrDefault(author, 0) + 1);
@@ -322,8 +329,10 @@ public class SearchResultsActivity extends AppCompatActivity {
     }
 
     private void updateChipStyles(String activeType) {
-        int inactiveBg = Color.parseColor("#F1F5F9");
-        int inactiveText = Color.parseColor("#4B5563");
+        int inactiveBg = MaterialColors.getColor(binding.getRoot(), com.google.android.material.R.attr.colorSurfaceContainerHighest);
+        int inactiveText = MaterialColors.getColor(binding.getRoot(), com.google.android.material.R.attr.colorOnSurfaceVariant);
+        int activeBg = MaterialColors.getColor(binding.getRoot(), androidx.appcompat.R.attr.colorPrimary);
+        int activeText = MaterialColors.getColor(binding.getRoot(), com.google.android.material.R.attr.colorOnPrimary);
 
         setChipInactive(binding.chipAll, inactiveBg, inactiveText);
         setChipInactive(binding.chipAudio, inactiveBg, inactiveText);
@@ -343,8 +352,8 @@ public class SearchResultsActivity extends AppCompatActivity {
                 break;
         }
 
-        activeChip.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#2563EB")));
-        activeChip.setTextColor(Color.parseColor("#FFFFFF"));
+        activeChip.setBackgroundTintList(ColorStateList.valueOf(activeBg));
+        activeChip.setTextColor(activeText);
         activeChip.setTypeface(null, Typeface.BOLD);
     }
 

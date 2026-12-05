@@ -4,6 +4,7 @@ import com.example.group12.model.BookContent;
 import com.example.group12.model.Chapter;
 import com.example.group12.model.Paragraph;
 import com.example.group12.ui.reader.BookSearchBottomSheet;
+import com.example.group12.util.SearchHistoryStore;
 
 import org.junit.Test;
 
@@ -56,5 +57,21 @@ public class BookSearchTest {
 
         List<BookSearchBottomSheet.SearchHit> hits = BookSearchBottomSheet.searchContent(content, "hello", 2);
         assertEquals(2, hits.size());
+    }
+
+    @Test
+    public void searchHistoryStore_mergesDeduplicatesAndCapsItems() {
+        List<String> initial = Arrays.asList("Hyouka", "1LDK", "Arifureta");
+        List<String> updated = SearchHistoryStore.mergeQuery(initial, "  hyouka  ", 10);
+        assertEquals(Arrays.asList("hyouka", "1LDK", "Arifureta"), updated);
+
+        List<String> ignoredBlank = SearchHistoryStore.mergeQuery(updated, "   ", 10);
+        assertEquals(Arrays.asList("hyouka", "1LDK", "Arifureta"), ignoredBlank);
+
+        List<String> capped = SearchHistoryStore.mergeQuery(Arrays.asList("a", "b", "c"), "d", 3);
+        assertEquals(Arrays.asList("d", "a", "b"), capped);
+
+        String json = SearchHistoryStore.serialize(updated);
+        assertEquals(updated, SearchHistoryStore.deserialize(json));
     }
 }

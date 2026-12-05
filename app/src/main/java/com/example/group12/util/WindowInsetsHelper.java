@@ -1,5 +1,7 @@
 package com.example.group12.util;
 
+import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
@@ -14,6 +16,8 @@ import androidx.core.graphics.ColorUtils;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+
+import com.google.android.material.shape.MaterialShapeDrawable;
 
 public final class WindowInsetsHelper {
 
@@ -215,14 +219,14 @@ public final class WindowInsetsHelper {
         };
     }
 
-    /** Lay mau nen dac (ColorDrawable) gan nhat, leo len View cha neu nen trong suot. */
+    /** Lay mau nen dac (ColorDrawable hoac MaterialShapeDrawable) gan nhat, leo len View cha neu trong suot. */
     private static boolean isDarkBackground(View view) {
         return isDarkBackgroundAt(view, 0);
     }
 
     private static boolean isDarkBackgroundAt(View view, int depth) {
         if (view == null || depth >= 6) {
-            return false;
+            return isNightMode(view);
         }
         Drawable background = view.getBackground();
         if (background instanceof ColorDrawable) {
@@ -230,10 +234,30 @@ public final class WindowInsetsHelper {
             if (Color.alpha(color) >= 0x80) {
                 return ColorUtils.calculateLuminance(color) < 0.5;
             }
+        } else if (background instanceof MaterialShapeDrawable) {
+            ColorStateList fill = ((MaterialShapeDrawable) background).getFillColor();
+            if (fill != null) {
+                int color = fill.getDefaultColor();
+                if (Color.alpha(color) >= 0x80) {
+                    return ColorUtils.calculateLuminance(color) < 0.5;
+                }
+            }
         } else if (background != null) {
-            return false;
+            return isNightMode(view);
         }
         ViewParent parent = view.getParent();
-        return parent instanceof View && isDarkBackgroundAt((View) parent, depth + 1);
+        if (parent instanceof View) {
+            return isDarkBackgroundAt((View) parent, depth + 1);
+        }
+        return isNightMode(view);
+    }
+
+    private static boolean isNightMode(View view) {
+        if (view == null || view.getResources() == null) {
+            return false;
+        }
+        int nightFlags = view.getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK;
+        return nightFlags == Configuration.UI_MODE_NIGHT_YES;
     }
 }

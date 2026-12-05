@@ -46,7 +46,6 @@
     <string name="profile_connect_failed">Không thể kết nối Backend: %1$s</string>
 
     <!-- Dashboard -->
-    <string name="dashboard_brand_subtitle">Trạm đọc thông minh</string>
     <string name="dashboard_greeting_format">Xin chào, %1$s!</string>
     <string name="dashboard_greeting_default">Xin chào, Nhóm 12!</string>
     <string name="dashboard_search_hint">Tìm sách, tác giả, file cá nhân...</string>
@@ -90,8 +89,8 @@
     <string name="search_advanced_btn">⚙️  Tìm kiếm nâng cao</string>
     <string name="search_history_title">Lịch sử tìm kiếm</string>
     <string name="search_history_clear">Xóa</string>
-    <string name="search_history_item_1">Tiểu thuyết</string>
-    <string name="search_history_item_2">Sách tâm lý học</string>
+    <string name="search_history_empty">Chưa có lịch sử tìm kiếm</string>
+    <string name="search_history_remove_item">Xóa mục lịch sử</string>
     <string name="search_history_cleared">Đã xóa lịch sử tìm kiếm</string>
 
     <!-- Common Book & Status -->
@@ -181,6 +180,7 @@
     <string name="book_detail_default_category">Giả tưởng / Chữa lành</string>
     <string name="book_detail_intro_title">Giới thiệu nội dung</string>
     <string name="book_detail_intro_placeholder">Mô tả nội dung cuốn sách...</string>
+    <string name="book_detail_no_description">Chưa có giới thiệu nội dung cho cuốn sách này.</string>
     <string name="book_detail_chapters_title">Danh sách chương</string>
     <string name="book_detail_chapter_1_default">Chương 1</string>
     <string name="book_detail_chapter_2_default">Chương 2</string>
@@ -1001,10 +1001,7 @@
     <string name="login_password_hint">Nhập mật khẩu</string>
     <string name="login_forgot_password">Quên mật khẩu?</string>
     <string name="login_btn">Đăng nhập</string>
-    <string name="login_social_divider">Hoặc đăng nhập với</string>
     <string name="login_signup_prompt">Chưa có tài khoản? Đăng ký ngay</string>
-    <string name="login_google_unimplemented">Đăng nhập Google chưa được tích hợp.</string>
-    <string name="login_facebook_unimplemented">Đăng nhập Facebook chưa được tích hợp.</string>
     <string name="login_err_empty_email">Vui lòng nhập email</string>
     <string name="login_err_invalid_email">Email không hợp lệ</string>
     <string name="login_err_empty_password">Vui lòng nhập mật khẩu</string>

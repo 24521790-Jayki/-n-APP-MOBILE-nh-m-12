@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
-import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -22,9 +21,11 @@ import com.example.group12.api.UsersApi;
 import com.example.group12.databinding.ActivityProfileBinding;
 import com.example.group12.LibraryActivity;
 import com.example.group12.util.BaseActivity;
+import com.example.group12.util.BottomNavHelper;
 import com.example.group12.util.LanguageManager;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.List;
@@ -219,23 +220,7 @@ public class ProfileActivity extends BaseActivity {
         });
 
         // Bottom navigation
-        binding.navHome.setOnClickListener(v -> {
-            Intent intent = new Intent(ProfileActivity.this, DashboardActivity.class);
-            startActivity(intent);
-            disableTransitionAnimation();
-            finish();
-        });
-
-        binding.navLibrary.setOnClickListener(v -> {
-            Intent intent = new Intent(ProfileActivity.this, LibraryActivity.class);
-            startActivity(intent);
-            disableTransitionAnimation();
-            finish();
-        });
-
-        binding.navProfile.setOnClickListener(v -> {
-            // Đang ở Cá nhân
-        });
+        BottomNavHelper.setup(this, binding.bottomNav, R.id.navProfile);
     }
 
     @Override
@@ -363,19 +348,6 @@ public class ProfileActivity extends BaseActivity {
         });
     }
 
-    private void disableTransitionAnimation() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0);
-        } else {
-            disableLegacyTransition();
-        }
-    }
-
-    @SuppressWarnings("deprecation")
-    private void disableLegacyTransition() {
-        overridePendingTransition(0, 0);
-    }
-
     private void displaySessionInfo() {
         binding.tvUserName.setText(sessionManager.getFullName());
         binding.tvUserEmail.setText(sessionManager.getEmail());
@@ -500,13 +472,15 @@ public class ProfileActivity extends BaseActivity {
     // Highlight theme được chọn trong dialog
     private void highlightSelectedTheme(View dialogView, int selectedId) {
         int[] themeIds = {R.id.optionLight, R.id.optionDark, R.id.optionSepia, R.id.optionSystem};
+        int primaryColor = MaterialColors.getColor(
+                dialogView, androidx.appcompat.R.attr.colorPrimary);
         for (int id : themeIds) {
             View optionView = dialogView.findViewById(id);
             if (optionView instanceof LinearLayout) {
                 View colorView = ((LinearLayout) optionView).getChildAt(0);
                 if (colorView != null) {
                     if (id == selectedId) {
-                        colorView.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#2563EB")));
+                        colorView.setBackgroundTintList(ColorStateList.valueOf(primaryColor));
                         colorView.setScaleX(1.1f);
                         colorView.setScaleY(1.1f);
                     } else {
@@ -537,11 +511,14 @@ public class ProfileActivity extends BaseActivity {
     // Highlight font được chọn trong dialog
     private void highlightFont(View dialogView, int selectedId) {
         int[] fontIds = {R.id.fontDialogSerif, R.id.fontDialogSans, R.id.fontDialogMono, R.id.fontDialogCursive};
-        int selectedColor = Color.parseColor("#DBEAFE");
+        int selectedColor = MaterialColors.getColor(
+                dialogView, com.google.android.material.R.attr.colorPrimaryContainer);
         for (int id : fontIds) {
             View v = dialogView.findViewById(id);
             if (v != null) {
-                v.setBackgroundColor(id == selectedId ? selectedColor : Color.TRANSPARENT);
+                boolean selected = (id == selectedId);
+                v.setSelected(selected);
+                v.setBackgroundColor(selected ? selectedColor : Color.TRANSPARENT);
             }
         }
     }
@@ -549,14 +526,10 @@ public class ProfileActivity extends BaseActivity {
     // Lấy ID font đang được highlight
     private int getHighlightedFontId(View dialogView) {
         int[] fontIds = {R.id.fontDialogSerif, R.id.fontDialogSans, R.id.fontDialogMono, R.id.fontDialogCursive};
-        int selectedColor = Color.parseColor("#DBEAFE");
         for (int id : fontIds) {
             View v = dialogView.findViewById(id);
-            if (v != null && v.getBackground() instanceof android.graphics.drawable.ColorDrawable) {
-                int c = ((android.graphics.drawable.ColorDrawable) v.getBackground()).getColor();
-                if (c == selectedColor) {
-                    return id;
-                }
+            if (v != null && v.isSelected()) {
+                return id;
             }
         }
         return R.id.fontDialogSerif;

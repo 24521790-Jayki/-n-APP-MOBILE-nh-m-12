@@ -6,7 +6,6 @@ import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -51,6 +50,9 @@ import java.util.Map;
 
 import com.example.group12.util.AppExecutors;
 import com.example.group12.util.BaseActivity;
+import com.example.group12.util.BottomNavHelper;
+import com.google.android.material.color.MaterialColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -169,38 +171,11 @@ public class LibraryActivity extends BaseActivity {
             }
         });
 
-        binding.navHome.setOnClickListener(v -> {
-            Intent intent = new Intent(LibraryActivity.this, DashboardActivity.class);
-            startActivity(intent);
-            disableTransitionAnimation();
-            finish();
-        });
-
-        binding.navLibrary.setOnClickListener(v -> {});
-
-        binding.navProfile.setOnClickListener(v -> {
-            Intent intent = new Intent(LibraryActivity.this, ProfileActivity.class);
-            startActivity(intent);
-            disableTransitionAnimation();
-            finish();
-        });
+        BottomNavHelper.setup(this, binding.bottomNav, R.id.navLibrary);
 
         com.example.group12.ui.audio.GlobalAudioMiniBarHelper.attach(this, binding.getRoot());
 
         fetchBooks();
-    }
-
-    private void disableTransitionAnimation() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0);
-        } else {
-            disableLegacyTransition();
-        }
-    }
-
-    @SuppressWarnings("deprecation")
-    private void disableLegacyTransition() {
-        overridePendingTransition(0, 0);
     }
 
     private void showAddBookDialog() {
@@ -209,7 +184,7 @@ public class LibraryActivity extends BaseActivity {
                 getString(R.string.library_add_book_opds),
                 getString(R.string.library_add_book_server)
         };
-        new AlertDialog.Builder(this)
+        new MaterialAlertDialogBuilder(this)
                 .setTitle(getString(R.string.library_add_book_title))
                 .setItems(options, (dialog, which) -> {
                     if (which == 0) {
@@ -268,7 +243,8 @@ public class LibraryActivity extends BaseActivity {
         TextView msg = new TextView(this);
         msg.setText(getString(R.string.library_importing_book));
         msg.setTextSize(15);
-        msg.setTextColor(Color.parseColor("#111827"));
+        msg.setTextColor(MaterialColors.getColor(
+                this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -276,7 +252,7 @@ public class LibraryActivity extends BaseActivity {
         lp.setMarginStart(dp(16));
         row.addView(msg, lp);
 
-        importProgressDialog = new AlertDialog.Builder(this)
+        importProgressDialog = new MaterialAlertDialogBuilder(this)
                 .setView(row)
                 .setCancelable(false)
                 .create();
@@ -577,7 +553,7 @@ public class LibraryActivity extends BaseActivity {
     }
 
     private void confirmDeleteLocalBook(Book book) {
-        new AlertDialog.Builder(this)
+        new MaterialAlertDialogBuilder(this)
                 .setTitle(getString(R.string.library_delete_local_title))
                 .setMessage(getString(R.string.library_delete_local_message, book.getTitle()))
                 .setPositiveButton(getString(R.string.btn_delete), (dialog, which) -> deleteLocalBook(book.getBookID()))
@@ -642,10 +618,14 @@ public class LibraryActivity extends BaseActivity {
 
     private void updateChipSelection(int selectedIndex) {
         MaterialButton[] chips = {binding.btnChipAll, binding.btnChipOffline, binding.btnChipCommunity, binding.btnChipFavorite};
-        int activeColor = Color.parseColor("#2563EB");
-        int activeTextColor = Color.parseColor("#FFFFFF");
-        int inactiveBgColor = Color.parseColor("#F1F5F9");
-        int inactiveTextColor = Color.parseColor("#64748B");
+        int activeColor = MaterialColors.getColor(
+                binding.getRoot(), androidx.appcompat.R.attr.colorPrimary);
+        int activeTextColor = MaterialColors.getColor(
+                binding.getRoot(), com.google.android.material.R.attr.colorOnPrimary);
+        int inactiveBgColor = MaterialColors.getColor(
+                binding.getRoot(), com.google.android.material.R.attr.colorSurfaceContainerHighest);
+        int inactiveTextColor = MaterialColors.getColor(
+                binding.getRoot(), com.google.android.material.R.attr.colorOnSurfaceVariant);
 
         for (int i = 0; i < chips.length; i++) {
             if (i == selectedIndex) {
@@ -701,7 +681,8 @@ public class LibraryActivity extends BaseActivity {
                     : "";
             tv.setText(idx + vol.getTitle());
             tv.setTextSize(15);
-            tv.setTextColor(Color.parseColor("#111827"));
+            tv.setTextColor(MaterialColors.getColor(
+                    this, com.google.android.material.R.attr.colorOnSurface, Color.BLACK));
             tv.setPadding(0, dp(6), 0, dp(6));
             tv.setOnClickListener(v -> {
                 sheet.dismiss();
@@ -831,14 +812,22 @@ public class LibraryActivity extends BaseActivity {
                     }
 
                     if (!exists) {
+                        BookRepository.CachedEpubMetadata meta = repo.ensureMetadataExtractedFromEpub(entity.getBookId());
                         Book localBook = new Book();
                         localBook.setBookID(entity.getBookId());
-                        localBook.setTitle(entity.getTitle());
-                        localBook.setAuthor(entity.getAuthor());
-                        localBook.setDescription(entity.getDescription());
-                        localBook.setCategoryName(entity.getCategoryName() != null ? entity.getCategoryName() : getString(R.string.book_local_category));
+                        localBook.setTitle((meta != null && com.example.group12.parser.EpubContentParser.isUsableTitle(meta.title))
+                                ? meta.title : entity.getTitle());
+                        localBook.setAuthor((meta != null && com.example.group12.parser.EpubContentParser.isUsableAuthor(meta.author))
+                                ? meta.author : entity.getAuthor());
+                        localBook.setDescription((meta != null && com.example.group12.parser.EpubContentParser.isUsableDescription(meta.description))
+                                ? meta.description : entity.getDescription());
+                        localBook.setCategoryName((meta != null && !meta.joinedGenres.isEmpty())
+                                ? meta.joinedGenres
+                                : (entity.getCategoryName() != null ? entity.getCategoryName() : getString(R.string.book_local_category)));
                         localBook.setEpubStoragePath(entity.getEpubStoragePath());
-                        localBook.setCoverImagePath(entity.getCoverImagePath());
+                        localBook.setCoverImagePath((entity.getCoverImagePath() != null && !entity.getCoverImagePath().trim().isEmpty())
+                                ? entity.getCoverImagePath()
+                                : (meta != null ? meta.coverPath : null));
                         localBook.setSeriesName(entity.getSeriesName());
                         localBook.setSeriesIndex(entity.getSeriesIndex());
                         allBooks.add(localBook);

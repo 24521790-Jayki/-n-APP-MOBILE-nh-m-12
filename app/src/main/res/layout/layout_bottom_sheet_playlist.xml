@@ -12,7 +12,7 @@
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
         android:layout_marginTop="12dp"
-        android:background="#E5E7EB" />
+        android:background="?attr/colorOutlineVariant" />
 
     <!-- Khối Header -->
     <LinearLayout
@@ -32,7 +32,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Danh sách chương"
-                android:textColor="#111827"
+                android:textColor="?attr/colorOnSurface"
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
@@ -41,7 +41,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="24 chương · Tổng thời gian: 10h 30m"
-                android:textColor="#6B7280"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -52,14 +52,14 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="Close Playlist"
             android:src="@drawable/ic_close"
-            app:tint="#9CA3AF" />
+            app:tint="?attr/colorOnSurfaceVariant" />
     </LinearLayout>
 
     <!-- Đường phân cách -->
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="#E5E7EB" />
+        android:background="?attr/colorOutlineVariant" />
 
     <!-- Danh sách cuộn -->
     <androidx.core.widget.NestedScrollView
@@ -88,7 +88,7 @@
                     android:layout_width="32dp"
                     android:layout_height="wrap_content"
                     android:text="03"
-                    android:textColor="#7C3AED"
+                    android:textColor="?attr/colorSecondary"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
@@ -104,7 +104,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="Những lựa chọn khác nhau"
-                        android:textColor="#7C3AED"
+                        android:textColor="?attr/colorSecondary"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
@@ -113,7 +113,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="45:20"
-                        android:textColor="#7C3AED"
+                        android:textColor="?attr/colorSecondary"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -122,7 +122,7 @@
                     android:layout_height="24dp"
                     android:contentDescription="Equalizer"
                     android:src="@drawable/ic_equalizer"
-                    app:tint="#7C3AED" />
+                    app:tint="?attr/colorSecondary" />
             </LinearLayout>
 
             <!-- Item 2 -->
@@ -138,7 +138,7 @@
                     android:layout_width="32dp"
                     android:layout_height="wrap_content"
                     android:text="04"
-                    android:textColor="#9CA3AF"
+                    android:textColor="?attr/colorOutline"
                     android:textSize="16sp" />
 
                 <LinearLayout
@@ -153,7 +153,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="Thư viện mở cửa"
-                        android:textColor="#1F2937"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="15sp" />
 
                     <TextView
@@ -161,7 +161,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="32:10"
-                        android:textColor="#6B7280"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -170,7 +170,7 @@
                     android:layout_height="24dp"
                     android:contentDescription="Play Chapter"
                     android:src="@drawable/ic_play"
-                    app:tint="#9CA3AF" />
+                    app:tint="?attr/colorOutline" />
             </LinearLayout>
 
             <!-- Item 3 -->
@@ -186,7 +186,7 @@
                     android:layout_width="32dp"
                     android:layout_height="wrap_content"
                     android:text="05"
-                    android:textColor="#9CA3AF"
+                    android:textColor="?attr/colorOutline"
                     android:textSize="16sp" />
 
                 <LinearLayout
@@ -201,7 +201,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="Căn phòng màu xám"
-                        android:textColor="#1F2937"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="15sp" />
 
                     <TextView
@@ -209,7 +209,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="28:15"
-                        android:textColor="#6B7280"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -218,7 +218,7 @@
                     android:layout_height="24dp"
                     android:contentDescription="Play Chapter"
                     android:src="@drawable/ic_play"
-                    app:tint="#9CA3AF" />
+                    app:tint="?attr/colorOutline" />
             </LinearLayout>
 
             <!-- Item 4 -->
@@ -234,7 +234,7 @@
                     android:layout_width="32dp"
                     android:layout_height="wrap_content"
                     android:text="06"
-                    android:textColor="#9CA3AF"
+                    android:textColor="?attr/colorOutline"
                     android:textSize="16sp" />
 
                 <LinearLayout
@@ -249,7 +249,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="Trò chuyện với quá khứ"
-                        android:textColor="#1F2937"
+                        android:textColor="?attr/colorOnSurface"
                         android:textSize="15sp" />
 
                     <TextView
@@ -257,7 +257,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="35:40"
-                        android:textColor="#6B7280"
+                        android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -266,7 +266,7 @@
                     android:layout_height="24dp"
                     android:contentDescription="Play Chapter"
                     android:src="@drawable/ic_play"
-                    app:tint="#9CA3AF" />
+                    app:tint="?attr/colorOutline" />
             </LinearLayout>
 
         </LinearLayout>

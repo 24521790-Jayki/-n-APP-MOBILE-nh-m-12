@@ -27,6 +27,7 @@ import com.example.group12.model.Paragraph;
 import com.example.group12.util.AppExecutors;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.color.MaterialColors;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -197,11 +198,13 @@ public class BookSearchBottomSheet extends BottomSheetDialogFragment {
             TextView tvChapter = new TextView(parent.getContext());
             tvChapter.setTextSize(12f);
             tvChapter.setTypeface(null, Typeface.BOLD);
-            tvChapter.setTextColor(Color.parseColor("#2563EB"));
+            tvChapter.setTextColor(MaterialColors.getColor(
+                    parent, androidx.appcompat.R.attr.colorPrimary, Color.parseColor("#2563EB")));
 
             TextView tvSnippet = new TextView(parent.getContext());
             tvSnippet.setTextSize(13.5f);
-            tvSnippet.setTextColor(Color.parseColor("#1F2937"));
+            tvSnippet.setTextColor(MaterialColors.getColor(
+                    parent, com.google.android.material.R.attr.colorOnSurface, Color.parseColor("#1F2937")));
             tvSnippet.setMaxLines(3);
 
             row.addView(tvChapter);
@@ -222,7 +225,9 @@ public class BookSearchBottomSheet extends BottomSheetDialogFragment {
             int s = Math.max(0, Math.min(hit.matchStartInSnippet, ssb.length()));
             int e = Math.max(s, Math.min(s + hit.matchLength, ssb.length()));
             if (e > s) {
-                ssb.setSpan(new BackgroundColorSpan(Color.parseColor("#FEF08A")), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                int matchHighlightBg = MaterialColors.getColor(
+                        holder.itemView, com.google.android.material.R.attr.colorPrimaryContainer, Color.parseColor("#FEF08A"));
+                ssb.setSpan(new BackgroundColorSpan(matchHighlightBg), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 ssb.setSpan(new StyleSpan(Typeface.BOLD), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
             holder.tvSnippet.setText(ssb);

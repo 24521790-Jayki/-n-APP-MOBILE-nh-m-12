@@ -12,9 +12,10 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AlertDialog;
 
 import android.view.View;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import com.example.group12.api.ApiClient;
 import com.example.group12.api.BooksApi;
@@ -265,7 +266,7 @@ public class UploadBookActivity extends AppCompatActivity {
     }
 
     private void confirmDeleteBook() {
-        new AlertDialog.Builder(this)
+        new MaterialAlertDialogBuilder(this)
                 .setTitle(getString(R.string.upload_delete_confirm_title))
                 .setMessage(getString(R.string.upload_delete_confirm_msg))
                 .setNegativeButton(getString(R.string.btn_cancel), (dialog, which) -> {

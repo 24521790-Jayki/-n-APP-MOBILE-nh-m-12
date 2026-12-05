@@ -4,9 +4,9 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8FAFC"
+    android:background="?attr/colorSurface"
     tools:ignore="HardcodedText,ContentDescription,SmallSp,UseCompoundDrawables,DisableBaselineAlignment"
-    tools:context=".MainActivity">
+    tools:context=".DashboardActivity">
 
     <!-- 1. VÙNG NỘI DUNG CHÍNH CUỘN Ở TRÊN -->
     <androidx.core.widget.NestedScrollView
@@ -24,12 +24,12 @@
             android:orientation="vertical"
             android:paddingBottom="24dp">
 
-            <!-- 1. Header Xanh Duong (Top Header) -->
+            <!-- 1. Header Brand (Top Header) -->
             <LinearLayout
                 android:id="@+id/topHeader"
+                style="@style/Widget.Group12.DashboardHeader"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="#2563EB"
                 android:orientation="vertical"
                 android:paddingStart="20dp"
                 android:paddingTop="12dp"
@@ -43,37 +43,24 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <LinearLayout
+                    <TextView
+                        android:id="@+id/tvGreeting"
+                        style="@style/Widget.Group12.DashboardHeader.Title"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_marginEnd="12dp"
                         android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/dashboard_brand_subtitle"
-                            android:textColor="#93C5FD"
-                            android:textSize="11sp" />
-
-                        <TextView
-                            android:id="@+id/tvGreeting"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="@string/dashboard_greeting_default"
-                            android:textColor="#FFFFFF"
-                            android:textSize="19sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="@string/dashboard_greeting_default"
+                        android:textSize="19sp"
+                        android:textStyle="bold" />
 
                     <com.google.android.material.imageview.ShapeableImageView
                         android:id="@+id/imgAvatar"
                         android:layout_width="42dp"
                         android:layout_height="42dp"
-                        android:background="#E2E8F0"
+                        android:background="?attr/colorSurfaceContainerHigh"
                         android:contentDescription="User Avatar"
                         android:scaleType="centerCrop"
                         android:src="@drawable/ic_profile"
@@ -85,10 +72,11 @@
                     android:layout_width="match_parent"
                     android:layout_height="46dp"
                     android:layout_marginTop="16dp"
-                    app:cardBackgroundColor="#FFFFFF"
+                    app:cardBackgroundColor="?attr/colorSurfaceContainerLowest"
                     app:cardCornerRadius="23dp"
-                    app:cardElevation="2dp"
-                    app:strokeWidth="0dp">
+                    app:cardElevation="0dp"
+                    app:strokeColor="?attr/colorOutlineVariant"
+                    app:strokeWidth="1dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -102,7 +90,8 @@
                             android:layout_width="20dp"
                             android:layout_height="20dp"
                             android:contentDescription="Search Icon"
-                            android:src="@drawable/ic_search" />
+                            android:src="@drawable/ic_search"
+                            app:tint="?attr/colorOnSurfaceVariant" />
 
                         <EditText
                             android:id="@+id/edtSearch"
@@ -113,8 +102,8 @@
                             android:background="@null"
                             android:hint="@string/dashboard_search_hint"
                             android:inputType="text"
-                            android:textColor="#111827"
-                            android:textColorHint="#9CA3AF"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textColorHint="?attr/colorOnSurfaceVariant"
                             android:textSize="13sp" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -127,7 +116,7 @@
                 android:layout_marginStart="16dp"
                 android:layout_marginTop="16dp"
                 android:layout_marginEnd="16dp"
-                app:cardBackgroundColor="#EEF2FF"
+                app:cardBackgroundColor="?attr/colorPrimaryContainer"
                 app:cardCornerRadius="20dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="0dp">
@@ -153,7 +142,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/dashboard_rec_title"
-                                android:textColor="#1E293B"
+                                android:textColor="?attr/colorOnPrimaryContainer"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
 
@@ -164,26 +153,33 @@
                                 android:gravity="center_vertical"
                                 android:orientation="horizontal">
 
-                                <TextView
+                                <com.google.android.material.card.MaterialCardView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:background="@drawable/bg_home_indicator"
-                                    android:backgroundTint="#2563EB"
-                                    android:paddingStart="6dp"
-                                    android:paddingTop="1dp"
-                                    android:paddingEnd="6dp"
-                                    android:paddingBottom="1dp"
-                                    android:text="@string/dashboard_rec_badge"
-                                    android:textColor="#FFFFFF"
-                                    android:textSize="10sp"
-                                    android:textStyle="bold" />
+                                    app:cardBackgroundColor="?attr/colorPrimary"
+                                    app:cardCornerRadius="4dp"
+                                    app:cardElevation="0dp"
+                                    app:strokeWidth="0dp">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:paddingStart="6dp"
+                                        android:paddingTop="1dp"
+                                        android:paddingEnd="6dp"
+                                        android:paddingBottom="1dp"
+                                        android:text="@string/dashboard_rec_badge"
+                                        android:textColor="?attr/colorOnPrimary"
+                                        android:textSize="10sp"
+                                        android:textStyle="bold" />
+                                </com.google.android.material.card.MaterialCardView>
 
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginStart="6dp"
                                     android:text="@string/dashboard_rec_subtitle"
-                                    android:textColor="#64748B"
+                                    android:textColor="?attr/colorOnPrimaryContainer"
                                     android:textSize="11sp" />
                             </LinearLayout>
                         </LinearLayout>
@@ -199,7 +195,7 @@
                             android:focusable="true"
                             android:padding="4dp"
                             android:text="@string/dashboard_see_all"
-                            android:textColor="#2563EB"
+                            android:textColor="?attr/colorPrimary"
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </RelativeLayout>
@@ -266,7 +262,7 @@
                                     android:ellipsize="end"
                                     android:maxLines="2"
                                     android:text="@string/dashboard_rec_loading"
-                                    android:textColor="#0F172A"
+                                    android:textColor="?attr/colorOnPrimaryContainer"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
 
@@ -278,7 +274,7 @@
                                     android:ellipsize="end"
                                     android:maxLines="1"
                                     android:text="@string/dashboard_rec_author_placeholder"
-                                    android:textColor="#64748B"
+                                    android:textColor="?attr/colorOnSurfaceVariant"
                                     android:textSize="10sp" />
                             </LinearLayout>
 
@@ -331,7 +327,7 @@
                                     android:ellipsize="end"
                                     android:maxLines="2"
                                     android:text="@string/dashboard_rec_loading"
-                                    android:textColor="#0F172A"
+                                    android:textColor="?attr/colorOnPrimaryContainer"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
 
@@ -343,7 +339,7 @@
                                     android:ellipsize="end"
                                     android:maxLines="1"
                                     android:text="@string/dashboard_rec_author_placeholder"
-                                    android:textColor="#64748B"
+                                    android:textColor="?attr/colorOnSurfaceVariant"
                                     android:textSize="10sp" />
                             </LinearLayout>
 
@@ -395,7 +391,7 @@
                                     android:ellipsize="end"
                                     android:maxLines="2"
                                     android:text="@string/dashboard_rec_loading"
-                                    android:textColor="#0F172A"
+                                    android:textColor="?attr/colorOnPrimaryContainer"
                                     android:textSize="12sp"
                                     android:textStyle="bold" />
 
@@ -407,7 +403,7 @@
                                     android:ellipsize="end"
                                     android:maxLines="1"
                                     android:text="@string/dashboard_rec_author_placeholder"
-                                    android:textColor="#64748B"
+                                    android:textColor="?attr/colorOnSurfaceVariant"
                                     android:textSize="10sp" />
                             </LinearLayout>
                         </LinearLayout>
@@ -460,10 +456,10 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground"
-                app:cardBackgroundColor="#FFFBEB"
-                app:cardCornerRadius="16dp"
+                app:cardBackgroundColor="@color/status_warning_bg"
+                app:cardCornerRadius="@dimen/shape_large"
                 app:cardElevation="0dp"
-                app:strokeColor="#FDE047"
+                app:strokeColor="@color/status_warning_fg"
                 app:strokeWidth="1dp">
 
                 <LinearLayout
@@ -477,7 +473,8 @@
                         android:layout_width="32dp"
                         android:layout_height="32dp"
                         android:contentDescription="Clock"
-                        android:src="@drawable/ic_clock" />
+                        android:src="@drawable/ic_clock"
+                        app:tint="@color/status_warning_fg" />
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -490,7 +487,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/profile_reading_time_today"
-                            android:textColor="#B45309"
+                            android:textColor="@color/status_warning_fg"
                             android:textSize="12sp"
                             android:textStyle="bold" />
 
@@ -500,7 +497,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="@string/duration_zero_min"
-                            android:textColor="#78350F"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="13sp" />
                     </LinearLayout>
 
@@ -509,7 +506,7 @@
                         android:layout_height="20dp"
                         android:contentDescription="Arrow"
                         android:src="@drawable/ic_chevron_right"
-                        app:tint="#9CA3AF" />
+                        app:tint="?attr/colorOnSurfaceVariant" />
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -521,8 +518,8 @@
                 android:layout_marginStart="16dp"
                 android:layout_marginTop="16dp"
                 android:text="@string/dashboard_corner_title"
-                android:textColor="#0F172A"
-                android:textSize="16sp"
+                android:textAppearance="?attr/textAppearanceTitleMedium"
+                android:textColor="?attr/colorOnSurface"
                 android:textStyle="bold" />
 
             <!-- Hàng 1 -->
@@ -538,10 +535,10 @@
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardAudio"
                     android:layout_width="0dp"
-                    android:layout_height="92dp"
+                    android:layout_height="96dp"
                     android:layout_marginEnd="6dp"
                     android:layout_weight="1"
-                    app:cardBackgroundColor="#F3E8FF"
+                    app:cardBackgroundColor="?attr/colorSecondaryContainer"
                     app:cardCornerRadius="18dp"
                     app:cardElevation="0dp"
                     app:strokeWidth="0dp">
@@ -556,14 +553,15 @@
                             android:layout_width="24dp"
                             android:layout_height="24dp"
                             android:contentDescription="Audio Icon"
-                            android:src="@drawable/ic_headphones" />
+                            android:src="@drawable/ic_headphones"
+                            app:tint="?attr/colorOnSecondaryContainer" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
                             android:text="@string/dashboard_audio_title"
-                            android:textColor="#1F2937"
+                            android:textColor="?attr/colorOnSecondaryContainer"
                             android:textSize="13sp"
                             android:textStyle="bold" />
 
@@ -572,7 +570,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="@string/dashboard_audio_subtitle"
-                            android:textColor="#6B7280"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="11sp" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -581,10 +579,10 @@
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardUpload"
                     android:layout_width="0dp"
-                    android:layout_height="92dp"
+                    android:layout_height="96dp"
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
-                    app:cardBackgroundColor="#EFF6FF"
+                    app:cardBackgroundColor="?attr/colorPrimaryContainer"
                     app:cardCornerRadius="18dp"
                     app:cardElevation="0dp"
                     app:strokeWidth="0dp">
@@ -594,20 +592,27 @@
                         android:layout_height="match_parent"
                         android:padding="12dp">
 
-                        <TextView
+                        <com.google.android.material.card.MaterialCardView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_alignParentTop="true"
                             android:layout_alignParentEnd="true"
-                            android:background="@drawable/bg_home_indicator"
-                            android:backgroundTint="#E2E8F0"
-                            android:paddingStart="6dp"
-                            android:paddingTop="2dp"
-                            android:paddingEnd="6dp"
-                            android:paddingBottom="2dp"
-                            android:text="@string/dashboard_upload_badge"
-                            android:textColor="#64748B"
-                            android:textSize="10sp" />
+                            app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
+                            app:cardCornerRadius="6dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="0dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:paddingStart="6dp"
+                                android:paddingTop="2dp"
+                                android:paddingEnd="6dp"
+                                android:paddingBottom="2dp"
+                                android:text="@string/dashboard_upload_badge"
+                                android:textColor="?attr/colorOnSurfaceVariant"
+                                android:textSize="10sp" />
+                        </com.google.android.material.card.MaterialCardView>
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -619,14 +624,15 @@
                                 android:layout_width="24dp"
                                 android:layout_height="24dp"
                                 android:contentDescription="Upload Icon"
-                                android:src="@drawable/ic_upload_file" />
+                                android:src="@drawable/ic_upload_file"
+                                app:tint="?attr/colorOnPrimaryContainer" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
                                 android:text="@string/dashboard_upload_title"
-                                android:textColor="#1F2937"
+                                android:textColor="?attr/colorOnPrimaryContainer"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
 
@@ -635,7 +641,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:text="@string/dashboard_upload_subtitle"
-                                android:textColor="#64748B"
+                                android:textColor="?attr/colorOnSurfaceVariant"
                                 android:textSize="11sp" />
                         </LinearLayout>
                     </RelativeLayout>
@@ -656,10 +662,10 @@
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardOffline"
                     android:layout_width="0dp"
-                    android:layout_height="92dp"
+                    android:layout_height="96dp"
                     android:layout_marginEnd="6dp"
                     android:layout_weight="1"
-                    app:cardBackgroundColor="#ECFDF5"
+                    app:cardBackgroundColor="?attr/colorTertiaryContainer"
                     app:cardCornerRadius="18dp"
                     app:cardElevation="0dp"
                     app:strokeWidth="0dp">
@@ -674,14 +680,15 @@
                             android:layout_width="24dp"
                             android:layout_height="24dp"
                             android:contentDescription="Offline Icon"
-                            android:src="@drawable/ic_cloud_download" />
+                            android:src="@drawable/ic_cloud_download"
+                            app:tint="?attr/colorOnTertiaryContainer" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
                             android:text="@string/dashboard_offline_title"
-                            android:textColor="#1F2937"
+                            android:textColor="?attr/colorOnTertiaryContainer"
                             android:textSize="13sp"
                             android:textStyle="bold" />
 
@@ -690,7 +697,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="@string/dashboard_offline_subtitle"
-                            android:textColor="#64748B"
+                            android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="11sp" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -699,10 +706,10 @@
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardReadingTimeStats"
                     android:layout_width="0dp"
-                    android:layout_height="92dp"
+                    android:layout_height="96dp"
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
-                    app:cardBackgroundColor="#FEF3C7"
+                    app:cardBackgroundColor="@color/status_warning_bg"
                     app:cardCornerRadius="18dp"
                     app:cardElevation="0dp"
                     app:strokeWidth="0dp">
@@ -717,7 +724,8 @@
                             android:layout_width="24dp"
                             android:layout_height="24dp"
                             android:contentDescription="Clock"
-                            android:src="@drawable/ic_clock" />
+                            android:src="@drawable/ic_clock"
+                            app:tint="@color/status_warning_fg" />
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -726,7 +734,7 @@
                             android:ellipsize="end"
                             android:maxLines="1"
                             android:text="@string/dashboard_history_title"
-                            android:textColor="#1F2937"
+                            android:textColor="?attr/colorOnSurface"
                             android:textSize="13sp"
                             android:textStyle="bold" />
 
@@ -737,7 +745,7 @@
                             android:ellipsize="end"
                             android:maxLines="1"
                             android:text="@string/dashboard_history_subtitle"
-                            android:textColor="#D97706"
+                            android:textColor="@color/status_warning_fg"
                             android:textSize="11sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -761,105 +769,21 @@
             android:id="@+id/bottomNavContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="#FFFFFF"
-            android:elevation="12dp"
+            android:background="?attr/colorSurfaceContainer"
+            android:elevation="0dp"
             android:orientation="vertical">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="?attr/colorOutlineVariant" />
 
-            <!-- Tab 1: Trang chủ (Active) -->
-            <LinearLayout
-                android:id="@+id/navHome"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="horizontal">
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_home_indicator"
-                    android:backgroundTint="#DBEAFE"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="12dp"
-                    android:paddingTop="6dp"
-                    android:paddingEnd="12dp"
-                    android:paddingBottom="6dp">
-
-                    <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:contentDescription="Home"
-                        android:src="@drawable/ic_home"
-                        app:tint="#2563EB" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
-                        android:text="@string/nav_home"
-                        android:textColor="#2563EB"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- Tab 2: Tủ sách -->
-            <LinearLayout
-                android:id="@+id/navLibrary"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:contentDescription="Library"
-                    android:src="@drawable/ic_library"
-                    app:tint="#64748B" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:text="@string/nav_library"
-                    android:textColor="#64748B"
-                    android:textSize="11sp" />
-            </LinearLayout>
-
-            <!-- Tab 3: Cá nhân -->
-            <LinearLayout
-                android:id="@+id/navProfile"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:contentDescription="Profile"
-                    android:src="@drawable/ic_profile"
-                    app:tint="#64748B" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:text="@string/nav_profile"
-                    android:textColor="#64748B"
-                    android:textSize="11sp" />
-            </LinearLayout>
-            </LinearLayout>
+            <com.google.android.material.bottomnavigation.BottomNavigationView
+                android:id="@+id/bottomNav"
+                style="@style/Widget.Group12.BottomNavigationView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:menu="@menu/bottom_nav_menu" />
         </LinearLayout>
 
     </LinearLayout>
@@ -867,9 +791,9 @@
     <!-- Nen status bar: giu mau header khi header da cuon mat (chieu cao = inset status bar) -->
     <View
         android:id="@+id/statusBarScrim"
+        style="@style/Widget.Group12.DashboardHeader"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_alignParentTop="true"
-        android:background="#2563EB"
         android:importantForAccessibility="no" />
 </RelativeLayout>

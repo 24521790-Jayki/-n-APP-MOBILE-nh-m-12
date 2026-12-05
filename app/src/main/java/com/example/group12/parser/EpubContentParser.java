@@ -135,6 +135,7 @@ public class EpubContentParser {
             EpubMetadata metadata = parseMetadataWithFallback(archive, opfDoc, manifestById, spineArchivePaths, assetOutputDir);
             content.setTitle(metadata.getTitle());
             content.setAuthor(metadata.getAuthor());
+            content.setDescription(metadata.getDescription());
             content.setCoverImagePath(metadata.getCoverPath());
             content.setGenres(metadata.getSubjects());
 
@@ -662,6 +663,26 @@ public class EpubContentParser {
             "^(?:tác\\s*giả|tac\\s*gia|author)\\s*:\\s*(.+)$",
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
     );
+    private static final Pattern DESCRIPTION_LINE_PATTERN = Pattern.compile(
+            "^(?:tóm\\s*tắt|giới\\s*thiệu(?:\\s*nội\\s*dung)?|sơ\\s*lược|synopsis|summary|description)\\s*:\\s*(.+)$",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
+    );
+    private static final Pattern INTRO_CONTENT_LINE_PATTERN = Pattern.compile(
+            "^(?:tóm\\s*tắt|giới\\s*thiệu(?:\\s*nội\\s*dung)?|nội\\s*dung|sơ\\s*lược|synopsis|summary|description)\\s*:\\s*(.+)$",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
+    );
+    private static final Pattern SUMMARY_HEADING_PATTERN = Pattern.compile(
+            "^(?:tóm\\s*tắt|giới\\s*thiệu(?:\\s*nội\\s*dung)?|nội\\s*dung|sơ\\s*lược|synopsis|summary|description|about\\s*this\\s*book)\\s*:?$",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
+    );
+    private static final Pattern METADATA_CREDIT_LINE_PATTERN = Pattern.compile(
+            "^(?:tác\\s*giả|tac\\s*gia|author|thể\\s*loại|the\\s*loai|genres?|tags?|người\\s*dịch|nhóm\\s*dịch|nhom\\s*dich|dịch\\s*giả|biên\\s*tập|editor|translator|nguồn|source|convert(?:ed)?(?:\\s*by)?|ebook|chuyển\\s*sang\\s*epub|bản\\s*dịch|tình\\s*trạng|trạng\\s*thái|status|số\\s*chương|cập\\s*nhật|minh\\s*họa|họa\\s*sĩ|illustrator|nhà\\s*xuất\\s*bản|publisher)(?:\\s*[:\\-]|\\s+(?:của|bởi)\\b).*$",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
+    );
+    private static final Pattern CHAPTER_HEADING_PATTERN = Pattern.compile(
+            "^(?:chương|chuong|chapter|hồi|hoi|phần|phan|mục\\s*lục|table\\s*of\\s*contents)\\b.*$",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE
+    );
 
     public static boolean isUsableTitle(String title) {
         if (title == null) return false;
@@ -685,6 +706,27 @@ public class EpubContentParser {
                 && !a.equalsIgnoreCase("null")
                 && !a.equalsIgnoreCase("Tác giả chưa xác định")
                 && !a.equalsIgnoreCase("Khuyết danh");
+    }
+
+    public static boolean isUsableDescription(String description) {
+        if (description == null) return false;
+        String d = description.trim();
+        if (d.isEmpty() || isDividerLine(d)) return false;
+        String lower = d.toLowerCase(Locale.ROOT);
+        return !lower.equals("unknown")
+                && !lower.equals("null")
+                && !lower.equals("none")
+                && !lower.equals("n/a")
+                && !lower.equals("updating")
+                && !lower.equals("updating...")
+                && !lower.equals("đang cập nhật")
+                && !lower.equals("đang cập nhật...")
+                && !lower.equals("chưa có mô tả")
+                && !lower.equals("chưa có giới thiệu nội dung")
+                && !lower.equals("chưa có giới thiệu nội dung.")
+                && !lower.equals("mô tả nội dung cuốn sách...")
+                && !lower.equals("book description...")
+                && !lower.equals("no description available for this book.");
     }
 
     public static List<String> parseGenreTokens(String raw) {
@@ -742,13 +784,16 @@ public class EpubContentParser {
 
             Element descEl = opfDoc.selectFirst("dc\\:description, description");
             if (descEl != null) {
-                metadata.setDescription(descEl.text().trim());
+                String cleanedDesc = cleanOpfDescription(descEl);
+                if (isUsableDescription(cleanedDesc)) {
+                    metadata.setDescription(cleanedDesc);
+                }
             }
 
             // Cover Priority Engine: EPUB 3 cover-image -> EPUB 2 meta[name=cover] -> manifest cover -> first spine cover img
             resolveCoverImage(archive, opfDoc, manifestById, spineArchivePaths, assetOutputDir, metadata);
 
-            // Scan front-matter documents for fallback title/author and embedded genres (e.g. intro.xhtml)
+            // Scan front-matter documents for fallback title/author/description and embedded genres (e.g. intro.xhtml)
             Set<String> frontDocs = new LinkedHashSet<>();
             Set<String> titleCandidateDocs = new HashSet<>();
             for (int i = 0; i < Math.min(3, spineArchivePaths.size()); i++) {
@@ -769,16 +814,8 @@ public class EpubContentParser {
                 if (lowerPath.contains("nav.") || lowerPath.contains("toc.") || "nav".equalsIgnoreCase(item.properties)) {
                     continue;
                 }
-                if (lowerPath.contains("intro")
-                        || lowerPath.contains("info")
-                        || lowerPath.contains("gioithieu")
-                        || lowerPath.contains("gioi-thieu")
-                        || lowerPath.contains("gioi_thieu")
-                        || lowerPath.contains("title")
-                        || lowerPath.contains("about")
-                        || lowerPath.contains("preface")
-                        || lowerId.contains("intro")
-                        || lowerId.contains("info")) {
+                if (isDedicatedIntroPath(lowerPath, lowerId)
+                        || lowerPath.contains("title")) {
                     frontDocs.add(item.archivePath);
                 }
             }
@@ -806,6 +843,13 @@ public class EpubContentParser {
                         metadata.setAuthor(foundAuthor, EpubMetadata.Provenance.EPUB_TITLE_PAGE);
                     }
                 }
+
+                if (!isUsableDescription(metadata.getDescription())) {
+                    String foundDesc = extractDescriptionFromDocument(doc, docPath, metadata.getTitle());
+                    if (isUsableDescription(foundDesc)) {
+                        metadata.setDescription(foundDesc);
+                    }
+                }
             }
         } catch (Exception e) {
             safeLogWarn("Metadata extraction fallback error: " + e.getMessage());
@@ -819,6 +863,233 @@ public class EpubContentParser {
         }
 
         return metadata;
+    }
+
+    private static boolean isDedicatedIntroPath(String lowerPath, String lowerId) {
+        return lowerPath.contains("intro")
+                || lowerPath.contains("info")
+                || lowerPath.contains("gioithieu")
+                || lowerPath.contains("gioi-thieu")
+                || lowerPath.contains("gioi_thieu")
+                || lowerPath.contains("tomtat")
+                || lowerPath.contains("tom-tat")
+                || lowerPath.contains("tom_tat")
+                || lowerPath.contains("synopsis")
+                || lowerPath.contains("summary")
+                || lowerPath.contains("description")
+                || lowerPath.contains("about")
+                || lowerPath.contains("preface")
+                || lowerId.contains("intro")
+                || lowerId.contains("info")
+                || lowerId.contains("synopsis")
+                || lowerId.contains("summary");
+    }
+
+    private static String cleanOpfDescription(Element descEl) {
+        if (descEl == null) return "";
+        String rawHtml = descEl.children().isEmpty() ? descEl.text() : descEl.html();
+        if (rawHtml == null || rawHtml.trim().isEmpty()) return "";
+        Document frag = Jsoup.parseBodyFragment(rawHtml);
+        List<String> paragraphs = new ArrayList<>();
+        Elements blocks = frag.body().select("p, li, div");
+        boolean collectedBlock = false;
+        for (Element block : blocks) {
+            if (!block.children().select("p, li, div").isEmpty()) {
+                continue;
+            }
+            for (String line : extractBrLines(block)) {
+                if (!line.isEmpty() && !isDividerLine(line)) {
+                    paragraphs.add(line);
+                    collectedBlock = true;
+                }
+            }
+        }
+        if (!collectedBlock) {
+            for (String line : extractBrLines(frag.body())) {
+                if (!line.isEmpty() && !isDividerLine(line)) {
+                    paragraphs.add(line);
+                }
+            }
+        }
+        if (paragraphs.isEmpty()) {
+            String plain = normalizeWhitespaceTrim(frag.body().text());
+            return isDividerLine(plain) ? "" : plain;
+        }
+        return String.join("\n\n", paragraphs).trim();
+    }
+
+    private static String extractDescriptionFromDocument(Document doc, String docPath, String knownTitle) {
+        if (doc == null || doc.body() == null) return "";
+        String lowerPath = docPath != null ? docPath.toLowerCase(Locale.ROOT) : "";
+        boolean dedicatedIntro = isDedicatedIntroPath(lowerPath, "");
+
+        if (isTocDocument(doc)) {
+            return "";
+        }
+
+        // Skip chapter documents unless they explicitly carry an intro summary marker
+        Element firstHeading = doc.body().selectFirst("h1, h2, h3");
+        if (!dedicatedIntro && firstHeading != null && CHAPTER_HEADING_PATTERN.matcher(firstHeading.text().trim()).matches()) {
+            return "";
+        }
+
+        // 1. Explicit summary container (.summary-content, .summary-box, .synopsis, .description, etc.)
+        Element summaryContainer = doc.body().selectFirst(
+                ".summary-content, #summary, #synopsis, #description, .synopsis, .description"
+        );
+        if (summaryContainer == null) {
+            summaryContainer = doc.body().selectFirst(".summary-box, .summary");
+        }
+        if (summaryContainer != null) {
+            String extracted = collectParagraphsFromContainer(summaryContainer, knownTitle);
+            if (isUsableDescription(extracted)) {
+                return extracted;
+            }
+        }
+
+        // 2. Explicit summary heading (e.g. <h4>Tóm tắt</h4> followed by sibling paragraphs)
+        for (Element heading : doc.body().select("h1, h2, h3, h4, h5, h6, p, div")) {
+            if (!heading.children().select("p, div, h1, h2, h3, h4, h5, h6").isEmpty()) {
+                continue;
+            }
+            String hText = normalizeWhitespaceTrim(heading.text());
+            if (!SUMMARY_HEADING_PATTERN.matcher(hText).matches()) {
+                continue;
+            }
+            List<String> collected = new ArrayList<>();
+            Element sibling = heading.nextElementSibling();
+            while (sibling != null) {
+                String tag = sibling.tagName().toLowerCase(Locale.ROOT);
+                if (tag.matches("h[1-6]")) {
+                    break;
+                }
+                String sibText = collectParagraphsFromContainer(sibling, knownTitle);
+                if (!sibText.isEmpty()) {
+                    collected.add(sibText);
+                }
+                sibling = sibling.nextElementSibling();
+            }
+            String joined = String.join("\n\n", collected).trim();
+            if (isUsableDescription(joined)) {
+                return joined;
+            }
+        }
+
+        // 3. Inline summary label (e.g. <p><b>Tóm tắt:</b> ...</p> or <br/>Tóm tắt: ...)
+        Pattern inlinePattern = dedicatedIntro ? INTRO_CONTENT_LINE_PATTERN : DESCRIPTION_LINE_PATTERN;
+        for (Element el : doc.body().select("p, li, div")) {
+            if (!el.children().select("p, li, div").isEmpty()) {
+                continue;
+            }
+            for (String line : extractBrLines(el)) {
+                Matcher m = inlinePattern.matcher(line);
+                if (m.matches()) {
+                    String candidate = normalizeWhitespaceTrim(m.group(1));
+                    if (isUsableDescription(candidate) && !isMetadataOrCreditLine(candidate)) {
+                        List<String> parts = new ArrayList<>();
+                        parts.add(candidate);
+                        // Also append subsequent sibling <p> blocks if inside the same non-body container
+                        Element parent = el.parent();
+                        if ("p".equalsIgnoreCase(el.tagName()) && parent != null && !"body".equalsIgnoreCase(parent.tagName())) {
+                            Element sib = el.nextElementSibling();
+                            while (sib != null && "p".equalsIgnoreCase(sib.tagName())) {
+                                String sibText = normalizeWhitespaceTrim(sib.text());
+                                if (!sibText.isEmpty() && !isDividerLine(sibText)
+                                        && !isMetadataOrCreditLine(sibText)
+                                        && !SUMMARY_HEADING_PATTERN.matcher(sibText).matches()) {
+                                    parts.add(sibText);
+                                }
+                                sib = sib.nextElementSibling();
+                            }
+                        }
+                        return String.join("\n\n", parts).trim();
+                    }
+                }
+            }
+        }
+
+        // 4. Dedicated intro/info file fallback: narrative <p> blocks after metadata lines
+        if (dedicatedIntro) {
+            List<String> narrative = new ArrayList<>();
+            for (Element p : doc.body().select("p")) {
+                if (!p.children().select("p").isEmpty()) {
+                    continue;
+                }
+                for (String line : extractBrLines(p)) {
+                    if (line.isEmpty() || isDividerLine(line)
+                            || isMetadataOrCreditLine(line)
+                            || SUMMARY_HEADING_PATTERN.matcher(line).matches()) {
+                        continue;
+                    }
+                    if (knownTitle != null && !knownTitle.isEmpty() && line.equalsIgnoreCase(knownTitle.trim())) {
+                        continue;
+                    }
+                    narrative.add(line);
+                }
+            }
+            String joined = String.join("\n\n", narrative).trim();
+            if (joined.length() >= 25 && isUsableDescription(joined)) {
+                return joined;
+            }
+        }
+
+        return "";
+    }
+
+    private static String collectParagraphsFromContainer(Element container, String knownTitle) {
+        if (container == null) return "";
+        List<String> paragraphs = new ArrayList<>();
+        Elements leafBlocks = container.select("p, li");
+        if (!leafBlocks.isEmpty()) {
+            for (Element block : leafBlocks) {
+                if (!block.children().select("p, li").isEmpty()) {
+                    continue;
+                }
+                for (String line : extractBrLines(block)) {
+                    if (line.isEmpty() || isDividerLine(line)
+                            || isMetadataOrCreditLine(line)
+                            || SUMMARY_HEADING_PATTERN.matcher(line).matches()) {
+                        continue;
+                    }
+                    if (knownTitle != null && !knownTitle.isEmpty() && line.equalsIgnoreCase(knownTitle.trim())) {
+                        continue;
+                    }
+                    paragraphs.add(line);
+                }
+            }
+        } else if (!container.tagName().toLowerCase(Locale.ROOT).matches("h[1-6]")) {
+            for (String line : extractBrLines(container)) {
+                if (!line.isEmpty() && !isDividerLine(line)
+                        && !isMetadataOrCreditLine(line)
+                        && !SUMMARY_HEADING_PATTERN.matcher(line).matches()) {
+                    paragraphs.add(line);
+                }
+            }
+        }
+        return String.join("\n\n", paragraphs).trim();
+    }
+
+    private static boolean isTocDocument(Document doc) {
+        if (doc == null || doc.body() == null) return false;
+        if (doc.selectFirst("nav[epub\\:type~='toc'], nav#toc, nav.toc") != null) {
+            return true;
+        }
+        Elements links = doc.body().select("a[href]");
+        if (links.size() < 4) return false;
+        String totalText = normalizeWhitespaceTrim(doc.body().text());
+        String linkText = normalizeWhitespaceTrim(links.text());
+        return !totalText.isEmpty() && linkText.length() >= (totalText.length() * 0.65);
+    }
+
+    private static boolean isDividerLine(String line) {
+        if (line == null) return true;
+        String t = line.trim();
+        return t.isEmpty() || t.matches("^[\\-*_=~•·.\\s]{2,}$");
+    }
+
+    private static boolean isMetadataOrCreditLine(String line) {
+        if (line == null) return false;
+        return METADATA_CREDIT_LINE_PATTERN.matcher(line.trim()).matches();
     }
 
     private static void extractGenresFromDocument(Document doc, EpubMetadata metadata) {
