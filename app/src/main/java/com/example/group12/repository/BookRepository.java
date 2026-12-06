@@ -5,13 +5,19 @@ import android.content.SharedPreferences;
 import android.net.Uri;
 import android.util.Log;
 
+import com.example.group12.api.ApiService;
+import com.example.group12.api.SessionManager;
+import com.example.group12.api.ReadingHistoryRequest;
+import com.example.group12.model.Chapter;
+import com.example.group12.model.ReadingHistory;
+import com.example.group12.model.ReadingHistoryResponse;
+
 import androidx.lifecycle.LiveData;
 
 import com.example.group12.R;
 import com.example.group12.api.ApiClient;
 import com.example.group12.api.Book;
 import com.example.group12.api.BooksApi;
-import com.example.group12.api.ProgressResponse;
 import com.example.group12.db.AppDatabase;
 import com.example.group12.db.dao.BookDao;
 import com.example.group12.db.dao.ReadingProgressDao;
@@ -106,30 +112,200 @@ public class BookRepository {
         return progressDao.getProgressLive(bookId);
     }
 
-    public void saveProgress(ReadingProgress progress) {
+
+    public synchronized void saveProgress(ReadingProgress progress) {
         progress.setUpdatedAt(System.currentTimeMillis());
+
+        SessionManager sessionManager = new SessionManager(context);
+
+        final int userId = sessionManager.getUserId();
+        final String token = sessionManager.getToken();
+
         executor.execute(() -> {
             progressDao.upsert(progress);
-            syncProgressToServer(progress);
+            syncProgressToServer(progress, userId, token);
         });
     }
 
-    private void syncProgressToServer(ReadingProgress progress) {
+
+
+    private ReadingHistoryRequest buildReadingHistoryRequest(
+            ReadingProgress progress
+    ) {
+        int bookId = progress.getBookId();
+
+        ReaderContentCache cache =
+                ReaderContentCache.getInstance(context);
+
+        BookContent content = cache.getFromMemory(bookId);
+
+        if (content == null
+                || ReaderContentCache.hasEmptyApiStubChapters(content)) {
+            content = cache.getFromDisk(bookId);
+        }
+
+        if (content == null
+                || content.getChapters() == null
+                || content.getChapters().isEmpty()
+                || ReaderContentCache.hasEmptyApiStubChapters(content)) {
+            return null;
+        }
+
+        List<Chapter> chapters = content.getChapters();
+
+        int chapterIndex = progress.getChapterIndex();
+
+        if (chapterIndex < 0 || chapterIndex >= chapters.size()) {
+            return null;
+        }
+
+        long totalParagraphs = 0;
+        long currentPosition = 0;
+
+        for (int i = 0; i < chapters.size(); i++) {
+
+            Chapter chapter = chapters.get(i);
+
+            int paragraphCount = chapter.getParagraphs().size();
+
+            totalParagraphs += paragraphCount;
+
+            if (i < chapterIndex) {
+                currentPosition += paragraphCount;
+            } else if (i == chapterIndex) {
+                currentPosition += Math.max(
+                        0,
+                        Math.min(
+                                progress.getParagraphIndex(),
+                                paragraphCount - 1
+                        )
+                );
+            }
+        }
+
+        if (totalParagraphs <= 0) {
+            return null;
+        }
+
+        double progressPercent =
+                currentPosition * 100.0 / totalParagraphs;
+
+        progressPercent = Math.max(
+                0.0,
+                Math.min(100.0, progressPercent)
+        );
+
+        progressPercent =
+                Math.round(progressPercent * 100.0) / 100.0;
+
+        return new ReadingHistoryRequest(
+                bookId,
+                currentPosition,
+                progressPercent
+        );
+    }
+
+
+    private synchronized void syncProgressToServer(
+            ReadingProgress progress,
+            int userId,
+            String token
+    ) {
         if (progress == null || progress.getBookId() <= 0) {
             return;
         }
+
         try {
-            Call<ProgressResponse> call = booksApi.updateReadingProgress(progress.getBookId(), progress);
-            Response<ProgressResponse> response = call.execute();
-            if (response.isSuccessful()) {
-                Log.d(TAG, "Da dong bo tien do doc len server thanh cong cho book: " + progress.getBookId());
-            } else {
-                Log.w(TAG, "Khong the dong bo tien do doc len server, status: " + response.code());
+            SessionManager sessionManager = new SessionManager(context);
+
+            if (userId <= 0 || token == null || token.trim().isEmpty()) {
+                return;
             }
+
+            if (sessionManager.getUserId() != userId
+                    || !token.equals(sessionManager.getToken())) {
+                return;
+            }
+
+            String authorization = "Bearer " + token.trim();
+
+            ReadingHistoryRequest request =
+                    buildReadingHistoryRequest(progress);
+
+            if (request == null) {
+                Log.w(TAG, "Khong du du lieu de tinh tien do doc");
+                return;
+            }
+
+            ApiService apiService = ApiClient.getApiService();
+
+            // Lay lich su doc cua nguoi dung
+            Response<ReadingHistoryResponse> historyResponse =
+                    apiService.getReadingHistory(authorization).execute();
+
+            if (!historyResponse.isSuccessful()
+                    || historyResponse.body() == null
+                    || !historyResponse.body().isSuccess()
+                    || historyResponse.body().getData() == null) {
+
+                Log.w(TAG, "Loi lay lich su doc: HTTP "
+                        + historyResponse.code());
+                return;
+            }
+
+            int historyId = -1;
+
+            for (ReadingHistory history :
+                    historyResponse.body().getData()) {
+
+                if (history.getBookID() == progress.getBookId()
+                        && history.getUserID() == userId) {
+
+                    historyId = history.getHistoryID();
+                    break;
+                }
+            }
+
+            Response<Void> response;
+
+            if (historyId > 0) {
+
+                // Da co lich su: cap nhat
+                response = apiService.updateReadingHistory(
+                        authorization,
+                        historyId,
+                        request
+                ).execute();
+
+            } else {
+
+                // Chua co lich su: tao moi
+                response = apiService.createReadingHistory(
+                        authorization,
+                        request
+                ).execute();
+            }
+
+            if (response.isSuccessful()) {
+                Log.d(TAG,
+                        "READING_HISTORY_SYNC_SUCCESS"
+                                + " BookID=" + progress.getBookId()
+                                + " HTTP=" + response.code());
+            } else {
+                Log.w(TAG,
+                        "READING_HISTORY_SYNC_FAILED"
+                                + " BookID=" + progress.getBookId()
+                                + " HTTP=" + response.code()
+                                + " Error=" + readErrorBodyString(
+                                response.errorBody()
+                        ));
+            }
+
         } catch (Exception e) {
-            Log.e(TAG, "Loi khi ket noi dong bo tien do doc: " + e.getMessage());
+            Log.e(TAG, "READING_HISTORY_SYNC_ERROR", e);
         }
     }
+
 
     // === Reading Session & Stats ===
 
