@@ -23,4 +23,16 @@ public class ReadingHistoryRequest {
         this.lastReadPosition = lastReadPosition;
         this.progressPercent = progressPercent;
     }
+
+    public int getBookID() {
+        return bookID;
+    }
+
+    public long getLastReadPosition() {
+        return lastReadPosition;
+    }
+
+    public double getProgressPercent() {
+        return progressPercent;
+    }
 }

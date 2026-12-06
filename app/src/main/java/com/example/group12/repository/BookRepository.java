@@ -39,10 +39,13 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -69,10 +72,32 @@ public class BookRepository {
         t.setDaemon(true);
         return t;
     });
+    private final ExecutorService historySyncExecutor = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "reading-history-sync");
+        t.setPriority(Thread.NORM_PRIORITY - 1);
+        t.setDaemon(true);
+        return t;
+    });
     private final BooksApi booksApi;
     private final LocalBookStorageManager localBookStorageManager;
     private final Map<Integer, List<DownloadCallback>> inFlightDownloads = new HashMap<>();
     private final ConcurrentHashMap<Integer, Object> bookParseLocks = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Integer, Object> bookProgressLocks = new ConcurrentHashMap<>();
+    private final Map<Integer, PendingHistorySync> pendingHistorySyncs = new HashMap<>();
+    private final Set<Integer> scheduledHistorySyncBooks = new HashSet<>();
+    private final ConcurrentHashMap<String, Integer> historyIdCache = new ConcurrentHashMap<>();
+
+    private static final class PendingHistorySync {
+        final ReadingProgress progress;
+        final int userId;
+        final String token;
+
+        PendingHistorySync(ReadingProgress progress, int userId, String token) {
+            this.progress = progress;
+            this.userId = userId;
+            this.token = token;
+        }
+    }
 
     public interface DownloadCallback {
         void onSuccess(File file);
@@ -113,38 +138,100 @@ public class BookRepository {
     }
 
 
-    public synchronized void saveProgress(ReadingProgress progress) {
+    private Object getBookProgressLock(int bookId) {
+        return bookProgressLocks.computeIfAbsent(bookId, id -> new Object());
+    }
+
+    private static ReadingProgress copyProgress(ReadingProgress src) {
+        ReadingProgress copy = new ReadingProgress();
+        copy.setBookId(src.getBookId());
+        copy.setChapterIndex(src.getChapterIndex());
+        copy.setParagraphIndex(src.getParagraphIndex());
+        copy.setSentenceIndex(src.getSentenceIndex());
+        copy.setTtsSpeed(src.getTtsSpeed());
+        copy.setTtsPitch(src.getTtsPitch());
+        copy.setScrollOffset(src.getScrollOffset());
+        copy.setUpdatedAt(src.getUpdatedAt());
+        return copy;
+    }
+
+    public void saveProgress(ReadingProgress progress) {
+        if (progress == null) {
+            return;
+        }
         progress.setUpdatedAt(System.currentTimeMillis());
+        final ReadingProgress snapshot = copyProgress(progress);
 
         SessionManager sessionManager = new SessionManager(context);
-
         final int userId = sessionManager.getUserId();
         final String token = sessionManager.getToken();
 
         executor.execute(() -> {
-            progressDao.upsert(progress);
-            syncProgressToServer(progress, userId, token);
+            synchronized (getBookProgressLock(snapshot.getBookId())) {
+                progressDao.upsert(snapshot);
+            }
         });
+
+        enqueueHistorySync(snapshot, userId, token);
     }
 
-
-
-    private ReadingHistoryRequest buildReadingHistoryRequest(
-            ReadingProgress progress
-    ) {
+    private void enqueueHistorySync(ReadingProgress progress, int userId, String token) {
         int bookId = progress.getBookId();
+        if (bookId <= 0 || userId <= 0 || token == null || token.trim().isEmpty()) {
+            return;
+        }
+        boolean shouldSchedule = false;
+        synchronized (pendingHistorySyncs) {
+            pendingHistorySyncs.put(bookId, new PendingHistorySync(progress, userId, token));
+            if (scheduledHistorySyncBooks.add(bookId)) {
+                shouldSchedule = true;
+            }
+        }
+        if (shouldSchedule) {
+            historySyncExecutor.execute(() -> drainHistorySync(bookId));
+        }
+    }
 
-        ReaderContentCache cache =
-                ReaderContentCache.getInstance(context);
+    private void drainHistorySync(int bookId) {
+        while (true) {
+            PendingHistorySync next;
+            synchronized (pendingHistorySyncs) {
+                next = pendingHistorySyncs.remove(bookId);
+                if (next == null) {
+                    scheduledHistorySyncBooks.remove(bookId);
+                    return;
+                }
+            }
+            syncProgressToServer(next.progress, next.userId, next.token);
+        }
+    }
 
+    private ReadingHistoryRequest buildReadingHistoryRequest(ReadingProgress progress) {
+        if (progress == null) {
+            return null;
+        }
+        int bookId = progress.getBookId();
+        ReaderContentCache cache = ReaderContentCache.getInstance(context);
         BookContent content = cache.getFromMemory(bookId);
-
-        if (content == null
-                || ReaderContentCache.hasEmptyApiStubChapters(content)) {
+        if (content == null || ReaderContentCache.hasEmptyApiStubChapters(content)) {
             content = cache.getFromDisk(bookId);
         }
+        return calculateReadingHistoryRequest(
+                bookId,
+                progress.getChapterIndex(),
+                progress.getParagraphIndex(),
+                content
+        );
+    }
 
-        if (content == null
+    public static ReadingHistoryRequest calculateReadingHistoryRequest(
+            int bookId,
+            int chapterIndex,
+            int paragraphIndex,
+            BookContent content
+    ) {
+        if (bookId <= 0
+                || content == null
                 || content.getChapters() == null
                 || content.getChapters().isEmpty()
                 || ReaderContentCache.hasEmptyApiStubChapters(content)) {
@@ -152,9 +239,6 @@ public class BookRepository {
         }
 
         List<Chapter> chapters = content.getChapters();
-
-        int chapterIndex = progress.getChapterIndex();
-
         if (chapterIndex < 0 || chapterIndex >= chapters.size()) {
             return null;
         }
@@ -163,23 +247,16 @@ public class BookRepository {
         long currentPosition = 0;
 
         for (int i = 0; i < chapters.size(); i++) {
-
             Chapter chapter = chapters.get(i);
-
-            int paragraphCount = chapter.getParagraphs().size();
-
+            int paragraphCount = (chapter != null && chapter.getParagraphs() != null)
+                    ? chapter.getParagraphs().size()
+                    : 0;
             totalParagraphs += paragraphCount;
 
             if (i < chapterIndex) {
                 currentPosition += paragraphCount;
-            } else if (i == chapterIndex) {
-                currentPosition += Math.max(
-                        0,
-                        Math.min(
-                                progress.getParagraphIndex(),
-                                paragraphCount - 1
-                        )
-                );
+            } else if (i == chapterIndex && paragraphCount > 0) {
+                currentPosition += Math.max(0, Math.min(paragraphIndex, paragraphCount - 1));
             }
         }
 
@@ -187,26 +264,14 @@ public class BookRepository {
             return null;
         }
 
-        double progressPercent =
-                currentPosition * 100.0 / totalParagraphs;
+        double progressPercent = currentPosition * 100.0 / totalParagraphs;
+        progressPercent = Math.max(0.0, Math.min(100.0, progressPercent));
+        progressPercent = Math.round(progressPercent * 100.0) / 100.0;
 
-        progressPercent = Math.max(
-                0.0,
-                Math.min(100.0, progressPercent)
-        );
-
-        progressPercent =
-                Math.round(progressPercent * 100.0) / 100.0;
-
-        return new ReadingHistoryRequest(
-                bookId,
-                currentPosition,
-                progressPercent
-        );
+        return new ReadingHistoryRequest(bookId, currentPosition, progressPercent);
     }
 
-
-    private synchronized void syncProgressToServer(
+    private void syncProgressToServer(
             ReadingProgress progress,
             int userId,
             String token
@@ -223,84 +288,84 @@ public class BookRepository {
             }
 
             if (sessionManager.getUserId() != userId
-                    || !token.equals(sessionManager.getToken())) {
+                    || !Objects.equals(token, sessionManager.getToken())) {
                 return;
             }
 
             String authorization = "Bearer " + token.trim();
-
-            ReadingHistoryRequest request =
-                    buildReadingHistoryRequest(progress);
-
+            ReadingHistoryRequest request = buildReadingHistoryRequest(progress);
             if (request == null) {
                 Log.w(TAG, "Khong du du lieu de tinh tien do doc");
                 return;
             }
 
             ApiService apiService = ApiClient.getApiService();
+            int bookId = progress.getBookId();
+            String cacheKey = userId + ":" + bookId;
+            Integer cachedHistoryId = historyIdCache.get(cacheKey);
+            Response<Void> response = null;
 
-            // Lay lich su doc cua nguoi dung
-            Response<ReadingHistoryResponse> historyResponse =
-                    apiService.getReadingHistory(authorization).execute();
+            if (cachedHistoryId != null && cachedHistoryId > 0) {
+                response = apiService.updateReadingHistory(
+                        authorization,
+                        cachedHistoryId,
+                        request
+                ).execute();
 
-            if (!historyResponse.isSuccessful()
-                    || historyResponse.body() == null
-                    || !historyResponse.body().isSuccess()
-                    || historyResponse.body().getData() == null) {
-
-                Log.w(TAG, "Loi lay lich su doc: HTTP "
-                        + historyResponse.code());
-                return;
-            }
-
-            int historyId = -1;
-
-            for (ReadingHistory history :
-                    historyResponse.body().getData()) {
-
-                if (history.getBookID() == progress.getBookId()
-                        && history.getUserID() == userId) {
-
-                    historyId = history.getHistoryID();
-                    break;
+                if (response.code() == 404) {
+                    // Ban ghi tren server khong con ton tai -> xoa cache va lookup lai
+                    historyIdCache.remove(cacheKey, cachedHistoryId);
+                    response = null;
                 }
             }
 
-            Response<Void> response;
+            if (response == null) {
+                Response<ReadingHistoryResponse> historyResponse =
+                        apiService.getReadingHistory(authorization).execute();
 
-            if (historyId > 0) {
+                if (!historyResponse.isSuccessful()
+                        || historyResponse.body() == null
+                        || !historyResponse.body().isSuccess()
+                        || historyResponse.body().getData() == null) {
+                    Log.w(TAG, "Loi lay lich su doc: HTTP " + historyResponse.code());
+                    return;
+                }
 
-                // Da co lich su: cap nhat
-                response = apiService.updateReadingHistory(
-                        authorization,
-                        historyId,
-                        request
-                ).execute();
+                int historyId = -1;
+                for (ReadingHistory history : historyResponse.body().getData()) {
+                    if (history.getBookID() == bookId && history.getUserID() == userId) {
+                        historyId = history.getHistoryID();
+                        break;
+                    }
+                }
 
-            } else {
-
-                // Chua co lich su: tao moi
-                response = apiService.createReadingHistory(
-                        authorization,
-                        request
-                ).execute();
+                if (historyId > 0) {
+                    historyIdCache.put(cacheKey, historyId);
+                    response = apiService.updateReadingHistory(
+                            authorization,
+                            historyId,
+                            request
+                    ).execute();
+                } else {
+                    response = apiService.createReadingHistory(
+                            authorization,
+                            request
+                    ).execute();
+                }
             }
 
             if (response.isSuccessful()) {
                 Log.d(TAG,
                         "READING_HISTORY_SYNC_SUCCESS"
-                                + " BookID=" + progress.getBookId()
+                                + " BookID=" + bookId
                                 + " HTTP=" + response.code());
             } else {
                 Log.w(TAG,
                         "READING_HISTORY_SYNC_FAILED"
-                                + " BookID=" + progress.getBookId()
+                                + " BookID=" + bookId
                                 + " HTTP=" + response.code()
-                                + " Error=" + readErrorBodyString(
-                                response.errorBody()
-                        ));
+                                + " Error=" + readErrorBodyString(response.errorBody()));
             }
-
         } catch (Exception e) {
             Log.e(TAG, "READING_HISTORY_SYNC_ERROR", e);
         }
@@ -551,15 +616,17 @@ public class BookRepository {
                         Response<ResponseBody> response = call.execute();
 
                         if (response.isSuccessful() && response.body() != null) {
-                            okhttp3.MediaType contentType = response.body().contentType();
-                            if (contentType != null && isNonEpubTextContentType(contentType.toString())) {
-                                errorMsg = loc.getString(R.string.repo_book_non_epub, contentType.toString());
-                            } else {
-                                try (InputStream is = response.body().byteStream()) {
-                                    File savedFile = saveEpubFromStream(bookId, is);
-                                    markBookDownloaded(bookId);
-                                    ensureMetadataExtractedFromEpub(bookId);
-                                    resultFile = savedFile;
+                            try (ResponseBody body = response.body()) {
+                                okhttp3.MediaType contentType = body.contentType();
+                                if (contentType != null && isNonEpubTextContentType(contentType.toString())) {
+                                    errorMsg = loc.getString(R.string.repo_book_non_epub, contentType.toString());
+                                } else {
+                                    try (InputStream is = body.byteStream()) {
+                                        File savedFile = saveEpubFromStream(bookId, is);
+                                        markBookDownloaded(bookId);
+                                        ensureMetadataExtractedFromEpub(bookId);
+                                        resultFile = savedFile;
+                                    }
                                 }
                             }
                         } else {
@@ -704,8 +771,8 @@ public class BookRepository {
 
     private static String readErrorBodyString(ResponseBody errorBody) {
         if (errorBody == null) return "";
-        try {
-            return errorBody.string();
+        try (ResponseBody body = errorBody) {
+            return body.string();
         } catch (Exception e) {
             return "";
         }
