@@ -6,7 +6,6 @@ import android.view.View;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Observer;
 import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.group12.adapter.ReadingTimeAdapter;
 import com.example.group12.databinding.ActivityReadingTimeBinding;

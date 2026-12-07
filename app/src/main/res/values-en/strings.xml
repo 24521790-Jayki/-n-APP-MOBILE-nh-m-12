@@ -26,7 +26,6 @@
     <string name="profile_reading_time_desc">Every minute of reading is recorded.</string>
     <string name="profile_uploaded_books">My Uploaded Books</string>
     <string name="profile_uploaded_approved">Approved: %1$d</string>
-    <string name="profile_uploaded_pending">Pending: %1$d</string>
     <string name="profile_offline_storage">Offline Books &amp; Saved Audio</string>
     <string name="profile_offline_summary">%1$d books · %2$d audio</string>
     <string name="profile_reading_settings">Reading Settings (Light, Dark, Eye Care)</string>
@@ -361,49 +360,15 @@
     <string name="metadata_apply_btn">Apply this info</string>
 
     <!-- AI, Agents, Dictionary & Chat -->
-    <string name="agents_title">AI &amp; Translation Config</string>
-    <string name="agents_subtitle">Configure OpenRouter API key and AI model for Reading Assistant &amp; AI Dictionary.</string>
-    <string name="agents_api_key_label">OpenRouter API Key</string>
-    <string name="agents_api_key_hint">sk-or-v1-...</string>
-    <string name="agents_api_key_helper">Stored locally on device; prioritized for AI Chat, AI Dictionary, and Overlay Translation.</string>
-    <string name="agents_model_label">AI Model (OpenRouter)</string>
     <string name="agents_model_hint">nvidia/nemotron-3-ultra-550b-a55b:free</string>
     <string name="agents_save_btn">Save Configuration</string>
-    <string name="agents_clear_btn">Clear API Key</string>
-    <string name="agents_saved">AI configuration saved</string>
-    <string name="agents_cleared">API key cleared</string>
-    <string name="agents_status_configured">API key configured • Model: %1$s</string>
-    <string name="agents_status_not_configured">No API key set (Google Translate fallback will be used)</string>
-    <string name="agents_test_btn">Test Connection</string>
-    <string name="agents_testing">Testing AI connection...</string>
-    <string name="agents_test_success">AI connection succeeded!</string>
-    <string name="agents_test_failed">AI connection failed: %1$s</string>
-
     <string name="ai_api_key_dialog_title">OpenRouter API key</string>
     <string name="ai_api_key_dialog_desc">Enter your OpenRouter API key (prioritized for translation, dictionary, and summaries; leave blank to use Google Translate fallback).</string>
     <string name="ai_api_key_dialog_hint">sk-or-v1-...</string>
     <string name="ai_api_key_saved">OpenRouter API key saved</string>
-    <string name="ai_api_key_cleared">OpenRouter API key cleared</string>
     <string name="btn_save">Save</string>
 
-    <string name="dict_title">AI Dictionary</string>
-    <string name="dict_tab_translate">Translate &amp; Lookup</string>
-    <string name="dict_tab_saved">Saved Vocabulary</string>
-    <string name="dict_source_hint">Enter a word, phrase, or sentence to translate...</string>
-    <string name="dict_translate_btn">Translate Now</string>
-    <string name="dict_translating">Translating...</string>
-    <string name="dict_result_label">Translation Result</string>
     <string name="dict_save_word">Save to My Vocabulary</string>
-    <string name="dict_word_saved">Saved to My Vocabulary</string>
-    <string name="dict_word_deleted">Removed from Vocabulary</string>
-    <string name="dict_empty_saved">No saved vocabulary yet</string>
-    <string name="dict_enter_text">Please enter text to translate</string>
-    <string name="dict_tts_unavailable">Speech playback is unavailable on this device</string>
-    <string name="dict_swap_desc">Swap languages</string>
-    <string name="dict_auto_detect">Auto-detect</string>
-    <string name="dict_lang_picker_source">Select source language</string>
-    <string name="dict_lang_picker_target">Select target language</string>
-    <string name="dict_engine_badge">Source: %1$s</string>
     <string-array name="dict_lang_names">
         <item>English</item>
         <item>Vietnamese</item>
@@ -452,9 +417,6 @@
     <string name="dict_tts_initializing">Initializing voice...</string>
     <string name="dict_from_label">Source language</string>
     <string name="dict_to_label">Target language</string>
-    <string name="dict_select_text_title">Select text to translate</string>
-    <string name="dict_translate_btn_short">Translate</string>
-    <string name="dict_tts_btn_short">Speak TTS</string>
     <string name="dict_sample_note">Sample content created by Trạm đọc.</string>
     <string name="dict_ai_translation_label">AI Translation</string>
     <string name="dict_context_badge">In context</string>
@@ -467,18 +429,7 @@
     <string name="dict_sample_explain">“An open door” symbolizes opportunity and hope. A deep breath shows she is calming herself, ready for a fresh start.</string>
     <string name="dict_listen_trial">Listen sample</string>
 
-    <string name="ai_chat_title">Trạm đọc AI Assistant</string>
-    <string name="ai_chat_subtitle">Smart Q&amp;A about your book content</string>
-    <string name="ai_chat_input_hint">Ask a question about this book...</string>
     <string name="ai_chat_send">Send</string>
-    <string name="ai_chat_thinking">AI is thinking...</string>
-    <string name="ai_chat_welcome">Hello! Ask me anything about the book you are currently reading.</string>
-    <string name="ai_chat_clear">Clear chat history</string>
-    <string name="ai_chat_quick_summary">Summarize this chapter</string>
-    <string name="ai_chat_quick_characters">Analyze characters</string>
-    <string name="ai_chat_quick_meaning">Explain meaning</string>
-    <string name="ai_chat_no_key">OpenRouter API key not configured. Go to Profile → Agents to set it up.</string>
-    <string name="ai_chat_err_empty">Please enter a question</string>
     <string name="ai_chat_off_topic">I am a reading assistant and can only answer questions related to the book you are currently reading. Please ask a question about this book!</string>
     <string name="ai_chat_header_label">AI Q&amp;A</string>
     <string name="ai_chat_default_book">Currently reading</string>
@@ -501,21 +452,16 @@
     <string name="ai_chat_sample_location_note">Sample reference, not matched to book edition</string>
     <string name="ai_chat_thinking_toast">AI is thinking of a reply...</string>
 
-    <string name="translator_err_empty_input">Input text is empty</string>
     <string name="translator_err_empty_translate">No content to translate</string>
     <string name="translator_err_empty_analyze">No content to analyze</string>
     <string name="translator_err_translate_failed">Unable to translate content (check network / API key)</string>
     <string name="translator_err_analyze_failed">Unable to analyze content (check network / API key)</string>
     <string name="translator_err_no_key_config">OpenRouter API key not configured or AI unavailable. Go to Profile → Agents to set your OpenRouter API key.</string>
-    <string name="translator_err_all_failed">Unable to translate right now: %1$s</string>
-    <string name="translator_err_ai_no_key">OpenRouter API key is not configured.</string>
-    <string name="translator_err_ai_failed">AI API error: %1$s</string>
 
     <!-- Reader Core & Navigation -->
     <string name="reader_loading_book">Loading book...</string>
     <string name="reader_loading_content">Loading book content...</string>
     <string name="reader_open_error">Unable to open book</string>
-    <string name="reader_missing_book_id">Missing valid book ID to open reader.</string>
     <string name="reader_missing_book_id_toast">Valid book ID not found!</string>
     <string name="reader_retry">Retry</string>
     <string name="reader_search_in_book">Search in book</string>
@@ -606,7 +552,6 @@
     <string name="reader_ai_no_chapter">No chapter content to summarize.</string>
     <string name="reader_ai_summarizing">Generating chapter summary…</string>
     <string name="reader_ai_answering">Answering…</string>
-    <string name="reader_err_not_downloaded">Book is not downloaded yet. Please tap Download.</string>
     <string name="reader_err_parse_failed">Unable to parse EPUB file content</string>
     <string name="reader_err_parse_exception">File parsing error: %1$s</string>
     <string name="reader_err_supabase_msg">The server could not provide EPUB content from Supabase storage (%1$s).\n\nYou can read locally imported books or tap Retry later once the server recovers.</string>
@@ -627,12 +572,9 @@
     <string name="reader_settings_preview_body">Every page opens a new world, where words and gentle light blend comfortably for your eyes.</string>
     <string name="reader_settings_bg_label">BACKGROUND THEME</string>
     <string name="reader_theme_light">Light</string>
-    <string name="reader_theme_sepia">Sepia</string>
     <string name="reader_theme_cream">Cream</string>
     <string name="reader_theme_slate">Slate</string>
     <string name="reader_theme_dark">Dark</string>
-    <string name="reader_theme_oled">AMOLED</string>
-    <string name="reader_theme_auto">Auto</string>
     <string name="reader_theme_system">System</string>
     <string name="reader_settings_brightness_section">SCREEN BRIGHTNESS</string>
     <string name="reader_settings_sys_bright_title">Use system brightness</string>
@@ -780,7 +722,6 @@
     <string name="reader_overlay_desc">In-place overlay translation</string>
     <string name="reader_overlay_translating">Translating %1$d/%2$d paragraphs...</string>
     <string name="reader_overlay_done">Translated (%1$s → %2$s)</string>
-    <string name="reader_overlay_done_cached">Translated from cache (%1$s)</string>
     <string name="reader_overlay_original_mode">Viewing original (%1$s)</string>
     <string name="reader_overlay_partial_error">Partially translated %1$d/%2$d · Tap to retry</string>
     <string name="reader_overlay_partial_error_reason">Partially translated %1$d/%2$d (%3$s) · Tap to retry</string>
@@ -808,14 +749,7 @@
     <string name="profile_uploaded_approved_zero">Approved: 0</string>
     <string name="profile_uploaded_pending_zero">Pending: 0</string>
     <string name="profile_offline_summary_zero">0 books · 0 audio</string>
-    <string name="sleep_timer_dialog_title">Audiobook Sleep Timer</string>
-    <string name="sleep_timer_dialog_subtitle">Choose when to stop audio playback automatically</string>
     <string name="sleep_timer_off">Turn off timer</string>
-    <string name="sleep_timer_15m">After 15 minutes</string>
-    <string name="sleep_timer_30m">After 30 minutes</string>
-    <string name="sleep_timer_45m">After 45 minutes</string>
-    <string name="sleep_timer_60m">After 60 minutes</string>
-    <string name="sleep_timer_end_chapter">End of current chapter</string>
 
     <!-- Global Audio Mini Bar -->
     <string name="mini_bar_default_title">Playing audiobook</string>
@@ -987,9 +921,6 @@
     <string name="reading_time_empty_title">No reading data yet</string>
     <string name="reading_time_empty_desc">Start reading books to view your reading time here</string>
     <string name="reading_time_total_label">Total time</string>
-    <string name="recent_book_new">NEW BOOK</string>
-    <string name="recent_book_untitled">Untitled book</string>
-    <string name="recent_book_unknown_author">Unknown author</string>
     <string name="dict_speak_desc">Speak</string>
 
     <!-- Auth & Report -->

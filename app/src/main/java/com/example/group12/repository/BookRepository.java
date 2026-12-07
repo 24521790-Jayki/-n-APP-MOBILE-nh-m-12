@@ -843,10 +843,6 @@ public class BookRepository {
         public final String coverPath;
         public final String description;
 
-        public CachedEpubMetadata(String title, String author, List<String> genres, String coverPath) {
-            this(title, author, genres, coverPath, "");
-        }
-
         public CachedEpubMetadata(String title, String author, List<String> genres, String coverPath, String description) {
             this.title = title != null ? title.trim() : "";
             this.author = author != null ? author.trim() : "";

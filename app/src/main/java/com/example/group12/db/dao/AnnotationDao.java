@@ -28,9 +28,6 @@ public interface AnnotationDao {
     @Query("SELECT * FROM bookmarks WHERE bookId = :bookId ORDER BY chapterIndex ASC, paragraphIndex ASC")
     LiveData<List<BookmarkEntity>> getBookmarksForBookLive(int bookId);
 
-    @Query("SELECT * FROM bookmarks WHERE bookId = :bookId ORDER BY chapterIndex ASC, paragraphIndex ASC")
-    List<BookmarkEntity> getBookmarksForBookSync(int bookId);
-
     @Query("SELECT COUNT(*) FROM bookmarks WHERE bookId = :bookId AND chapterIndex = :chapterIndex AND paragraphIndex = :paragraphIndex")
     int countBookmarkAtSync(int bookId, int chapterIndex, int paragraphIndex);
 
@@ -42,9 +39,6 @@ public interface AnnotationDao {
     @Query("UPDATE highlights SET note = :note WHERE id = :id")
     void updateHighlightNote(long id, String note);
 
-    @Query("UPDATE highlights SET colorHex = :colorHex WHERE id = :id")
-    void updateHighlightColor(long id, String colorHex);
-
     @Query("DELETE FROM highlights WHERE id = :id")
     void deleteHighlightById(long id);
 
@@ -53,7 +47,4 @@ public interface AnnotationDao {
 
     @Query("SELECT * FROM highlights WHERE bookId = :bookId AND chapterIndex = :chapterIndex ORDER BY paragraphIndex ASC, charStart ASC")
     LiveData<List<HighlightEntity>> getHighlightsForChapterLive(int bookId, int chapterIndex);
-
-    @Query("SELECT * FROM highlights WHERE bookId = :bookId AND chapterIndex = :chapterIndex ORDER BY paragraphIndex ASC, charStart ASC")
-    List<HighlightEntity> getHighlightsForChapterSync(int bookId, int chapterIndex);
 }

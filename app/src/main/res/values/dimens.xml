@@ -1,13 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Spacing Scale -->
-    <dimen name="spacing_xs">4dp</dimen>
-    <dimen name="spacing_sm">8dp</dimen>
-    <dimen name="spacing_md">12dp</dimen>
-    <dimen name="spacing_lg">16dp</dimen>
-    <dimen name="spacing_xl">20dp</dimen>
-    <dimen name="spacing_2xl">24dp</dimen>
-
     <!-- Material 3 Shape Scale -->
     <dimen name="shape_small">8dp</dimen>
     <dimen name="shape_medium">12dp</dimen>
@@ -15,7 +7,6 @@
     <dimen name="shape_extra_large">28dp</dimen>
 
     <!-- Component Sizing -->
-    <dimen name="min_touch_target">48dp</dimen>
     <dimen name="card_stroke_width">1dp</dimen>
     <dimen name="divider_thickness">1dp</dimen>
 </resources>

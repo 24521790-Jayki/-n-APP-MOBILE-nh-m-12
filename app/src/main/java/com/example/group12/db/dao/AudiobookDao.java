@@ -1,6 +1,5 @@
 package com.example.group12.db.dao;
 
-import androidx.lifecycle.LiveData;
 import androidx.room.Dao;
 import androidx.room.Insert;
 import androidx.room.OnConflictStrategy;
@@ -22,16 +21,10 @@ public interface AudiobookDao {
     void update(LocalAudiobookEntity entity);
 
     @Query("SELECT * FROM audiobooks ORDER BY CASE WHEN lastListenedAt > 0 THEN lastListenedAt ELSE addedAt END DESC")
-    LiveData<List<LocalAudiobookEntity>> getAllLive();
-
-    @Query("SELECT * FROM audiobooks ORDER BY CASE WHEN lastListenedAt > 0 THEN lastListenedAt ELSE addedAt END DESC")
     List<LocalAudiobookEntity> getAllSync();
 
     @Query("SELECT * FROM audiobooks WHERE id = :id LIMIT 1")
     LocalAudiobookEntity getByIdSync(long id);
-
-    @Query("SELECT * FROM audiobooks WHERE id = :id LIMIT 1")
-    LiveData<LocalAudiobookEntity> getByIdLive(long id);
 
     @Query("SELECT * FROM audiobooks WHERE uriString = :uriString LIMIT 1")
     LocalAudiobookEntity findByUriSync(String uriString);

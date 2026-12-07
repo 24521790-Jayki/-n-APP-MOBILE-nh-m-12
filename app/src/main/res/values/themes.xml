@@ -82,20 +82,6 @@
         <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Group12.LargeComponent</item>
     </style>
 
-    <style name="Widget.Group12.CardView.Elevated" parent="Widget.Material3.CardView.Elevated">
-        <item name="cardBackgroundColor">?attr/colorSurfaceContainerLow</item>
-        <item name="cardElevation">2dp</item>
-        <item name="strokeWidth">0dp</item>
-        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Group12.LargeComponent</item>
-    </style>
-
-    <style name="Widget.Group12.Toolbar" parent="Widget.Material3.Toolbar">
-        <item name="android:background">?attr/colorSurface</item>
-        <item name="titleTextAppearance">@style/TextAppearance.Material3.TitleLarge</item>
-        <item name="titleTextColor">?attr/colorOnSurface</item>
-        <item name="navigationIconTint">?attr/colorOnSurface</item>
-    </style>
-
     <style name="Widget.Group12.BottomNavigationView" parent="Widget.Material3.BottomNavigationView">
         <item name="android:background">?attr/colorSurfaceContainer</item>
         <item name="elevation">0dp</item>

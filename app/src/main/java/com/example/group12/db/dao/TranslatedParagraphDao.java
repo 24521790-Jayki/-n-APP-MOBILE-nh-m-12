@@ -26,13 +26,4 @@ public interface TranslatedParagraphDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void upsertAll(List<TranslatedParagraphEntity> entities);
-
-    @Query("DELETE FROM translated_paragraphs " +
-            "WHERE bookId = :bookId AND chapterIndex = :chapterIndex " +
-            "AND targetLang = :targetLang AND paragraphIndex = :paragraphIndex")
-    void deleteParagraph(int bookId, int chapterIndex, int paragraphIndex, String targetLang);
-
-    @Query("DELETE FROM translated_paragraphs " +
-            "WHERE bookId = :bookId AND chapterIndex = :chapterIndex AND targetLang = :targetLang")
-    void clearChapter(int bookId, int chapterIndex, String targetLang);
 }

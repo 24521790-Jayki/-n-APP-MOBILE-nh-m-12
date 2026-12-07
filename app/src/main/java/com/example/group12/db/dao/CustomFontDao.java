@@ -21,7 +21,4 @@ public interface CustomFontDao {
 
     @Query("SELECT * FROM custom_fonts ORDER BY addedAt DESC")
     LiveData<List<CustomFontEntity>> getAllFontsLive();
-
-    @Query("SELECT * FROM custom_fonts ORDER BY addedAt DESC")
-    List<CustomFontEntity> getAllFontsSync();
 }

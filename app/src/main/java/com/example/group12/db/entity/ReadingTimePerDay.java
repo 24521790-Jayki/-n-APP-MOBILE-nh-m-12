@@ -1,7 +1,6 @@
 package com.example.group12.db.entity;
 
 import androidx.room.ColumnInfo;
-import androidx.room.Entity;
 import androidx.room.Ignore;
 
 // Data class for reading time per day query result

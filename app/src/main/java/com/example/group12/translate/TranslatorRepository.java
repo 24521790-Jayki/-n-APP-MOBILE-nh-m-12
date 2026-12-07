@@ -141,10 +141,6 @@ public class TranslatorRepository {
         });
     }
 
-    public void chat(Context ctx, String chapterText, String userMessage, Callback cb) {
-        chat(ctx, "", "", chapterText, userMessage, cb);
-    }
-
     // Chat voi AI chi trong pham vi noi dung truyen dang doc; tu choi moi cau hoi ngoai le.
     public void chat(
             Context ctx,

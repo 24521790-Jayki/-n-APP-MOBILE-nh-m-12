@@ -1,7 +1,7 @@
 package com.example.group12.adapter;
 
 public class AdvancedSearchItem {
-    private int bookId = -1;
+    private final int bookId;
     private final String title;
     private final String author;
     private final String category;
@@ -12,14 +12,6 @@ public class AdvancedSearchItem {
     private final String coverPath;
     private final String description;
     private final String epubStoragePath;
-
-    public AdvancedSearchItem(String title, String author, String category, String status, String language, String initial) {
-        this(-1, title, author, category, null, status, language, initial, null, null, null);
-    }
-
-    public AdvancedSearchItem(int bookId, String title, String author, String category, String status, String language, String initial) {
-        this(bookId, title, author, category, null, status, language, initial, null, null, null);
-    }
 
     public AdvancedSearchItem(
             int bookId,

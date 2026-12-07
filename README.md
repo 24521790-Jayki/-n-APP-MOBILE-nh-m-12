@@ -131,7 +131,7 @@ Database tên `group12_reader_db` với chuỗi migration đầy đủ từ v1 �
 | `AuthApi.java` | Interface Retrofit cho endpoint đăng nhập `POST auth/login`. |
 | `UsersApi.java` | Interface Retrofit cho endpoint lấy hồ sơ người dùng `GET users/{id}`. |
 | `CategoriesApi.java` | Interface Retrofit cho endpoint lấy danh mục thể loại `GET categories`. |
-| `BooksApi.java` | Interface Retrofit CRUD sách (`GET/POST/PUT/DELETE books`), stream tải EPUB (`GET books/{id}/download`) và API tiến độ `/users/me/progress/{bookId}`. |
+| `BooksApi.java` | Interface Retrofit CRUD sách (`GET/POST/PUT/DELETE books`) và stream tải EPUB (`GET books/{id}/download`). |
 | `ApiService.java` | Interface Retrofit cho chương sách (`books/{id}/chapters`), lịch sử đọc (`GET reading-history`, `POST reading-history`, `PUT reading-history/{id}`) và tìm kiếm `GET books`. |
 | `Book.java` | DTO sách từ server, hỗ trợ metadata sách, series và cơ chế làm giàu từ cache EPUB cục bộ. |
 | `User.java` | DTO thông tin tài khoản người dùng. |
@@ -143,7 +143,6 @@ Database tên `group12_reader_db` với chuỗi migration đầy đủ từ v1 �
 | `CategoriesResponse.java` | Response wrapper danh sách `Category`. |
 | `CreateBookRequest.java` | Request body tạo/cập nhật thông tin sách. |
 | `CreateBookResponse.java` | Response wrapper sau khi tạo/cập nhật sách. |
-| `ProgressResponse.java` | Response wrapper tiến độ đọc. |
 | `ReadingHistoryRequest.java` | Request body đồng bộ lịch sử đọc (`BookID`, `LastReadPosition`, `ProgressPercent`). |
 
 ### 4. Gói `db/` (Room Database, DAOs & Entities)
@@ -258,7 +257,6 @@ Database tên `group12_reader_db` với chuỗi migration đầy đủ từ v1 �
 | `util/AudioImportValidatorTest.java` | Kiểm thử xác thực định dạng file audio nhập vào. |
 | `util/BookCoverHelperTest.java` | Kiểm thử xử lý mô hình Glide và fallback ảnh bìa. |
 | `util/LanguageManagerTest.java` | Kiểm thử chuẩn hóa mã ngôn ngữ. |
-| `ExampleUnitTest.java` | Unit test mẫu cơ bản của JUnit. |
 
 ---
 
@@ -268,7 +266,7 @@ Database tên `group12_reader_db` với chuỗi migration đầy đủ từ v1 �
 - `AndroidManifest.xml`: Khai báo quyền (`INTERNET`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `POST_NOTIFICATIONS`), truy vấn `TTS_SERVICE`, `TramDocApplication`, toàn bộ 28 Activity (cùng cấu hình `Theme.GROUP12.Dialog` cho dialog cài đặt/sắp xếp tủ sách) và 2 Service Media3 (`TtsMediaSessionService`, `AudiobookPlaybackService`).
 - `res/xml/backup_rules.xml` & `res/xml/data_extraction_rules.xml`: Quy tắc sao lưu và trích xuất dữ liệu ứng dụng trên Android 12+.
 
-### 2. Giao Diện Màn Hình, Item, Dialog & Bottom Sheet (`res/layout/` — 64 file)
+### 2. Giao Diện Màn Hình, Item, Dialog & Bottom Sheet (`res/layout/` — 59 file)
 
 #### Giao diện Activity (28 file)
 | File XML | Màn hình / Vai trò |
@@ -325,7 +323,7 @@ Database tên `group12_reader_db` với chuỗi migration đầy đủ từ v1 �
 | `item_dict_word.xml` | Mục từ vựng (từ, phiên âm, loại từ, nghĩa) trong `AiDictionaryActivity`. |
 | `item_spinner_provider.xml` | Layout item hiển thị tên nhà cung cấp AI trong `Spinner` của `AgentsActivity`. |
 
-#### Bottom Sheets, Dialogs & Included Layouts (18 file)
+#### Bottom Sheets, Dialogs & Included Layouts (13 file)
 | File XML | Vai trò |
 |---|---|
 | `bottom_sheet_reader_settings.xml` | Container `TabLayout` + `ViewPager`/container chứa 3 tab cài đặt trình đọc. |
@@ -336,30 +334,22 @@ Database tên `group12_reader_db` với chuỗi migration đầy đủ từ v1 �
 | `bottom_sheet_book_search.xml` | BottomSheet tìm kiếm từ khóa trong nội dung sách đang đọc. |
 | `bottom_sheet_book_options.xml` | BottomSheet tùy chọn nhanh cho sách trong Tủ sách (đọc, tải/xóa offline, chi tiết, chỉnh sửa/xóa). |
 | `bottom_sheet_tts_settings.xml` | BottomSheet cài đặt giọng đọc TTS, tốc độ, cao độ và quy tắc phát âm. |
-| `layout_bottom_sheet_playlist.xml` | BottomSheet danh sách chương phát trong `AudioPlayerActivity`. |
-| `layout_bottom_sheet_timer.xml` | BottomSheet chọn hẹn giờ tắt khi nghe Audio. |
 | `layout_global_audio_mini_bar.xml` | Layout thanh Mini Audio Player gắn ở đáy màn hình Dashboard & Tủ sách. |
 | `layout_reader_ai_chat.xml` | Panel chat AI nhúng trực tiếp trong `ReaderActivity`. |
-| `dialog_chapters.xml` | Hộp thoại chọn nhanh danh sách chương. |
 | `dialog_language.xml` | Hộp thoại chọn ngôn ngữ Tiếng Việt / Tiếng Anh. |
 | `dialog_ai_api_key.xml` | Hộp thoại nhập API Key OpenRouter. |
-| `dialog_sleep_timer.xml` | Hộp thoại hẹn giờ tắt TTS. |
-| `dialog_text_selection.xml` | Hộp thoại tùy chọn khi bôi đen đoạn văn (Highlight, Ghi chú, Dịch, Hỏi AI, Chép). |
 | `dialog_reading_settings.xml` | Layout hộp thoại cài đặt đọc sách dạng popup gọn. |
 
-### 3. Giao Diện Màn Hình Ngang (`res/layout-land/` — 5 file)
+### 3. Giao Diện Màn Hình Ngang (`res/layout-land/` — 4 file)
 Các biến thể tối ưu cho màn hình xoay ngang (`landscape`):
 - `layout-land/activity_audio_player.xml` (chia 2 cột ảnh bìa + điều khiển / transcript)
 - `layout-land/bottom_sheet_book_search.xml`
 - `layout-land/bottom_sheet_toc_annotations.xml`
-- `layout-land/dialog_chapters.xml`
 - `layout-land/layout_reader_ai_chat.xml`
 
-### 4. Menu, Color Selectors, Values & Drawables
+### 4. Menu, Values & Drawables
 - **Menu (`res/menu/`)**:
   - `bottom_nav_menu.xml`: 3 mục điều hướng chính (`navHome` Trang chủ, `navLibrary` Tủ sách, `navProfile` Cá nhân).
-- **Color Selectors (`res/color/`)**:
-  - `switch_thumb.xml`, `switch_track.xml`, `switch_track_teal.xml`: Trạng thái màu bật/tắt cho các nút gạt `SwitchMaterial`.
 - **Values (`res/values/`, `res/values-en/`, `res/values-night/`)**:
   - `values/colors.xml` & `values-night/colors.xml`: Bảng màu Material Design 3 Light/Dark đầy đủ (`primary`, `secondary`, `tertiary`, `surfaceContainer*`, trạng thái `status_success_*`, `status_warning_*`, màu dropzone/audio backdrop).
   - `values/themes.xml` & `values-night/themes.xml`: Theme `Theme.GROUP12` (`Theme.Material3.DayNight.NoActionBar`), `Theme.GROUP12.Dialog`, ShapeAppearance và BottomSheetDialog Overlay.
@@ -368,14 +358,14 @@ Các biến thể tối ưu cho màn hình xoay ngang (`landscape`):
   - `values/ic_launcher_background.xml`: Màu nền cho Adaptive Launcher Icon.
 - **Mipmap (`res/mipmap-*/`)**:
   - `mipmap-anydpi-v26/ic_launcher.xml`, `ic_launcher_round.xml` cùng các ảnh `.webp` ở mật độ `mdpi`, `hdpi`, `xhdpi`, `xxhdpi`, `xxxhdpi`.
-- **Drawables (`res/drawable/` — 88 file XML)**:
-  - **Adaptive Launcher Icon**: `ic_launcher_background.xml`, `ic_launcher_foreground.xml`, `ic_launcher_monochrome.xml`.
+- **Drawables (`res/drawable/` — 72 file XML)**:
+  - **Adaptive Launcher Icon**: `ic_launcher_monochrome.xml`.
   - **Nền & Hình khối trang trí (`bg_*`)**: `bg_audio_player_backdrop.xml`, `bg_book_cover_gold.xml`, `bg_book_cover_midnight.xml`, `bg_book_cover_sunset.xml`, `bg_bottom_sheet_top_rounded.xml`, `bg_circle_light_purple.xml`, `bg_circle_purple_solid.xml`, `bg_dashed_border.xml`, `bg_home_indicator.xml`, `bg_reader_pill.xml`, `bg_tag_pill.xml`.
   - **Vector Icons (`ic_*`)**:
-    - *Điều hướng & thao tác chung*: `ic_add`, `ic_arrow_back`, `ic_arrow_north_east`, `ic_arrow_up`, `ic_back`, `ic_check_circle`, `ic_check_small`, `ic_chevron_left`, `ic_chevron_right`, `ic_close`, `ic_copy`, `ic_edit`, `ic_filter`, `ic_grid`, `ic_home`, `ic_library`, `ic_list`, `ic_logout`, `ic_more_vert`, `ic_person`, `ic_profile`, `ic_remove`, `ic_search`, `ic_settings`, `ic_share`, `ic_sort`, `ic_tune`.
-    - *Đọc sách & Trình đọc*: `ic_align_center`, `ic_align_justify`, `ic_align_left`, `ic_align_right`, `ic_autoscroll`, `ic_book`, `ic_book_open`, `ic_bookmark`, `ic_bookmark_filled`, `ic_brightness`, `ic_image_quote`, `ic_moon`, `ic_quote`, `ic_star`, `ic_star_outline`.
+    - *Điều hướng & thao tác chung*: `ic_add`, `ic_arrow_back`, `ic_arrow_north_east`, `ic_arrow_up`, `ic_back`, `ic_check_circle`, `ic_chevron_left`, `ic_chevron_right`, `ic_close`, `ic_copy`, `ic_filter`, `ic_grid`, `ic_home`, `ic_library`, `ic_list`, `ic_logout`, `ic_more_vert`, `ic_person`, `ic_profile`, `ic_remove`, `ic_search`, `ic_settings`, `ic_share`, `ic_sort`, `ic_tune`.
+    - *Đọc sách & Trình đọc*: `ic_align_justify`, `ic_align_left`, `ic_autoscroll`, `ic_book`, `ic_book_open`, `ic_bookmark`, `ic_bookmark_filled`, `ic_brightness`, `ic_moon`, `ic_star`, `ic_star_outline`.
     - *Audio & TTS*: `ic_audio_badge`, `ic_equalizer`, `ic_forward_15`, `ic_headphones`, `ic_mic`, `ic_pause`, `ic_play`, `ic_playlist`, `ic_replay_15`, `ic_skip_next`, `ic_skip_previous`, `ic_volume_up`.
-    - *Mạng, Tập tin, AI & Tài khoản*: `ic_clock`, `ic_cloud_download`, `ic_cloud_upload`, `ic_download`, `ic_email`, `ic_email_sent`, `ic_facebook`, `ic_favorite`, `ic_favorite_border`, `ic_file_doc`, `ic_flame`, `ic_google`, `ic_lock`, `ic_reply`, `ic_send_paper`, `ic_shield`, `ic_sparkles`, `ic_sprout`, `ic_steam`, `ic_storage`, `ic_support`, `ic_thumb_up`, `ic_translate`, `ic_upload_file`, `ic_verified`, `ic_wifi_off`.
+    - *Mạng, Tập tin, AI & Tài khoản*: `ic_clock`, `ic_cloud_download`, `ic_cloud_upload`, `ic_download`, `ic_email`, `ic_email_sent`, `ic_favorite`, `ic_favorite_border`, `ic_file_doc`, `ic_lock`, `ic_shield`, `ic_sparkles`, `ic_storage`, `ic_support`, `ic_thumb_up`, `ic_translate`, `ic_upload_file`, `ic_wifi_off`.
 
 ---
 
@@ -386,7 +376,6 @@ Các biến thể tối ưu cho màn hình xoay ngang (`landscape`):
   - `GET/POST/PUT/DELETE books`, `GET books/{id}/download`
   - `GET books/{id}/chapters`, `GET books/{id}/chapters/{chapterNumber}`
   - `GET reading-history`, `POST reading-history`, `PUT reading-history/{id}`
-  - `GET/PUT users/me/progress/{bookId}`
 - **Mã nguồn mẫu Backend (`server/`)**:
   - `server/src/index.js`: Express server mount `/api/v1/books` và `/api/v1/users/me/progress`.
   - `server/src/routes/books.js`: Danh sách sách, upload EPUB qua `multer` kèm trích xuất OPF (`adm-zip`, `xml2js`), stream tải EPUB hỗ trợ HTTP Range.

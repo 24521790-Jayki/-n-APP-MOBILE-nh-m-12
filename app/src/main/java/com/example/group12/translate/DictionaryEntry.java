@@ -8,11 +8,4 @@ public class DictionaryEntry {
     public String meaning = "";
 
     public DictionaryEntry() {}
-
-    public DictionaryEntry(String word, String phonetic, String type, String meaning) {
-        this.word = word;
-        this.phonetic = phonetic;
-        this.type = type;
-        this.meaning = meaning;
-    }
 }

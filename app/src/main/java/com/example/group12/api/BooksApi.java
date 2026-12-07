@@ -44,17 +44,4 @@ public interface BooksApi {
     Call<okhttp3.ResponseBody> downloadEpubFile(
             @Path("id") int bookId
     );
-
-    // Lay tien do doc tu server
-    @GET("users/me/progress/{bookId}")
-    Call<ProgressResponse> getReadingProgress(
-            @Path("bookId") int bookId
-    );
-
-    // Cap nhat tien do doc len server (Last-Write-Wins)
-    @PUT("users/me/progress/{bookId}")
-    Call<ProgressResponse> updateReadingProgress(
-            @Path("bookId") int bookId,
-            @Body com.example.group12.db.entity.ReadingProgress progress
-    );
 }

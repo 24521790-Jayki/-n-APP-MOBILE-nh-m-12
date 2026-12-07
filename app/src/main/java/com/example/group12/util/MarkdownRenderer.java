@@ -42,10 +42,6 @@ public final class MarkdownRenderer {
     private MarkdownRenderer() {
     }
 
-    public static CharSequence render(String markdown) {
-        return render(markdown, 0xFF2563EB, 0x2694A3B8);
-    }
-
     public static CharSequence render(String markdown, int accentColor, int codeBgColor) {
         if (markdown == null || markdown.isEmpty()) {
             return "";

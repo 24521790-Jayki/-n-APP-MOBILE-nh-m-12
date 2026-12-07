@@ -19,7 +19,6 @@ import com.example.group12.api.User;
 import com.example.group12.api.UserResponse;
 import com.example.group12.api.UsersApi;
 import com.example.group12.databinding.ActivityProfileBinding;
-import com.example.group12.LibraryActivity;
 import com.example.group12.util.BaseActivity;
 import com.example.group12.util.BottomNavHelper;
 import com.example.group12.util.LanguageManager;

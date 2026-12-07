@@ -47,10 +47,6 @@ public final class OpdsParser {
         return parseOpds1Atom(context, trimmed, baseUrl);
     }
 
-    public static OpdsFeed parseOpds1Atom(String xml, String baseUrl) {
-        return parseOpds1Atom(null, xml, baseUrl);
-    }
-
     public static OpdsFeed parseOpds1Atom(@Nullable Context context, String xml, String baseUrl) {
         Context loc = context != null ? LanguageManager.getLocalizedContext(context) : null;
         OpdsFeed feed = new OpdsFeed();
@@ -155,10 +151,6 @@ public final class OpdsParser {
         }
 
         return feed;
-    }
-
-    public static OpdsFeed parseOpds2Json(String json, String baseUrl) {
-        return parseOpds2Json(null, json, baseUrl);
     }
 
     public static OpdsFeed parseOpds2Json(@Nullable Context context, String json, String baseUrl) {

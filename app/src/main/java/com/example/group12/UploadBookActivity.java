@@ -25,7 +25,6 @@ import com.example.group12.api.Category;
 import com.example.group12.api.CreateBookRequest;
 import com.example.group12.api.CreateBookResponse;
 import com.example.group12.api.SessionManager;
-import com.example.group12.db.entity.BookEntity;
 import com.example.group12.databinding.ActivityUploadBookBinding;
 import com.example.group12.util.WindowInsetsHelper;
 

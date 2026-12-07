@@ -1,7 +1,7 @@
 package com.example.group12.adapter;
 
 public class SearchResultItem {
-    private int bookId = -1;
+    private final int bookId;
     private final String title;
     private final String author;
     private final String tag;
@@ -10,14 +10,6 @@ public class SearchResultItem {
     private final String coverPath;
     private final String description;
     private final String epubStoragePath;
-
-    public SearchResultItem(String title, String author, String tag, String initial) {
-        this(-1, title, author, tag, null, initial, null, null, null);
-    }
-
-    public SearchResultItem(int bookId, String title, String author, String tag, String initial) {
-        this(bookId, title, author, tag, null, initial, null, null, null);
-    }
 
     public SearchResultItem(
             int bookId,

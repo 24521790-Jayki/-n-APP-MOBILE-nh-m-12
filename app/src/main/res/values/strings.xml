@@ -26,7 +26,6 @@
     <string name="profile_reading_time_desc">Mỗi phút đọc đều được ghi lại.</string>
     <string name="profile_uploaded_books">Sách tôi đã tải lên</string>
     <string name="profile_uploaded_approved">Đã duyệt: %1$d</string>
-    <string name="profile_uploaded_pending">Chờ duyệt: %1$d</string>
     <string name="profile_offline_storage">Kho sách Offline &amp; Audio đã lưu</string>
     <string name="profile_offline_summary">%1$d sách · %2$d audio</string>
     <string name="profile_reading_settings">Cài đặt chế độ đọc (Sáng, Tối, Bảo vệ mắt)</string>
@@ -361,49 +360,15 @@
     <string name="metadata_apply_btn">Áp dụng thông tin này</string>
 
     <!-- AI, Agents, Dictionary & Chat -->
-    <string name="agents_title">Cấu hình AI &amp; Dịch</string>
-    <string name="agents_subtitle">Thiết lập OpenRouter API key và model AI cho Trợ lý đọc sách &amp; Từ điển AI.</string>
-    <string name="agents_api_key_label">OpenRouter API Key</string>
-    <string name="agents_api_key_hint">sk-or-v1-...</string>
-    <string name="agents_api_key_helper">Lưu cục bộ trên thiết bị, ưu tiên dùng cho AI Chat, Từ điển AI và Dịch Overlay.</string>
-    <string name="agents_model_label">Model AI (OpenRouter)</string>
     <string name="agents_model_hint">nvidia/nemotron-3-ultra-550b-a55b:free</string>
     <string name="agents_save_btn">Lưu cấu hình</string>
-    <string name="agents_clear_btn">Xóa API key</string>
-    <string name="agents_saved">Đã lưu cấu hình AI</string>
-    <string name="agents_cleared">Đã xóa API key</string>
-    <string name="agents_status_configured">Đã cấu hình API key • Model: %1$s</string>
-    <string name="agents_status_not_configured">Chưa có API key (hệ thống sẽ dùng Google Dịch dự phòng)</string>
-    <string name="agents_test_btn">Kiểm tra kết nối</string>
-    <string name="agents_testing">Đang kiểm tra kết nối AI...</string>
-    <string name="agents_test_success">Kết nối AI thành công!</string>
-    <string name="agents_test_failed">Kết nối AI thất bại: %1$s</string>
-
     <string name="ai_api_key_dialog_title">OpenRouter API key</string>
     <string name="ai_api_key_dialog_desc">Nhập OpenRouter API key (ưu tiên gọi AI cho dịch thuật, từ điển và tóm tắt; để trống sẽ dùng Google Dịch dự phòng).</string>
     <string name="ai_api_key_dialog_hint">sk-or-v1-...</string>
     <string name="ai_api_key_saved">Đã lưu OpenRouter API key</string>
-    <string name="ai_api_key_cleared">Đã xóa OpenRouter API key</string>
     <string name="btn_save">Lưu</string>
 
-    <string name="dict_title">Từ điển AI</string>
-    <string name="dict_tab_translate">Dịch &amp; Tra từ</string>
-    <string name="dict_tab_saved">Từ vựng đã lưu</string>
-    <string name="dict_source_hint">Nhập từ, cụm từ hoặc câu cần dịch...</string>
-    <string name="dict_translate_btn">Dịch ngay</string>
-    <string name="dict_translating">Đang dịch...</string>
-    <string name="dict_result_label">Kết quả dịch</string>
     <string name="dict_save_word">Lưu vào Từ vựng của tôi</string>
-    <string name="dict_word_saved">Đã lưu vào Từ vựng của tôi</string>
-    <string name="dict_word_deleted">Đã xóa khỏi Từ vựng</string>
-    <string name="dict_empty_saved">Chưa có từ vựng nào được lưu</string>
-    <string name="dict_enter_text">Vui lòng nhập nội dung cần dịch</string>
-    <string name="dict_tts_unavailable">Không thể phát âm trên thiết bị này</string>
-    <string name="dict_swap_desc">Đổi chiều ngôn ngữ</string>
-    <string name="dict_auto_detect">Tự phát hiện</string>
-    <string name="dict_lang_picker_source">Chọn ngôn ngữ nguồn</string>
-    <string name="dict_lang_picker_target">Chọn ngôn ngữ đích</string>
-    <string name="dict_engine_badge">Nguồn: %1$s</string>
     <string-array name="dict_lang_names">
         <item>Tiếng Anh (English)</item>
         <item>Tiếng Việt</item>
@@ -452,9 +417,6 @@
     <string name="dict_tts_initializing">Đang khởi tạo giọng đọc...</string>
     <string name="dict_from_label">Ngôn ngữ nguồn</string>
     <string name="dict_to_label">Ngôn ngữ đích</string>
-    <string name="dict_select_text_title">Chọn văn bản để dịch</string>
-    <string name="dict_translate_btn_short">Dịch</string>
-    <string name="dict_tts_btn_short">Bật TTS</string>
     <string name="dict_sample_note">Nội dung minh họa do Trạm đọc sáng tác.</string>
     <string name="dict_ai_translation_label">Bản dịch AI</string>
     <string name="dict_context_badge">Theo ngữ cảnh</string>
@@ -467,18 +429,7 @@
     <string name="dict_sample_explain">“An open door” ẩn dụ cho cơ hội và hy vọng. Hơi thở sâu cho thấy cô đang bình tâm, sẵn sàng đón nhận một khởi đầu mới.</string>
     <string name="dict_listen_trial">Nghe đọc thử</string>
 
-    <string name="ai_chat_title">Trợ lý AI Trạm đọc</string>
-    <string name="ai_chat_subtitle">Hỏi đáp thông minh về nội dung truyện</string>
-    <string name="ai_chat_input_hint">Đặt câu hỏi về cuốn sách này...</string>
     <string name="ai_chat_send">Gửi</string>
-    <string name="ai_chat_thinking">AI đang suy nghĩ...</string>
-    <string name="ai_chat_welcome">Xin chào! Hãy hỏi mình bất cứ điều gì về nội dung sách bạn đang đọc.</string>
-    <string name="ai_chat_clear">Xóa lịch sử chat</string>
-    <string name="ai_chat_quick_summary">Tóm tắt chương này</string>
-    <string name="ai_chat_quick_characters">Phân tích nhân vật</string>
-    <string name="ai_chat_quick_meaning">Giải thích ý nghĩa</string>
-    <string name="ai_chat_no_key">Chưa cấu hình OpenRouter API key. Hãy vào Cá nhân → Agents để thiết lập.</string>
-    <string name="ai_chat_err_empty">Vui lòng nhập câu hỏi</string>
     <string name="ai_chat_off_topic">Tôi là trợ lý đọc sách, chỉ hỗ trợ trả lời các câu hỏi liên quan đến nội dung tác phẩm bạn đang đọc. Vui lòng đặt câu hỏi về cuốn sách này nhé!</string>
     <string name="ai_chat_header_label">Hỏi đáp AI</string>
     <string name="ai_chat_default_book">Tác phẩm đang đọc</string>
@@ -501,21 +452,16 @@
     <string name="ai_chat_sample_location_note">Vị trí minh họa, chưa đối chiếu bản sách</string>
     <string name="ai_chat_thinking_toast">AI đang suy nghĩ câu trả lời...</string>
 
-    <string name="translator_err_empty_input">Nội dung trống</string>
     <string name="translator_err_empty_translate">Không có nội dung để dịch</string>
     <string name="translator_err_empty_analyze">Không có nội dung để phân tích</string>
     <string name="translator_err_translate_failed">Không thể dịch nội dung (kiểm tra mạng / API key)</string>
     <string name="translator_err_analyze_failed">Không thể phân tích nội dung (kiểm tra mạng / API key)</string>
     <string name="translator_err_no_key_config">Chưa cấu hình OpenRouter API key hoặc kết nối AI không khả dụng. Vào Cá nhân → Agents để thiết lập API key OpenRouter.</string>
-    <string name="translator_err_all_failed">Không thể dịch lúc này: %1$s</string>
-    <string name="translator_err_ai_no_key">Chưa cấu hình OpenRouter API key.</string>
-    <string name="translator_err_ai_failed">Lỗi gọi AI API: %1$s</string>
 
     <!-- Reader Core & Navigation -->
     <string name="reader_loading_book">Đang tải sách...</string>
     <string name="reader_loading_content">Đang tải nội dung sách...</string>
     <string name="reader_open_error">Không thể mở sách</string>
-    <string name="reader_missing_book_id">Thiếu mã sách hợp lệ để mở trình đọc.</string>
     <string name="reader_missing_book_id_toast">Không tìm thấy mã sách hợp lệ!</string>
     <string name="reader_retry">Thử lại</string>
     <string name="reader_search_in_book">Tìm kiếm trong sách</string>
@@ -606,7 +552,6 @@
     <string name="reader_ai_no_chapter">Không có nội dung chương để tóm tắt.</string>
     <string name="reader_ai_summarizing">Đang tạo tóm tắt chương…</string>
     <string name="reader_ai_answering">Đang trả lời…</string>
-    <string name="reader_err_not_downloaded">Sách chưa được tải xuống. Vui lòng bấm nút Tải xuống.</string>
     <string name="reader_err_parse_failed">Không thể phân tích nội dung file EPUB</string>
     <string name="reader_err_parse_exception">Lỗi phân tích file: %1$s</string>
     <string name="reader_err_supabase_msg">Server chưa cung cấp được nội dung EPUB từ kho lưu trữ Supabase (%1$s).\n\nBạn có thể đọc các sách đã nhập cục bộ hoặc bấm Thử lại sau khi server khắc phục.</string>
@@ -627,12 +572,9 @@
     <string name="reader_settings_preview_body">Mỗi trang sách mở ra một thế giới mới, nơi câu chữ và ánh sáng hòa quyện êm dịu cho đôi mắt.</string>
     <string name="reader_settings_bg_label">MÀU NỀN ĐỌC</string>
     <string name="reader_theme_light">Sáng</string>
-    <string name="reader_theme_sepia">Sepia</string>
     <string name="reader_theme_cream">Kem</string>
     <string name="reader_theme_slate">Xám đá</string>
     <string name="reader_theme_dark">Tối</string>
-    <string name="reader_theme_oled">AMOLED</string>
-    <string name="reader_theme_auto">Auto</string>
     <string name="reader_theme_system">Hệ thống</string>
     <string name="reader_settings_brightness_section">ĐỘ SÁNG MÀN HÌNH</string>
     <string name="reader_settings_sys_bright_title">Theo độ sáng hệ thống</string>
@@ -780,7 +722,6 @@
     <string name="reader_overlay_desc">Dịch thay thế tại chỗ</string>
     <string name="reader_overlay_translating">Đang dịch %1$d/%2$d đoạn...</string>
     <string name="reader_overlay_done">Đã dịch (%1$s → %2$s)</string>
-    <string name="reader_overlay_done_cached">Đã dịch từ bộ nhớ đệm (%1$s)</string>
     <string name="reader_overlay_original_mode">Đang xem bản gốc (%1$s)</string>
     <string name="reader_overlay_partial_error">Dịch dở dang %1$d/%2$d · Chạm để thử lại</string>
     <string name="reader_overlay_partial_error_reason">Dịch dở dang %1$d/%2$d (%3$s) · Chạm để thử lại</string>
@@ -808,14 +749,7 @@
     <string name="profile_uploaded_approved_zero">Đã duyệt: 0</string>
     <string name="profile_uploaded_pending_zero">Chờ duyệt: 0</string>
     <string name="profile_offline_summary_zero">0 sách · 0 audio</string>
-    <string name="sleep_timer_dialog_title">Hẹn giờ tắt Sách nói</string>
-    <string name="sleep_timer_dialog_subtitle">Chọn thời gian dừng phát âm thanh tự động</string>
     <string name="sleep_timer_off">Tắt hẹn giờ</string>
-    <string name="sleep_timer_15m">Sau 15 phút</string>
-    <string name="sleep_timer_30m">Sau 30 phút</string>
-    <string name="sleep_timer_45m">Sau 45 phút</string>
-    <string name="sleep_timer_60m">Sau 60 phút</string>
-    <string name="sleep_timer_end_chapter">Hết chương hiện tại</string>
 
     <!-- Global Audio Mini Bar -->
     <string name="mini_bar_default_title">Đang phát sách nói</string>
@@ -987,9 +921,6 @@
     <string name="reading_time_empty_title">Chưa có dữ liệu đọc</string>
     <string name="reading_time_empty_desc">Bắt đầu đọc sách để xem thời gian đọc tại đây</string>
     <string name="reading_time_total_label">Tổng thời gian</string>
-    <string name="recent_book_new">SÁCH MỚI</string>
-    <string name="recent_book_untitled">Chưa có tên sách</string>
-    <string name="recent_book_unknown_author">Chưa rõ tác giả</string>
     <string name="dict_speak_desc">Nghe phát âm</string>
 
     <!-- Auth & Report -->
