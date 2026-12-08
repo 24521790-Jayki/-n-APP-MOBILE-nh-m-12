@@ -83,19 +83,25 @@
                 android:textAppearance="?attr/textAppearanceBodySmall"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
-            <LinearLayout
+            <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:layout_marginTop="8dp">
 
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardBookCategory"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     app:cardBackgroundColor="?attr/colorPrimaryContainer"
                     app:cardCornerRadius="@dimen/shape_small"
                     app:cardElevation="0dp"
+                    app:layout_constrainedWidth="true"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toStartOf="@id/cardBookStatus"
+                    app:layout_constraintHorizontal_bias="0"
+                    app:layout_constraintHorizontal_chainStyle="packed"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
                     app:strokeWidth="0dp">
 
                     <TextView
@@ -103,7 +109,6 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:ellipsize="end"
-                        android:maxWidth="140dp"
                         android:maxLines="1"
                         android:paddingHorizontal="8dp"
                         android:paddingVertical="3dp"
@@ -113,26 +118,34 @@
                 </com.google.android.material.card.MaterialCardView>
 
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardBookStatus"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     app:cardBackgroundColor="@color/status_success_bg"
                     app:cardCornerRadius="@dimen/shape_small"
                     app:cardElevation="0dp"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toEndOf="@id/cardBookCategory"
+                    app:layout_constraintTop_toTopOf="parent"
                     app:strokeWidth="0dp">
 
                     <TextView
                         android:id="@+id/txtBookStatus"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
                         android:paddingHorizontal="8dp"
                         android:paddingVertical="3dp"
+                        android:singleLine="true"
                         android:text="@string/book_available"
                         android:textColor="@color/status_success_fg"
                         android:textSize="10sp"
                         android:textStyle="bold" />
                 </com.google.android.material.card.MaterialCardView>
-            </LinearLayout>
+            </androidx.constraintlayout.widget.ConstraintLayout>
 
             <!-- Tiến độ đọc (bật/tắt theo Cài đặt thư viện) -->
             <LinearLayout
