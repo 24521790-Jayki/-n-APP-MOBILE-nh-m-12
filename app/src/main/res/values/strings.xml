@@ -349,16 +349,6 @@
     <string name="opds_action_download">Tải EPUB</string>
     <string name="opds_action_open">Mở ›</string>
 
-    <string name="metadata_searching">Đang tra cứu thông tin sách từ Internet...</string>
-    <string name="metadata_not_found">Không tìm thấy thông tin tương thích từ Internet.</string>
-    <string name="metadata_results_title">Kết quả tìm kiếm sách (%1$d kết quả)</string>
-    <string name="metadata_updated_from">Đã cập nhật thông tin từ %1$s</string>
-    <string name="metadata_match_format">• [%1$s] %2$s (%3$d%% khớp)</string>
-    <string name="metadata_author_unknown">Chưa rõ</string>
-    <string name="metadata_author_format">Tác giả: %1$s</string>
-    <string name="metadata_reasons_format">Lý do khớp: %1$s</string>
-    <string name="metadata_apply_btn">Áp dụng thông tin này</string>
-
     <!-- AI, Agents, Dictionary & Chat -->
     <string name="agents_model_hint">nvidia/nemotron-3-ultra-550b-a55b:free</string>
     <string name="agents_save_btn">Lưu cấu hình</string>
@@ -1005,12 +995,6 @@
     <string name="local_epub_no_container">File không chứa META-INF/container.xml hợp lệ.</string>
     <string name="api_chapter_image_alt">Hình ảnh</string>
     <string name="api_chapter_no_content">Không có nội dung chương</string>
-    <string name="meta_match_exact_title">Khớp chính xác tiêu đề (%1$s)</string>
-    <string name="meta_match_partial_title">Khớp một phần tiêu đề</string>
-    <string name="meta_match_author">Khớp tên tác giả (%1$s)</string>
-    <string name="meta_match_cover">Có ảnh bìa trực tuyến</string>
-    <string name="meta_match_desc">Có mô tả nội dung chi tiết</string>
-    <string name="meta_match_publisher">Có thông tin nhà xuất bản</string>
     <string name="opds_untitled">Không có tiêu đề</string>
     <string name="opds_category_default">Danh mục</string>
 </resources>

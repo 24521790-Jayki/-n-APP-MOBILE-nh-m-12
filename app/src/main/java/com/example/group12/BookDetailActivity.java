@@ -10,8 +10,6 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 
 import com.example.group12.api.ApiClient;
-import com.example.group12.db.entity.BookEntity;
-import com.example.group12.metadata.MetadataReviewDialog;
 import com.example.group12.repository.BookRepository;
 
 import java.io.File;
@@ -107,12 +105,6 @@ public class BookDetailActivity extends BaseActivity {
         // Nút Quay lại
         binding.btnBack.setOnClickListener(v -> finish());
 
-        // Long click tên sách hoặc bấm nút Yêu thích long click để tìm thông tin sách trên Internet
-        binding.tvBookTitle.setOnLongClickListener(v -> {
-            triggerMetadataLookup();
-            return true;
-        });
-
         // Nút Yêu thích (Tim)
         binding.btnFavorite.setOnClickListener(v -> {
             isFavorite = !isFavorite;
@@ -156,40 +148,6 @@ public class BookDetailActivity extends BaseActivity {
             intent.putExtra("book_title", bookTitle);
             intent.putExtra("book_author", bookAuthor);
             startActivity(intent);
-        });
-    }
-
-    private void triggerMetadataLookup() {
-        BookEntity entity = new BookEntity();
-        entity.setBookId(bookId);
-        entity.setTitle(bookTitle);
-        entity.setAuthor(bookAuthor);
-        entity.setDescription(bookDescription);
-
-        MetadataReviewDialog.show(this, entity, updated -> {
-            if (updated.getTitle() != null) {
-                bookTitle = updated.getTitle();
-                initialIntentTitle = bookTitle;
-                binding.tvBookTitle.setText(bookTitle);
-                binding.tvBookCoverTitle.setText(bookTitle);
-            }
-            if (updated.getAuthor() != null) {
-                bookAuthor = updated.getAuthor();
-                initialIntentAuthor = bookAuthor;
-                binding.tvBookAuthor.setText(bookAuthor);
-            }
-            if (com.example.group12.parser.EpubContentParser.isUsableDescription(updated.getDescription())) {
-                bookDescription = updated.getDescription().trim();
-                binding.tvBookDescription.setText(bookDescription);
-            }
-            if (updated.getCoverImagePath() != null && !updated.getCoverImagePath().trim().isEmpty()) {
-                bookCoverPath = updated.getCoverImagePath().trim();
-                BookCoverHelper.loadCoverInto(binding.imgBookCover, binding.tvBookCoverTitle, bookTitle, bookCoverPath);
-                if (bookId != -1) {
-                    AppExecutors.getInstance().io().execute(() ->
-                            BookRepository.getInstance(this).cacheBookCoverPath(bookId, bookCoverPath));
-                }
-            }
         });
     }
 

@@ -454,52 +454,6 @@ public class BookRepository {
         prewarmBookContentAsync(bookId);
     }
 
-    public void saveBookMetadata(BookEntity book) {
-        if (book == null) return;
-        executor.execute(() -> {
-            int id = book.getBookId();
-            if (id != 0) {
-                SharedPreferences prefs = context.getSharedPreferences("epub_prefs", Context.MODE_PRIVATE);
-                SharedPreferences.Editor editor = prefs.edit();
-                if (EpubContentParser.isUsableTitle(book.getTitle())) {
-                    editor.putString("epub_title_" + id, book.getTitle().trim());
-                }
-                if (EpubContentParser.isUsableAuthor(book.getAuthor())) {
-                    editor.putString("epub_author_" + id, book.getAuthor().trim());
-                }
-                if (EpubContentParser.isUsableDescription(book.getDescription())) {
-                    editor.putString("epub_desc_" + id, book.getDescription().trim());
-                }
-                if (book.getCoverImagePath() != null && !book.getCoverImagePath().trim().isEmpty()) {
-                    editor.putString("epub_cover_" + id, book.getCoverImagePath().trim());
-                }
-                editor.apply();
-
-                BookEntity existing = bookDao.getBookSync(id);
-                if (existing != null) {
-                    if (EpubContentParser.isUsableTitle(book.getTitle())) {
-                        existing.setTitle(book.getTitle().trim());
-                    }
-                    if (EpubContentParser.isUsableAuthor(book.getAuthor())) {
-                        existing.setAuthor(book.getAuthor().trim());
-                    }
-                    if (EpubContentParser.isUsableDescription(book.getDescription())) {
-                        existing.setDescription(book.getDescription().trim());
-                    }
-                    if (book.getCoverImagePath() != null && !book.getCoverImagePath().trim().isEmpty()) {
-                        existing.setCoverImagePath(book.getCoverImagePath().trim());
-                    }
-                    existing.setLastUpdated(System.currentTimeMillis());
-                    bookDao.updateBook(existing);
-                } else {
-                    bookDao.updateBook(book);
-                }
-            } else {
-                bookDao.updateBook(book);
-            }
-        });
-    }
-
     public void saveLastReadTime(int bookId) {
         executor.execute(() -> {
             BookEntity book = bookDao.getBookSync(bookId);
@@ -813,24 +767,6 @@ public class BookRepository {
         } catch (Exception ignored) {
         }
         return null;
-    }
-
-    public void cacheBookCoverPath(int bookId, String coverPath) {
-        if (bookId == 0 || coverPath == null) return;
-        String trimmed = coverPath.trim();
-        if (trimmed.isEmpty()) return;
-        context.getSharedPreferences("epub_prefs", Context.MODE_PRIVATE)
-                .edit()
-                .putString("epub_cover_" + bookId, trimmed)
-                .apply();
-        try {
-            BookEntity entity = bookDao.getBookSync(bookId);
-            if (entity != null && (entity.getCoverImagePath() == null || entity.getCoverImagePath().trim().isEmpty())) {
-                entity.setCoverImagePath(trimmed);
-                bookDao.updateBook(entity);
-            }
-        } catch (Exception ignored) {
-        }
     }
 
     private static final int META_CACHE_VERSION = 3;

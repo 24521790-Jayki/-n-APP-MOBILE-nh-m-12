@@ -349,16 +349,6 @@
     <string name="opds_action_download">Get EPUB</string>
     <string name="opds_action_open">Open ›</string>
 
-    <string name="metadata_searching">Searching book info online...</string>
-    <string name="metadata_not_found">No matching book info found online.</string>
-    <string name="metadata_results_title">Book search results (%1$d results)</string>
-    <string name="metadata_updated_from">Updated info from %1$s</string>
-    <string name="metadata_match_format">• [%1$s] %2$s (%3$d%% match)</string>
-    <string name="metadata_author_unknown">Unknown</string>
-    <string name="metadata_author_format">Author: %1$s</string>
-    <string name="metadata_reasons_format">Match reasons: %1$s</string>
-    <string name="metadata_apply_btn">Apply this info</string>
-
     <!-- AI, Agents, Dictionary & Chat -->
     <string name="agents_model_hint">nvidia/nemotron-3-ultra-550b-a55b:free</string>
     <string name="agents_save_btn">Save Configuration</string>
@@ -1005,12 +995,6 @@
     <string name="local_epub_no_container">File does not contain a valid META-INF/container.xml.</string>
     <string name="api_chapter_image_alt">Image</string>
     <string name="api_chapter_no_content">No chapter content</string>
-    <string name="meta_match_exact_title">Exact title match (%1$s)</string>
-    <string name="meta_match_partial_title">Partial title match</string>
-    <string name="meta_match_author">Author match (%1$s)</string>
-    <string name="meta_match_cover">Has online cover</string>
-    <string name="meta_match_desc">Has detailed description</string>
-    <string name="meta_match_publisher">Has publisher information</string>
     <string name="opds_untitled">Untitled</string>
     <string name="opds_category_default">Catalog</string>
 </resources>

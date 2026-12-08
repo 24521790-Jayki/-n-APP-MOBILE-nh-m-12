@@ -22,7 +22,6 @@
 - **📂 Thư Viện, OPDS, Tìm Kiếm & Thống Kê**:
   - Quản lý tủ sách từ server, sách tự tải lên và sách nhập từ thiết bị (`LocalBookStorageManager` kiểm tra trùng lặp bằng mã băm **SHA-256**).
   - Duyệt danh mục **OPDS 1.x / 2.0** (`OpdsBrowserActivity`, `OpdsParser`) từ các kho công cộng (Standard Ebooks, Project Gutenberg, Feedbooks) hoặc URL tùy chỉnh.
-  - Làm giàu metadata & ảnh bìa sách trực tuyến (`MetadataSearchCoordinator` kết hợp Open Library, Google Books, AniList).
   - Tìm kiếm sách nhanh theo tiêu đề/tác giả, lưu lịch sử tìm kiếm (`SearchHistoryStore`), lọc nâng cao theo thể loại/trạng thái/sắp xếp.
   - Theo dõi **Lịch sử đọc** (`ReadingHistoryActivity` hợp nhất dữ liệu Room và API `/reading-history`), **Thời gian đọc theo ngày** (`ReadingTimeActivity`) và đồng bộ tiến độ đọc không chặn UI (`BookRepository`).
 - **🔐 Tài Khoản & Đa Ngôn Ngữ**:
@@ -79,7 +78,7 @@ Database tên `group12_reader_db` với chuỗi migration đầy đủ từ v1 �
 | `LibraryActivity.java` | Màn hình Tủ sách: hiển thị sách dạng lưới/danh sách, nhóm theo Series, lọc theo nguồn/thể loại, nhập EPUB từ máy, mở tùy chọn sách (`BottomSheet`). |
 | `LibrarySettingsActivity.java` | Hộp thoại cài đặt hiển thị Tủ sách (Grid/List, hiện tiến độ, chỉ tải qua Wi-Fi). |
 | `LibrarySortActivity.java` | Hộp thoại chọn tiêu chí sắp xếp Tủ sách (mới nhất, cũ nhất, tên A-Z, tác giả A-Z, đọc gần đây). |
-| `BookDetailActivity.java` | Chi tiết sách: ảnh bìa, mô tả, tác giả, danh sách chương, yêu thích, tải/đọc sách, nghe Audio và cập nhật metadata trực tuyến (`MetadataReviewDialog`). |
+| `BookDetailActivity.java` | Chi tiết sách: ảnh bìa, mô tả, tác giả, danh sách chương, yêu thích, tải/đọc sách và nghe Audio. |
 | `BookLoadingActivity.java` | Màn hình trung gian tải và giải mã trước nội dung EPUB/chương API vào `ReaderContentCache` kèm hiệu ứng nền bìa làm mờ trước khi mở `ReaderActivity`. |
 | `ReaderActivity.java` | Trình đọc sách chính: hỗ trợ cuộn dọc/lật trang ngang, bảng cài đặt đọc, mục lục/bookmark/highlight, tìm kiếm trong sách, dịch chương overlay, tra từ AI, chat AI và đồng bộ TTS. |
 | `AudioLibraryActivity.java` | Thư viện Sách nói: hợp nhất sách EPUB hỗ trợ TTS và file audio nội bộ (`.mp3`, `.m4a`, `.m4b`, `.ogg`), tìm kiếm, lọc và nhập file audio mới. |
@@ -167,7 +166,7 @@ Database tên `group12_reader_db` với chuỗi migration đầy đủ từ v1 �
 | `db/entity/LocalAudiobookEntity.java` | Entity bảng `audiobooks` lưu file sách nói nội bộ. |
 | `db/entity/TranslatedParagraphEntity.java` | Entity bảng `translated_paragraphs` lưu bản dịch cache theo hash đoạn gốc. |
 
-### 5. Gói `model/`, `parser/`, `opds/` & `metadata/`
+### 5. Gói `model/`, `parser/` & `opds/`
 
 | Gói / File | Chức năng |
 |---|---|
@@ -190,13 +189,6 @@ Database tên `group12_reader_db` với chuỗi migration đầy đủ từ v1 �
 | `parser/ApiChapterParser.java` | Chuyển đổi nội dung chương tải từ API JSON thành đối tượng `Chapter` và `Paragraph`. |
 | `opds/OpdsFeed.java` | Mô hình nguồn cấp OPDS (tiêu đề feed, liên kết phân trang, danh sách mục sách/danh mục). |
 | `opds/OpdsParser.java` | Bộ phân tích cú pháp XML Atom (OPDS 1.x) và JSON (OPDS 2.0) hỗ trợ tìm liên kết tải EPUB & ảnh bìa. |
-| `metadata/BookMetadataProvider.java` | Interface trừu tượng cho các nhà cung cấp tìm kiếm metadata sách. |
-| `metadata/BookMetadataCandidate.java` | Kết quả ứng viên metadata sách (tiêu đề, tác giả, mô tả, thể loại, ảnh bìa, nguồn). |
-| `metadata/MetadataSearchCoordinator.java` | Điều phối truy vấn song song nhiều nguồn metadata và gộp kết quả. |
-| `metadata/OpenLibraryProvider.java` | Tìm kiếm metadata sách qua Open Library API. |
-| `metadata/GoogleBooksProvider.java` | Tìm kiếm metadata sách qua Google Books API. |
-| `metadata/AniListProvider.java` | Tìm kiếm metadata light novel / sách qua AniList GraphQL API. |
-| `metadata/MetadataReviewDialog.java` | Hộp thoại cho phép người dùng xem trước và chọn áp dụng metadata tìm được. |
 
 ### 6. Gói `repository/`, `service/`, `translate/`, `ui/` & `util/`
 
@@ -280,7 +272,7 @@ Database tên `group12_reader_db` với chuỗi migration đầy đủ từ v1 �
 | `activity_library.xml` | Màn hình Tủ sách: thanh tìm kiếm/lọc, chip nguồn sách & thể loại, `RecyclerView`, nút nhập EPUB, mini audio bar và `BottomNavigationView`. |
 | `activity_library_settings.xml` | Hộp thoại cài đặt Tủ sách (chọn Grid/List, switch tiến độ, switch chỉ tải Wi-Fi). |
 | `activity_library_sort.xml` | Hộp thoại RadioGroup chọn thứ tự sắp xếp Tủ sách. |
-| `activity_book_detail.xml` | Chi tiết sách: ảnh bìa, nút đọc ngay/nghe audio/yêu thích, mô tả, metadata, nút tìm metadata và danh sách chương. |
+| `activity_book_detail.xml` | Chi tiết sách: ảnh bìa, nút đọc ngay/nghe audio/yêu thích, mô tả, metadata và danh sách chương. |
 | `activity_book_loading.xml` | Màn hình chờ tải & parse sách với nền ảnh bìa mờ và thanh tiến trình. |
 | `activity_reader.xml` | Màn hình đọc sách: top bar (mục lục, tìm kiếm, dịch, TTS, cài đặt), vùng nội dung `RecyclerView`/`ViewPager2`, bottom bar tiến độ chương, thanh điều khiển TTS thu gọn và panel chat AI nhúng. |
 | `activity_audio_library.xml` | Thư viện Sách nói với thanh tìm kiếm, thẻ lọc (Tất cả / Audio / TTS), nút nhập file audio và danh sách sách. |
