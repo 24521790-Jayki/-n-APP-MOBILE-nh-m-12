@@ -7,6 +7,7 @@ import android.os.Build;
 import android.text.Layout;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
+import android.text.style.BackgroundColorSpan;
 import android.text.style.LeadingMarginSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -49,6 +50,9 @@ public class ReaderPageAdapter extends RecyclerView.Adapter<ReaderPageAdapter.Pa
     private OnLinkClickListener linkClickListener;
     private int topInsetPaddingPx = 0;
     private int bottomInsetPaddingPx = 0;
+    private int highlightParaIdx = -1;
+    private int highlightCharStart = -1;
+    private int highlightCharEnd = -1;
 
     public void setOnPageTapListener(OnPageTapListener listener) {
         this.tapListener = listener;
@@ -78,13 +82,50 @@ public class ReaderPageAdapter extends RecyclerView.Adapter<ReaderPageAdapter.Pa
     }
 
     public int findPageIndexForParagraph(int paragraphIndex) {
-        for (int i = 0; i < pages.size(); i++) {
-            TextPaginator.PageItem p = pages.get(i);
-            if (paragraphIndex >= p.startParagraphIndex && paragraphIndex <= p.endParagraphIndex) {
-                return i;
+        return TextPaginator.findPageIndexForPosition(pages, paragraphIndex, -1);
+    }
+
+    public int findPageIndexForPosition(int paragraphIndex, int sentenceCharStart) {
+        return TextPaginator.findPageIndexForPosition(pages, paragraphIndex, sentenceCharStart);
+    }
+
+    public void setTtsHighlight(int paraIdx, int charStart, int charEnd) {
+        if (this.highlightParaIdx == paraIdx
+                && this.highlightCharStart == charStart
+                && this.highlightCharEnd == charEnd) {
+            return;
+        }
+        int oldPara = this.highlightParaIdx;
+        int oldStart = this.highlightCharStart;
+        int oldEnd = this.highlightCharEnd;
+
+        this.highlightParaIdx = paraIdx;
+        this.highlightCharStart = charStart;
+        this.highlightCharEnd = charEnd;
+
+        if (pages.isEmpty()) return;
+
+        int oldPage = oldPara >= 0 ? findPageIndexForPosition(oldPara, Math.max(0, oldStart)) : -1;
+        int newPage = paraIdx >= 0 ? findPageIndexForPosition(paraIdx, Math.max(0, charStart)) : -1;
+
+        if (oldPage >= 0 && oldPage < pages.size()) {
+            notifyItemChanged(oldPage);
+        }
+        if (newPage >= 0 && newPage < pages.size() && newPage != oldPage) {
+            notifyItemChanged(newPage);
+        }
+        if (oldPara >= 0 && oldEnd > oldStart) {
+            int oldEndPage = findPageIndexForPosition(oldPara, Math.max(0, oldEnd - 1));
+            if (oldEndPage >= 0 && oldEndPage < pages.size() && oldEndPage != oldPage && oldEndPage != newPage) {
+                notifyItemChanged(oldEndPage);
             }
         }
-        return 0;
+        if (paraIdx >= 0 && charEnd > charStart) {
+            int newEndPage = findPageIndexForPosition(paraIdx, Math.max(0, charEnd - 1));
+            if (newEndPage >= 0 && newEndPage < pages.size() && newEndPage != oldPage && newEndPage != newPage) {
+                notifyItemChanged(newEndPage);
+            }
+        }
     }
 
     @NonNull
@@ -182,8 +223,30 @@ public class ReaderPageAdapter extends RecyclerView.Adapter<ReaderPageAdapter.Pa
             }
 
             CharSequence content = slice.text;
+            SpannableStringBuilder ssb = null;
+            if (slice.paragraphIndex == highlightParaIdx
+                    && !slice.isTranslatedOverride
+                    && highlightCharEnd > highlightCharStart
+                    && highlightCharEnd > slice.charStart
+                    && highlightCharStart < slice.charEnd
+                    && content.length() > 0) {
+                int localStart = Math.max(0, highlightCharStart - slice.charStart);
+                int localEnd = Math.min(content.length(), highlightCharEnd - slice.charStart);
+                if (localEnd > localStart) {
+                    ssb = new SpannableStringBuilder(content);
+                    ssb.setSpan(
+                            new BackgroundColorSpan(styleConfig.highlightBgColor),
+                            localStart,
+                            localEnd,
+                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    );
+                    content = ssb;
+                }
+            }
             if (isBody && styleConfig.firstLineIndent && !slice.isContinuation && content.length() > 0) {
-                SpannableStringBuilder ssb = new SpannableStringBuilder(content);
+                if (ssb == null) {
+                    ssb = new SpannableStringBuilder(content);
+                }
                 float fontSizePx = TypedValue.applyDimension(
                         TypedValue.COMPLEX_UNIT_SP,
                         18f * styleConfig.fontScale,

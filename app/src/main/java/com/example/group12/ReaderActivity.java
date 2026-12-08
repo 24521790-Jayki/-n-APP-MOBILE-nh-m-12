@@ -12,6 +12,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.speech.tts.Voice;
+import android.text.Layout;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.View;
@@ -55,6 +56,7 @@ import com.example.group12.model.BookContent;
 import com.example.group12.model.Chapter;
 import com.example.group12.model.ChapterContentResponse;
 import com.example.group12.model.Paragraph;
+import com.example.group12.model.Sentence;
 import com.example.group12.parser.ApiChapterParser;
 import com.example.group12.parser.EpubLinkResolver;
 import com.example.group12.repository.BookRepository;
@@ -204,9 +206,10 @@ public class ReaderActivity extends BaseActivity
     };
     private final Runnable resumeAutoScrollAfterTouchRunnable = () -> isAutoScrollPausedByTouch = false;
 
-    // Trang thai TTS Mini Bar
+    // Trang thai TTS Mini Bar & tu dong chuyen trang
     private boolean ttsMiniBarActive = false;
     private boolean ttsCurrentlyPlaying = false;
+    private int programmaticPageTarget = -1;
 
     // Trang thai vuot chuyen chuong (cho ca che do Cuon doc va Lat trang)
     private boolean pendingOpenAtChapterEnd = false;
@@ -562,6 +565,10 @@ public class ReaderActivity extends BaseActivity
         pageAdapter = new ReaderPageAdapter();
         binding.viewPagerPages.setAdapter(pageAdapter);
         binding.viewPagerPages.setOffscreenPageLimit(1);
+        if (binding.viewPagerPages.getChildCount() > 0
+                && binding.viewPagerPages.getChildAt(0) instanceof RecyclerView) {
+            ((RecyclerView) binding.viewPagerPages.getChildAt(0)).setItemAnimator(null);
+        }
         pageAdapter.setOnPageTapListener(new ReaderPageAdapter.OnPageTapListener() {
             @Override
             public void onTapPrevious() {
@@ -592,16 +599,27 @@ public class ReaderActivity extends BaseActivity
 
         binding.viewPagerPages.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
             @Override
+            public void onPageScrollStateChanged(int state) {
+                if (state == ViewPager2.SCROLL_STATE_DRAGGING) {
+                    programmaticPageTarget = -1;
+                }
+            }
+
+            @Override
             public void onPageSelected(int position) {
                 if (!styleConfig.paginatedMode) return;
+                boolean wasProgrammatic = (position == programmaticPageTarget);
+                if (wasProgrammatic) {
+                    programmaticPageTarget = -1;
+                }
+                int totalPages = Math.max(1, pageAdapter.getItemCount());
+                updatePaginatedProgressUi(position, totalPages);
                 TextPaginator.PageItem page = pageAdapter.getPage(position);
-                if (page != null) {
+                if (page != null && !wasProgrammatic) {
                     currentParagraphIndex = Math.max(0, page.startParagraphIndex);
                     if (isOverlayEnabled && isOverlayTranslating && overlayTranslator != null) {
                         overlayTranslator.updateAnchor(currentParagraphIndex);
                     }
-                    int totalPages = Math.max(1, pageAdapter.getItemCount());
-                    updatePaginatedProgressUi(position, totalPages);
                     updateBookmarkTopIcon();
                     saveProgressThrottled(currentParagraphIndex, 0);
                 }
@@ -897,11 +915,28 @@ public class ReaderActivity extends BaseActivity
         }
     }
 
+    private void setViewPagerPageProgrammatically(int targetPage, boolean smoothScroll) {
+        if (binding == null || pageAdapter == null) return;
+        int count = pageAdapter.getItemCount();
+        if (count <= 0) return;
+        int safeTarget = Math.max(0, Math.min(targetPage, count - 1));
+        if (binding.viewPagerPages.getCurrentItem() == safeTarget) {
+            return;
+        }
+        programmaticPageTarget = safeTarget;
+        binding.viewPagerPages.setCurrentItem(safeTarget, smoothScroll);
+    }
+
     private void rebuildPagesForCurrentChapter(int targetParagraphIndex) {
+        rebuildPagesForCurrentChapter(targetParagraphIndex, 0);
+    }
+
+    private void rebuildPagesForCurrentChapter(int targetParagraphIndex, int targetSentenceIndex) {
         if (currentBookContent == null || currentBookContent.getChapters() == null) return;
         if (currentChapterIndex < 0 || currentChapterIndex >= currentBookContent.getChapters().size()) return;
 
-        final List<Paragraph> paras = currentBookContent.getChapters().get(currentChapterIndex).getParagraphs();
+        final int chapterSnapshot = currentChapterIndex;
+        final List<Paragraph> paras = currentBookContent.getChapters().get(chapterSnapshot).getParagraphs();
         if (paras == null || paras.isEmpty()) return;
 
         binding.viewPagerPages.post(() -> {
@@ -927,7 +962,8 @@ public class ReaderActivity extends BaseActivity
                         getApplicationContext(), paras, w, h, cfgCopy, hlMap, overlaySnapshot
                 );
                 AppExecutors.getInstance().main().execute(() -> {
-                    if (isFinishing() || isDestroyed() || gen != paginationGeneration) return;
+                    if (isFinishing() || isDestroyed() || gen != paginationGeneration
+                            || chapterSnapshot != currentChapterIndex) return;
                     final int resolvedTarget = pendingOpenAtChapterEnd
                             ? Integer.MAX_VALUE : targetParagraphIndex;
                     if (resolvedTarget == Integer.MAX_VALUE) {
@@ -935,10 +971,31 @@ public class ReaderActivity extends BaseActivity
                     }
                     pageAdapter.setInsetPadding(topInsetPx, bottomInsetPx);
                     pageAdapter.setData(pages, cfgCopy);
+
+                    int effectivePara = resolvedTarget;
+                    int effectiveSent = targetSentenceIndex;
+                    TtsMediaSessionService svc = TtsMediaSessionService.getInstance();
+                    boolean ttsActiveHere = isTtsForCurrentBook(svc)
+                            && (ttsCurrentlyPlaying || svc.isCurrentlyPlaying())
+                            && svc.getCurrentChapterIdx() == chapterSnapshot;
+                    if (resolvedTarget != Integer.MAX_VALUE && ttsActiveHere) {
+                        effectivePara = svc.getCurrentParaIdx();
+                        effectiveSent = svc.getCurrentSentIdx();
+                        currentParagraphIndex = effectivePara;
+                        currentSentenceIndex = effectiveSent;
+                    }
+
+                    int[] sentBounds = resolveSentenceCharBounds(chapterSnapshot, effectivePara, effectiveSent);
+                    if (ttsActiveHere || (ttsMiniBarActive && isTtsForCurrentBook(svc) && svc.getCurrentChapterIdx() == chapterSnapshot)) {
+                        pageAdapter.setTtsHighlight(effectivePara, sentBounds[0], sentBounds[1]);
+                    } else {
+                        pageAdapter.setTtsHighlight(-1, -1, -1);
+                    }
+
                     int pageIdx = (resolvedTarget == Integer.MAX_VALUE)
                             ? Math.max(0, pages.size() - 1)
-                            : pageAdapter.findPageIndexForParagraph(resolvedTarget);
-                    binding.viewPagerPages.setCurrentItem(pageIdx, false);
+                            : pageAdapter.findPageIndexForPosition(effectivePara, sentBounds[0]);
+                    setViewPagerPageProgrammatically(pageIdx, false);
                     if (resolvedTarget == Integer.MAX_VALUE) {
                         TextPaginator.PageItem lastPage = pageAdapter.getPage(pageIdx);
                         if (lastPage != null) {
@@ -1675,25 +1732,122 @@ public class ReaderActivity extends BaseActivity
         }
     }
 
+    private int[] resolveSentenceCharBounds(int chapterIdx, int paragraphIdx, int sentenceIdx) {
+        int[] bounds = new int[]{0, 0};
+        if (currentBookContent == null || currentBookContent.getChapters() == null) return bounds;
+        List<Chapter> chapters = currentBookContent.getChapters();
+        if (chapterIdx < 0 || chapterIdx >= chapters.size()) return bounds;
+        List<Paragraph> paras = chapters.get(chapterIdx).getParagraphs();
+        if (paras == null || paragraphIdx < 0 || paragraphIdx >= paras.size()) return bounds;
+        Paragraph p = paras.get(paragraphIdx);
+        if (p == null) return bounds;
+        List<Sentence> sentences = p.getSentences();
+        if (sentences != null && sentenceIdx >= 0 && sentenceIdx < sentences.size()) {
+            Sentence s = sentences.get(sentenceIdx);
+            if (s != null) {
+                bounds[0] = Math.max(0, s.getCharStart());
+                bounds[1] = Math.max(bounds[0], s.getCharEnd());
+            }
+        }
+        return bounds;
+    }
+
+    private void scrollRecyclerViewToTtsSentence(int paragraphIndex, int sentCharStart) {
+        if (binding == null || linearLayoutManager == null) return;
+        int first = linearLayoutManager.findFirstVisibleItemPosition();
+        int last = linearLayoutManager.findLastVisibleItemPosition();
+        RecyclerView.ViewHolder vh = binding.recyclerViewParagraphs.findViewHolderForAdapterPosition(paragraphIndex);
+
+        if (vh == null || paragraphIndex < first || paragraphIndex > last) {
+            int offset = topInsetPx + Math.max(dp(16), binding.recyclerViewParagraphs.getHeight() / 5);
+            linearLayoutManager.scrollToPositionWithOffset(paragraphIndex, offset);
+            return;
+        }
+
+        TextView tv = vh.itemView.findViewById(R.id.txtParagraph);
+        if (tv != null && tv.getVisibility() == View.VISIBLE && tv.getLayout() != null && tv.getText() != null) {
+            Layout layout = tv.getLayout();
+            int textLen = tv.getText().length();
+            int clamped = Math.max(0, Math.min(sentCharStart, textLen));
+            int line = layout.getLineForOffset(clamped);
+            int lineTopInTv = layout.getLineTop(line) + tv.getTotalPaddingTop();
+            int lineBottomInTv = layout.getLineBottom(line) + tv.getTotalPaddingTop();
+
+            int[] tvLoc = new int[2];
+            int[] rvLoc = new int[2];
+            tv.getLocationInWindow(tvLoc);
+            binding.recyclerViewParagraphs.getLocationInWindow(rvLoc);
+            int tvTopInRv = tvLoc[1] - rvLoc[1];
+            int lineTopInRv = tvTopInRv + lineTopInTv;
+            int lineBottomInRv = tvTopInRv + lineBottomInTv;
+
+            int visibleTop = topInsetPx + dp(12);
+            int visibleBottom = binding.recyclerViewParagraphs.getHeight() - bottomInsetPx - dp(12);
+            if (lineTopInRv < visibleTop || lineBottomInRv > visibleBottom) {
+                int desiredTop = topInsetPx + Math.max(dp(24), binding.recyclerViewParagraphs.getHeight() / 5);
+                int scrollDy = lineTopInRv - desiredTop;
+                if (scrollDy != 0) {
+                    suppressAutoHide = true;
+                    binding.recyclerViewParagraphs.smoothScrollBy(0, scrollDy);
+                    binding.recyclerViewParagraphs.postDelayed(() -> suppressAutoHide = false, 350L);
+                }
+            }
+            return;
+        }
+
+        int visibleTop = topInsetPx + dp(8);
+        int visibleBottom = binding.recyclerViewParagraphs.getHeight() - bottomInsetPx - dp(8);
+        if (vh.itemView.getTop() < visibleTop || vh.itemView.getBottom() > visibleBottom) {
+            int offset = topInsetPx + Math.max(dp(16), binding.recyclerViewParagraphs.getHeight() / 5);
+            linearLayoutManager.scrollToPositionWithOffset(paragraphIndex, offset);
+        }
+    }
+
     private void setupTtsObservers() {
         TtsMediaSessionService.getCurrentPositionLive().observe(this, position -> {
             if (position == null) return;
+            TtsMediaSessionService svc = TtsMediaSessionService.getInstance();
             if (position.bookId != 0 && position.bookId != currentBookId) return;
-            if (position.bookId == 0 && !isTtsForCurrentBook(TtsMediaSessionService.getInstance())) return;
+            if (position.bookId == 0 && !isTtsForCurrentBook(svc)) return;
 
-            if (position.chapterIndex == currentChapterIndex) {
-                currentParagraphIndex = position.paragraphIndex;
-                currentSentenceIndex = position.sentenceIndex;
-                paragraphAdapter.setHighlight(position.paragraphIndex, position.sentenceIndex);
+            boolean isTtsPlayingNow = ttsCurrentlyPlaying || (svc != null && svc.isCurrentlyPlaying() && isTtsForCurrentBook(svc));
 
-                if (!styleConfig.paginatedMode && linearLayoutManager != null && ttsCurrentlyPlaying) {
-                    int first = linearLayoutManager.findFirstVisibleItemPosition();
-                    int last = linearLayoutManager.findLastVisibleItemPosition();
-                    if (position.paragraphIndex < first || position.paragraphIndex > last) {
-                        linearLayoutManager.scrollToPositionWithOffset(position.paragraphIndex, Math.max(0, binding.recyclerViewParagraphs.getHeight() / 4));
-                    }
+            if (position.chapterIndex != currentChapterIndex) {
+                if (!isTtsPlayingNow) return;
+                if (currentBookContent == null || currentBookContent.getChapters() == null
+                        || position.chapterIndex < 0
+                        || position.chapterIndex >= currentBookContent.getChapters().size()) {
+                    return;
                 }
+                pendingOpenAtChapterEnd = false;
+                displayChapterAt(position.chapterIndex, position.paragraphIndex, position.sentenceIndex);
+            }
 
+            if (position.chapterIndex != currentChapterIndex) return;
+
+            currentParagraphIndex = position.paragraphIndex;
+            currentSentenceIndex = position.sentenceIndex;
+            int[] sentBounds = resolveSentenceCharBounds(currentChapterIndex, position.paragraphIndex, position.sentenceIndex);
+            paragraphAdapter.setHighlight(position.paragraphIndex, position.sentenceIndex);
+            pageAdapter.setTtsHighlight(position.paragraphIndex, sentBounds[0], sentBounds[1]);
+
+            if (styleConfig.paginatedMode) {
+                int totalPages = pageAdapter.getItemCount();
+                if (totalPages > 0) {
+                    int currentPage = binding.viewPagerPages.getCurrentItem();
+                    int targetPage = isTtsPlayingNow
+                            ? pageAdapter.findPageIndexForPosition(position.paragraphIndex, sentBounds[0])
+                            : currentPage;
+                    if (isTtsPlayingNow && targetPage != currentPage) {
+                        boolean smooth = Math.abs(targetPage - currentPage) <= 2;
+                        setViewPagerPageProgrammatically(targetPage, smooth);
+                    }
+                    updatePaginatedProgressUi(targetPage, totalPages);
+                }
+            } else {
+                if (linearLayoutManager != null && isTtsPlayingNow) {
+                    scrollRecyclerViewToTtsSentence(position.paragraphIndex, sentBounds[0]);
+                }
                 if (currentBookContent != null && currentChapterIndex < currentBookContent.getChapters().size()) {
                     List<Paragraph> paras = currentBookContent.getChapters().get(currentChapterIndex).getParagraphs();
                     int totalParas = (paras != null && !paras.isEmpty()) ? paras.size() : 1;
@@ -1704,13 +1858,13 @@ public class ReaderActivity extends BaseActivity
                     }
                     updateProgressText(position.paragraphIndex, totalParas);
                 }
-
-                updateTtsMiniBar();
-                TtsMediaSessionService svc = TtsMediaSessionService.getInstance();
-                float spd = svc != null ? svc.getCurrentSpeed() : TtsEngineHelper.getSavedSpeed(this);
-                float ptc = svc != null ? svc.getCurrentPitch() : TtsEngineHelper.getSavedPitch(this);
-                viewModel.saveProgress(currentBookId, currentChapterIndex, position.paragraphIndex, position.sentenceIndex, spd, ptc);
             }
+
+            updateBookmarkTopIcon();
+            updateTtsMiniBar();
+            float spd = svc != null ? svc.getCurrentSpeed() : TtsEngineHelper.getSavedSpeed(this);
+            float ptc = svc != null ? svc.getCurrentPitch() : TtsEngineHelper.getSavedPitch(this);
+            viewModel.saveProgress(currentBookId, currentChapterIndex, position.paragraphIndex, position.sentenceIndex, spd, ptc);
         });
 
         TtsMediaSessionService.getPlayingStateLive().observe(this, isPlaying -> {
@@ -1730,12 +1884,17 @@ public class ReaderActivity extends BaseActivity
     }
 
     private void displayChapter(int chapterIdx) {
+        displayChapterAt(chapterIdx, 0, 0);
+    }
+
+    private void displayChapterAt(int chapterIdx, int initialParaIdx, int initialSentIdx) {
         if (currentBookContent == null || currentBookContent.getChapters() == null) return;
         List<Chapter> chapters = currentBookContent.getChapters();
         if (chapterIdx < 0 || chapterIdx >= chapters.size()) return;
 
         currentChapterIndex = chapterIdx;
-        currentParagraphIndex = 0;
+        currentParagraphIndex = Math.max(0, initialParaIdx);
+        currentSentenceIndex = Math.max(0, initialSentIdx);
         if (overlayTranslator != null) {
             overlayTranslator.cancel();
         }
@@ -1768,8 +1927,11 @@ public class ReaderActivity extends BaseActivity
 
         int totalParas = chapter.getParagraphs() != null ? chapter.getParagraphs().size() : 1;
         binding.seekBarProgress.setMax(100);
-        binding.seekBarProgress.setProgress(0);
-        updateProgressText(0, totalParas);
+        int initPercent = totalParas > 1
+                ? Math.min(100, Math.max(0, Math.round(((float) currentParagraphIndex / (totalParas - 1)) * 100f)))
+                : 0;
+        binding.seekBarProgress.setProgress(initPercent);
+        updateProgressText(currentParagraphIndex, totalParas);
         updateBookmarkTopIcon();
 
         applyTheme(styleConfig.themeKey);
@@ -1779,8 +1941,12 @@ public class ReaderActivity extends BaseActivity
         }
 
         if (styleConfig.paginatedMode) {
-            rebuildPagesForCurrentChapter(pendingOpenAtChapterEnd ? Integer.MAX_VALUE : 0);
+            rebuildPagesForCurrentChapter(
+                    pendingOpenAtChapterEnd ? Integer.MAX_VALUE : currentParagraphIndex,
+                    currentSentenceIndex
+            );
         } else {
+            final int scrollTargetPara = currentParagraphIndex;
             binding.recyclerViewParagraphs.post(() -> {
                 boolean openAtEnd = pendingOpenAtChapterEnd;
                 pendingOpenAtChapterEnd = false;
@@ -1793,7 +1959,8 @@ public class ReaderActivity extends BaseActivity
                     updateBookmarkTopIcon();
                     saveProgressNow(currentChapterIndex, currentParagraphIndex, 0);
                 } else {
-                    linearLayoutManager.scrollToPositionWithOffset(0, 0);
+                    int offset = scrollTargetPara > 0 ? Math.max(0, binding.recyclerViewParagraphs.getHeight() / 5) : 0;
+                    linearLayoutManager.scrollToPositionWithOffset(scrollTargetPara, offset);
                 }
             });
         }
@@ -1813,10 +1980,11 @@ public class ReaderActivity extends BaseActivity
 
         if (savedChapterIdx != currentChapterIndex) {
             currentChapterIndex = savedChapterIdx;
-            displayChapter(savedChapterIdx);
+            displayChapterAt(savedChapterIdx, savedParaIdx, savedSentIdx);
         }
 
         currentParagraphIndex = savedParaIdx;
+        currentSentenceIndex = Math.max(0, savedSentIdx);
         scrollToParagraphIndex(savedParaIdx);
 
         paragraphAdapter.setHighlight(savedParaIdx, Math.max(0, savedSentIdx - 1));
@@ -1840,10 +2008,11 @@ public class ReaderActivity extends BaseActivity
         currentParagraphIndex = paragraphIndex;
         if (styleConfig.paginatedMode) {
             if (pageAdapter.getItemCount() > 0) {
-                int pageIdx = pageAdapter.findPageIndexForParagraph(paragraphIndex);
-                binding.viewPagerPages.setCurrentItem(pageIdx, false);
+                int[] bounds = resolveSentenceCharBounds(currentChapterIndex, paragraphIndex, currentSentenceIndex);
+                int pageIdx = pageAdapter.findPageIndexForPosition(paragraphIndex, bounds[0]);
+                setViewPagerPageProgrammatically(pageIdx, false);
             } else {
-                rebuildPagesForCurrentChapter(paragraphIndex);
+                rebuildPagesForCurrentChapter(paragraphIndex, currentSentenceIndex);
             }
         } else {
             binding.recyclerViewParagraphs.post(() -> {
@@ -2989,10 +3158,15 @@ public class ReaderActivity extends BaseActivity
 
                                 currentChapterIndex = resolvedIdx;
                                 hideReaderState();
-                                displayChapter(resolvedIdx);
+                                TtsMediaSessionService ttsService = TtsMediaSessionService.getInstance();
+                                if (isTtsForCurrentBook(ttsService) && ttsService.isCurrentlyPlaying()
+                                        && ttsService.getCurrentChapterIdx() == resolvedIdx) {
+                                    displayChapterAt(resolvedIdx, ttsService.getCurrentParaIdx(), ttsService.getCurrentSentIdx());
+                                } else {
+                                    displayChapter(resolvedIdx);
+                                }
                                 applyIntentOrPendingProgressIfReady();
 
-                                TtsMediaSessionService ttsService = TtsMediaSessionService.getInstance();
                                 if (ttsService != null && (!ttsService.hasActiveSession() || isTtsForCurrentBook(ttsService))) {
                                     ttsService.setBookContent(currentBookContent);
                                 }

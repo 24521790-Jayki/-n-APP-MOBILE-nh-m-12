@@ -95,14 +95,33 @@ public final class TextPaginator {
         public final String imageUrl;
         public final String imageAltText;
         public final boolean isContinuation;
+        public final int charStart;
+        public final int charEnd;
+        public final boolean isTranslatedOverride;
 
         public PageSlice(int paragraphIndex, String paragraphType, CharSequence text, boolean isContinuation) {
+            this(paragraphIndex, paragraphType, text, isContinuation,
+                    0, text != null ? text.length() : 0, false);
+        }
+
+        public PageSlice(
+                int paragraphIndex,
+                String paragraphType,
+                CharSequence text,
+                boolean isContinuation,
+                int charStart,
+                int charEnd,
+                boolean isTranslatedOverride
+        ) {
             this.paragraphIndex = paragraphIndex;
             this.paragraphType = paragraphType;
             this.text = text;
             this.imageUrl = null;
             this.imageAltText = null;
             this.isContinuation = isContinuation;
+            this.charStart = charStart;
+            this.charEnd = charEnd;
+            this.isTranslatedOverride = isTranslatedOverride;
         }
 
         public static PageSlice forImage(int paragraphIndex, String imageUrl, String altText) {
@@ -116,6 +135,9 @@ public final class TextPaginator {
             this.imageUrl = imageUrl;
             this.imageAltText = altText;
             this.isContinuation = false;
+            this.charStart = 0;
+            this.charEnd = 0;
+            this.isTranslatedOverride = false;
         }
     }
 
@@ -277,7 +299,7 @@ public final class TextPaginator {
                 int consumedHeight = layout.getLineBottom(endLine - 1) - topY + (endLine == totalLines ? extraVerticalPadding : 0);
                 if (currentStartPara == -1) currentStartPara = i;
                 currentEndPara = i;
-                currentSlices.add(new PageSlice(i, type, sliceChars, continuation));
+                currentSlices.add(new PageSlice(i, type, sliceChars, continuation, charStart, charEnd, hasOverride));
                 currentHeight += consumedHeight;
 
                 startLine = endLine;
@@ -297,6 +319,51 @@ public final class TextPaginator {
         }
 
         return pages;
+    }
+
+    public static int findPageIndexForPosition(
+            List<PageItem> pages,
+            int paragraphIndex,
+            int sentenceCharStart
+    ) {
+        if (pages == null || pages.isEmpty()) return 0;
+        int safePara = Math.max(0, paragraphIndex);
+        int firstMatchingPage = -1;
+        int lastMatchingPage = -1;
+
+        for (int i = 0; i < pages.size(); i++) {
+            PageItem p = pages.get(i);
+            if (safePara < p.startParagraphIndex || safePara > p.endParagraphIndex) {
+                continue;
+            }
+            if (p.slices == null || p.slices.isEmpty()) {
+                if (firstMatchingPage == -1) firstMatchingPage = i;
+                lastMatchingPage = i;
+                continue;
+            }
+            for (PageSlice slice : p.slices) {
+                if (slice.paragraphIndex != safePara) continue;
+                if (firstMatchingPage == -1) firstMatchingPage = i;
+                lastMatchingPage = i;
+                if (sentenceCharStart < 0 || slice.isTranslatedOverride) {
+                    return firstMatchingPage;
+                }
+                if (sentenceCharStart >= slice.charStart && sentenceCharStart < slice.charEnd) {
+                    return i;
+                }
+            }
+        }
+
+        if (lastMatchingPage != -1) {
+            return lastMatchingPage;
+        }
+
+        for (int i = 0; i < pages.size(); i++) {
+            if (pages.get(i).endParagraphIndex >= safePara) {
+                return i;
+            }
+        }
+        return pages.size() - 1;
     }
 
     public static SpannableStringBuilder buildStyledText(

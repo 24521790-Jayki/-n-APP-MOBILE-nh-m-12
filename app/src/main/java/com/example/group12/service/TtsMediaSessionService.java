@@ -37,12 +37,14 @@ import com.example.group12.util.AppExecutors;
 import com.example.group12.util.LanguageManager;
 import com.example.group12.util.TtsEngineHelper;
 import com.example.group12.util.TtsPronunciationStore;
+import com.example.group12.util.TtsSpeechUtils;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicLong;
 
 import retrofit2.Response;
 
@@ -80,11 +82,17 @@ public class TtsMediaSessionService extends MediaSessionService
 
     private final ExecutorService ttsExecutor = Executors.newSingleThreadExecutor();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Object stateLock = new Object();
+    private final AtomicLong speechGeneration = new AtomicLong(0L);
 
     private BookContent currentBook;
-    private int currentChapterIdx = 0;
-    private int currentParaIdx = 0;
-    private int currentSentIdx = 0;
+    private volatile int currentChapterIdx = 0;
+    private volatile int currentParaIdx = 0;
+    private volatile int currentSentIdx = 0;
+    private volatile int currentChunkIdx = 0;
+    private volatile int currentSentenceChunkCount = 1;
+    private volatile String activeUtteranceId = null;
+    private volatile long activeSpokenGeneration = -1L;
     private float currentSpeed = 1.0f;
     private float currentPitch = 1.0f;
     private volatile boolean isPlaying = false;
@@ -345,43 +353,93 @@ public class TtsMediaSessionService extends MediaSessionService
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
             @Override
             public void onStart(String utteranceId) {
-                isPlaying = true;
+                TtsSpeechUtils.UtteranceSpec spec = TtsSpeechUtils.parseUtteranceId(utteranceId);
+                final boolean isCurrent;
+                synchronized (stateLock) {
+                    isCurrent = isPlaying
+                            && utteranceId != null
+                            && utteranceId.equals(activeUtteranceId)
+                            && spec != null
+                            && spec.generation == speechGeneration.get();
+                }
+                if (!isCurrent) {
+                    return;
+                }
                 playingState.postValue(true);
                 syncMediaPlayerState(true);
-                parseAndUpdatePosition(utteranceId);
+                parseAndUpdatePosition(spec, utteranceId);
             }
 
             @Override
             public void onDone(String utteranceId) {
-                if (isPlaying) {
-                    runOnTtsExecutor(() -> moveToNextSentenceInternal());
+                TtsSpeechUtils.UtteranceSpec spec = TtsSpeechUtils.parseUtteranceId(utteranceId);
+                final boolean shouldAdvance;
+                synchronized (stateLock) {
+                    shouldAdvance = isPlaying
+                            && utteranceId != null
+                            && utteranceId.equals(activeUtteranceId)
+                            && spec != null
+                            && spec.generation == speechGeneration.get();
                 }
+                if (shouldAdvance) {
+                    final long expectedGen = spec.generation;
+                    final String completedId = utteranceId;
+                    runOnTtsExecutor(() -> moveToNextSentenceInternal(expectedGen, completedId));
+                }
+            }
+
+            @Override
+            public void onStop(String utteranceId, boolean interrupted) {
+                // Intentionally ignored: seekTo/pause/stop already advance speechGeneration
             }
 
             @Deprecated
             @Override
             public void onError(String utteranceId) {
-                handleTtsError(utteranceId);
+                handleTtsError(utteranceId, -1);
             }
 
             @Override
             public void onError(String utteranceId, int errorCode) {
-                handleTtsError(utteranceId);
+                handleTtsError(utteranceId, errorCode);
             }
 
-            private void handleTtsError(String utteranceId) {
-                Log.e(TAG, "Loi khi doc: " + utteranceId);
-                isPlaying = false;
+            private void handleTtsError(String utteranceId, int errorCode) {
+                TtsSpeechUtils.UtteranceSpec spec = TtsSpeechUtils.parseUtteranceId(utteranceId);
+                final boolean isCurrent;
+                synchronized (stateLock) {
+                    isCurrent = utteranceId != null
+                            && utteranceId.equals(activeUtteranceId)
+                            && spec != null
+                            && spec.generation == speechGeneration.get();
+                    if (isCurrent) {
+                        speechGeneration.incrementAndGet();
+                        activeUtteranceId = null;
+                        activeSpokenGeneration = -1L;
+                        isPlaying = false;
+                    }
+                }
+                if (!isCurrent) {
+                    Log.d(TAG, "Bo qua onError cho utterance cu: " + utteranceId + " (code=" + errorCode + ")");
+                    return;
+                }
+                Log.e(TAG, "Loi khi doc: " + utteranceId + " (code=" + errorCode + ")");
                 flushListeningSegment();
                 playingState.postValue(false);
                 syncMediaPlayerState(false);
             }
         });
 
-        ttsReady = true;
+        final boolean shouldSpeak;
+        final long gen;
+        synchronized (stateLock) {
+            ttsReady = true;
+            gen = speechGeneration.get();
+            shouldSpeak = isPlaying && currentBook != null && activeSpokenGeneration != gen;
+        }
 
-        if (isPlaying && currentBook != null) {
-            speakCurrentSentenceInternal();
+        if (shouldSpeak) {
+            speakCurrentSentenceInternal(gen);
         }
     }
 
@@ -402,31 +460,45 @@ public class TtsMediaSessionService extends MediaSessionService
 
     public void setBookContent(BookContent book) {
         if (book == null) return;
-        if (this.currentBook == null || this.currentBook.getBookId() != book.getBookId()) {
+        boolean bookChanged;
+        synchronized (stateLock) {
+            bookChanged = (this.currentBook == null || this.currentBook.getBookId() != book.getBookId());
+        }
+        if (bookChanged) {
             flushListeningSegment();
             saveListeningSessionIfNeeded();
-            this.currentBook = book;
-            this.currentChapterIdx = 0;
-            this.currentParaIdx = 0;
-            this.currentSentIdx = 0;
-            this.sessionStartChapterIdx = 0;
-            this.sessionMaxParaDelta = 0;
+            synchronized (stateLock) {
+                speechGeneration.incrementAndGet();
+                activeUtteranceId = null;
+                activeSpokenGeneration = -1L;
+                waitingForChapterIdx = -1;
+                this.currentBook = book;
+                this.currentChapterIdx = 0;
+                this.currentParaIdx = 0;
+                this.currentSentIdx = 0;
+                this.currentChunkIdx = 0;
+                this.currentSentenceChunkCount = 1;
+                this.sessionStartChapterIdx = 0;
+                this.sessionMaxParaDelta = 0;
+            }
         } else {
-            // Merge any already-loaded API chapters so we don't lose paragraphs
-            if (this.currentBook.getChapters() != null && book.getChapters() != null) {
-                List<Chapter> oldList = this.currentBook.getChapters();
-                List<Chapter> newList = book.getChapters();
-                int minSize = Math.min(oldList.size(), newList.size());
-                for (int i = 0; i < minSize; i++) {
-                    Chapter newCh = newList.get(i);
-                    Chapter oldCh = oldList.get(i);
-                    if ((newCh.getParagraphs() == null || newCh.getParagraphs().isEmpty())
-                            && oldCh.getParagraphs() != null && !oldCh.getParagraphs().isEmpty()) {
-                        newList.set(i, oldCh);
+            synchronized (stateLock) {
+                // Merge any already-loaded API chapters so we don't lose paragraphs
+                if (this.currentBook.getChapters() != null && book.getChapters() != null) {
+                    List<Chapter> oldList = this.currentBook.getChapters();
+                    List<Chapter> newList = book.getChapters();
+                    int minSize = Math.min(oldList.size(), newList.size());
+                    for (int i = 0; i < minSize; i++) {
+                        Chapter newCh = newList.get(i);
+                        Chapter oldCh = oldList.get(i);
+                        if ((newCh.getParagraphs() == null || newCh.getParagraphs().isEmpty())
+                                && oldCh.getParagraphs() != null && !oldCh.getParagraphs().isEmpty()) {
+                            newList.set(i, oldCh);
+                        }
                     }
                 }
+                this.currentBook = book;
             }
-            this.currentBook = book;
         }
         syncMediaMetadata();
     }
@@ -435,32 +507,47 @@ public class TtsMediaSessionService extends MediaSessionService
      * Khoi phuc vi tri da luu co kem Smart Rewind (-1 cau hoac -1 doan) giong Episteme.
      */
     public void restorePosition(int chapterIdx, int paraIdx, int sentIdx, boolean smartRewind) {
-        if (currentBook == null || currentBook.getChapters() == null || currentBook.getChapters().isEmpty()) {
-            this.currentChapterIdx = Math.max(0, chapterIdx);
-            this.currentParaIdx = Math.max(0, paraIdx);
-            this.currentSentIdx = Math.max(0, sentIdx);
-            return;
-        }
-        int safeChap = Math.max(0, Math.min(chapterIdx, currentBook.getChapters().size() - 1));
-        int safePara = Math.max(0, paraIdx);
-        int safeSent = Math.max(0, sentIdx);
-
-        if (smartRewind) {
-            if (safeSent > 0) {
-                safeSent -= 1;
-            } else if (safePara > 0) {
-                safePara -= 1;
+        int safeChap;
+        int safePara;
+        int safeSent;
+        synchronized (stateLock) {
+            if (currentBook == null || currentBook.getChapters() == null || currentBook.getChapters().isEmpty()) {
+                speechGeneration.incrementAndGet();
+                activeUtteranceId = null;
+                activeSpokenGeneration = -1L;
+                this.currentChapterIdx = Math.max(0, chapterIdx);
+                this.currentParaIdx = Math.max(0, paraIdx);
+                this.currentSentIdx = Math.max(0, sentIdx);
+                this.currentChunkIdx = 0;
+                this.currentSentenceChunkCount = 1;
+                return;
             }
-        }
+            safeChap = Math.max(0, Math.min(chapterIdx, currentBook.getChapters().size() - 1));
+            safePara = Math.max(0, paraIdx);
+            safeSent = Math.max(0, sentIdx);
 
-        List<Paragraph> paras = currentBook.getChapters().get(safeChap).getParagraphs();
-        if (paras != null && !paras.isEmpty()) {
-            safePara = Math.min(safePara, paras.size() - 1);
-        }
+            if (smartRewind) {
+                if (safeSent > 0) {
+                    safeSent -= 1;
+                } else if (safePara > 0) {
+                    safePara -= 1;
+                }
+            }
 
-        this.currentChapterIdx = safeChap;
-        this.currentParaIdx = safePara;
-        this.currentSentIdx = safeSent;
+            List<Paragraph> paras = currentBook.getChapters().get(safeChap).getParagraphs();
+            if (paras != null && !paras.isEmpty()) {
+                safePara = Math.min(safePara, paras.size() - 1);
+            }
+
+            speechGeneration.incrementAndGet();
+            activeUtteranceId = null;
+            activeSpokenGeneration = -1L;
+            this.currentChapterIdx = safeChap;
+            this.currentParaIdx = safePara;
+            this.currentSentIdx = safeSent;
+            this.currentChunkIdx = 0;
+            this.currentSentenceChunkCount = 1;
+        }
         postPositionUpdate(safeChap, safePara, safeSent, "restore");
         syncMediaMetadata();
     }
@@ -474,19 +561,23 @@ public class TtsMediaSessionService extends MediaSessionService
     }
 
     public void startReading() {
-        if (currentBook == null) return;
+        final long genToSpeak;
+        synchronized (stateLock) {
+            if (currentBook == null) return;
+            pausedByTransientFocus = false;
+            isPlaying = true;
+            genToSpeak = speechGeneration.get();
+            if (listeningSegmentStartMs == 0L) {
+                listeningSegmentStartMs = System.currentTimeMillis();
+                sessionStartChapterIdx = currentChapterIdx;
+            }
+        }
         AudiobookPlaybackService.pauseIfActive();
 
         if (!requestFocus()) {
             Log.w(TAG, "Khong lay duoc AudioFocus khi bat dau TTS");
         }
 
-        pausedByTransientFocus = false;
-        isPlaying = true;
-        if (listeningSegmentStartMs == 0L) {
-            listeningSegmentStartMs = System.currentTimeMillis();
-            sessionStartChapterIdx = currentChapterIdx;
-        }
         playingState.postValue(true);
         syncMediaPlayerState(true);
         syncMediaMetadata();
@@ -496,10 +587,18 @@ public class TtsMediaSessionService extends MediaSessionService
                 initTtsEngine();
                 return;
             }
-            if (!ttsReady || currentBook == null) {
-                return;
+            synchronized (stateLock) {
+                if (!isPlaying || !ttsReady || currentBook == null) {
+                    return;
+                }
+                if (speechGeneration.get() != genToSpeak) {
+                    return;
+                }
+                if (activeSpokenGeneration == genToSpeak && activeUtteranceId != null) {
+                    return;
+                }
             }
-            speakCurrentSentenceInternal();
+            speakCurrentSentenceInternal(genToSpeak);
         });
     }
 
@@ -512,8 +611,15 @@ public class TtsMediaSessionService extends MediaSessionService
     }
 
     private void pauseInternalOnly() {
-        isPlaying = false;
+        synchronized (stateLock) {
+            isPlaying = false;
+            speechGeneration.incrementAndGet();
+            activeUtteranceId = null;
+            activeSpokenGeneration = -1L;
+            waitingForChapterIdx = -1;
+        }
         flushListeningSegment();
+        loadingChapterState.postValue(false);
         playingState.postValue(false);
         syncMediaPlayerState(false);
         runOnTtsExecutor(() -> {
@@ -531,18 +637,29 @@ public class TtsMediaSessionService extends MediaSessionService
         cancelSleepTimer();
         pausedByTransientFocus = false;
         abandonFocus();
-        isPlaying = false;
+        synchronized (stateLock) {
+            isPlaying = false;
+            speechGeneration.incrementAndGet();
+            activeUtteranceId = null;
+            activeSpokenGeneration = -1L;
+            waitingForChapterIdx = -1;
+        }
         flushListeningSegment();
         saveCurrentProgress(true);
         saveListeningSessionIfNeeded();
 
+        loadingChapterState.postValue(false);
         playingState.postValue(false);
         syncMediaPlayerState(false);
         currentPosition.postValue(null);
-        currentBook = null;
-        currentChapterIdx = 0;
-        currentParaIdx = 0;
-        currentSentIdx = 0;
+        synchronized (stateLock) {
+            currentBook = null;
+            currentChapterIdx = 0;
+            currentParaIdx = 0;
+            currentSentIdx = 0;
+            currentChunkIdx = 0;
+            currentSentenceChunkCount = 1;
+        }
 
         runOnTtsExecutor(() -> {
             if (tts != null) {
@@ -571,19 +688,41 @@ public class TtsMediaSessionService extends MediaSessionService
     }
 
     public void seekTo(int chapterIdx, int paraIdx, int sentIdx) {
-        this.currentChapterIdx = Math.max(0, chapterIdx);
-        this.currentParaIdx = Math.max(0, paraIdx);
-        this.currentSentIdx = Math.max(0, sentIdx);
+        final long targetGen;
+        final int safeChap = Math.max(0, chapterIdx);
+        final int safePara = Math.max(0, paraIdx);
+        final int safeSent = Math.max(0, sentIdx);
+        synchronized (stateLock) {
+            targetGen = speechGeneration.incrementAndGet();
+            activeUtteranceId = null;
+            activeSpokenGeneration = -1L;
+            waitingForChapterIdx = -1;
+            this.currentChapterIdx = safeChap;
+            this.currentParaIdx = safePara;
+            this.currentSentIdx = safeSent;
+            this.currentChunkIdx = 0;
+            this.currentSentenceChunkCount = 1;
+        }
+        loadingChapterState.postValue(false);
         syncMediaMetadata();
-        postPositionUpdate(this.currentChapterIdx, this.currentParaIdx, this.currentSentIdx, "seek");
+        postPositionUpdate(safeChap, safePara, safeSent, "seek");
         saveCurrentProgress(true);
 
         runOnTtsExecutor(() -> {
+            if (speechGeneration.get() != targetGen) {
+                return;
+            }
             if (tts != null) {
                 tts.stop();
             }
-            if (isPlaying) {
-                speakCurrentSentenceInternal();
+            final boolean shouldSpeak;
+            synchronized (stateLock) {
+                shouldSpeak = isPlaying
+                        && speechGeneration.get() == targetGen
+                        && activeSpokenGeneration != targetGen;
+            }
+            if (shouldSpeak) {
+                speakCurrentSentenceInternal(targetGen);
             }
         });
     }
@@ -592,12 +731,20 @@ public class TtsMediaSessionService extends MediaSessionService
         this.currentSpeed = Math.max(0.5f, Math.min(2.5f, speed));
         TtsEngineHelper.saveSpeedAndPitch(this, this.currentSpeed, this.currentPitch);
         saveCurrentProgress(true);
+        final long targetGen;
+        synchronized (stateLock) {
+            targetGen = isPlaying ? speechGeneration.incrementAndGet() : speechGeneration.get();
+            if (isPlaying) {
+                activeUtteranceId = null;
+                activeSpokenGeneration = -1L;
+            }
+        }
         runOnTtsExecutor(() -> {
             if (tts != null && ttsReady) {
                 tts.setSpeechRate(currentSpeed);
-                if (isPlaying) {
+                if (isPlaying && speechGeneration.get() == targetGen) {
                     tts.stop();
-                    speakCurrentSentenceInternal();
+                    speakCurrentSentenceInternal(targetGen);
                 }
             }
         });
@@ -607,12 +754,20 @@ public class TtsMediaSessionService extends MediaSessionService
         this.currentPitch = Math.max(0.5f, Math.min(2.0f, pitch));
         TtsEngineHelper.saveSpeedAndPitch(this, this.currentSpeed, this.currentPitch);
         saveCurrentProgress(true);
+        final long targetGen;
+        synchronized (stateLock) {
+            targetGen = isPlaying ? speechGeneration.incrementAndGet() : speechGeneration.get();
+            if (isPlaying) {
+                activeUtteranceId = null;
+                activeSpokenGeneration = -1L;
+            }
+        }
         runOnTtsExecutor(() -> {
             if (tts != null && ttsReady) {
                 tts.setPitch(currentPitch);
-                if (isPlaying) {
+                if (isPlaying && speechGeneration.get() == targetGen) {
                     tts.stop();
-                    speakCurrentSentenceInternal();
+                    speakCurrentSentenceInternal(targetGen);
                 }
             }
         });
@@ -621,12 +776,20 @@ public class TtsMediaSessionService extends MediaSessionService
     public void setVoice(Voice voice) {
         if (voice == null) return;
         TtsEngineHelper.saveSelectedVoice(this, voice.getName());
+        final long targetGen;
+        synchronized (stateLock) {
+            targetGen = isPlaying ? speechGeneration.incrementAndGet() : speechGeneration.get();
+            if (isPlaying) {
+                activeUtteranceId = null;
+                activeSpokenGeneration = -1L;
+            }
+        }
         runOnTtsExecutor(() -> {
             if (tts != null && ttsReady) {
                 tts.setVoice(voice);
-                if (isPlaying) {
+                if (isPlaying && speechGeneration.get() == targetGen) {
                     tts.stop();
-                    speakCurrentSentenceInternal();
+                    speakCurrentSentenceInternal(targetGen);
                 }
             }
         });
@@ -636,10 +799,19 @@ public class TtsMediaSessionService extends MediaSessionService
         if (enginePackage == null || enginePackage.isEmpty()) return;
         TtsEngineHelper.saveSelectedEngine(this, enginePackage);
 
-        final int savedChap = currentChapterIdx;
-        final int savedPara = currentParaIdx;
-        final int savedSent = currentSentIdx;
-        final boolean savedPlaying = isPlaying;
+        final int savedChap;
+        final int savedPara;
+        final int savedSent;
+        final boolean savedPlaying;
+        synchronized (stateLock) {
+            speechGeneration.incrementAndGet();
+            activeUtteranceId = null;
+            activeSpokenGeneration = -1L;
+            savedChap = currentChapterIdx;
+            savedPara = currentParaIdx;
+            savedSent = currentSentIdx;
+            savedPlaying = isPlaying;
+        }
 
         runOnTtsExecutor(() -> {
             if (tts != null) {
@@ -647,20 +819,19 @@ public class TtsMediaSessionService extends MediaSessionService
                 tts.shutdown();
             }
 
-            ttsReady = false;
-            currentChapterIdx = savedChap;
-            currentParaIdx = savedPara;
-            currentSentIdx = savedSent;
-            isPlaying = savedPlaying;
+            synchronized (stateLock) {
+                ttsReady = false;
+                currentChapterIdx = savedChap;
+                currentParaIdx = savedPara;
+                currentSentIdx = savedSent;
+                currentChunkIdx = 0;
+                currentSentenceChunkCount = 1;
+                isPlaying = savedPlaying;
+            }
 
             tts = new TextToSpeech(TtsMediaSessionService.this, status -> {
                 if (status == TextToSpeech.SUCCESS) {
-                    runOnTtsExecutor(() -> {
-                        setupTtsInternal();
-                        if (savedPlaying) {
-                            speakCurrentSentenceInternal();
-                        }
-                    });
+                    runOnTtsExecutor(this::setupTtsInternal);
                 } else {
                     Log.e(TAG, "Loi khoi tao engine moi: " + enginePackage);
                 }
@@ -715,87 +886,152 @@ public class TtsMediaSessionService extends MediaSessionService
         return TtsPronunciationStore.applyRules(rawText, rules);
     }
 
-    private void speakCurrentSentenceInternal() {
-        if (currentBook == null || tts == null || !ttsReady) return;
+    private void speakCurrentSentenceInternal(long expectedGen) {
+        while (true) {
+            final BookContent bookSnapshot;
+            final int chapIdx;
+            final int paraIdx;
+            final int sentIdx;
+            final int chunkIdx;
+            synchronized (stateLock) {
+                if (!isPlaying || currentBook == null || tts == null || !ttsReady) return;
+                if (speechGeneration.get() != expectedGen) return;
+                bookSnapshot = currentBook;
+                chapIdx = currentChapterIdx;
+                paraIdx = currentParaIdx;
+                sentIdx = currentSentIdx;
+                chunkIdx = currentChunkIdx;
+            }
 
-        List<Chapter> chapters = currentBook.getChapters();
-        if (chapters == null || chapters.isEmpty() || currentChapterIdx >= chapters.size()) {
-            pauseReading();
-            return;
-        }
-
-        Chapter chapter = chapters.get(currentChapterIdx);
-        List<Paragraph> paragraphs = chapter.getParagraphs();
-
-        // Neu chuong API chua co noi dung -> tai dong bo/bat dong bo ngay
-        if ((paragraphs == null || paragraphs.isEmpty()) && currentBook.getBookId() > 0) {
-            prefetchChapterAsync(currentBook.getBookId(), currentChapterIdx, true);
-            return;
-        }
-
-        if (paragraphs == null || paragraphs.isEmpty() || currentParaIdx >= paragraphs.size()) {
-            if (currentChapterIdx + 1 < chapters.size()) {
-                currentChapterIdx++;
-                currentParaIdx = 0;
-                currentSentIdx = 0;
-                syncMediaMetadata();
-                speakCurrentSentenceInternal();
-            } else {
+            List<Chapter> chapters = bookSnapshot.getChapters();
+            if (chapters == null || chapters.isEmpty() || chapIdx >= chapters.size()) {
                 pauseReading();
+                return;
+            }
+
+            Chapter chapter = chapters.get(chapIdx);
+            List<Paragraph> paragraphs = chapter.getParagraphs();
+
+            // Neu chuong API chua co noi dung -> tai bat dong bo ngay
+            if ((paragraphs == null || paragraphs.isEmpty()) && bookSnapshot.getBookId() > 0) {
+                prefetchChapterAsync(bookSnapshot.getBookId(), chapIdx, true);
+                return;
+            }
+
+            if (paragraphs == null || paragraphs.isEmpty() || paraIdx >= paragraphs.size()) {
+                if (chapIdx + 1 < chapters.size()) {
+                    synchronized (stateLock) {
+                        if (speechGeneration.get() != expectedGen) return;
+                        currentChapterIdx = chapIdx + 1;
+                        currentParaIdx = 0;
+                        currentSentIdx = 0;
+                        currentChunkIdx = 0;
+                        currentSentenceChunkCount = 1;
+                    }
+                    syncMediaMetadata();
+                    continue;
+                } else {
+                    pauseReading();
+                    return;
+                }
+            }
+
+            // Prefetch chuong ke tiep khi doc qua 75% chuong hien tai (cho sach API)
+            if (bookSnapshot.getBookId() > 0
+                    && chapIdx + 1 < chapters.size()
+                    && paraIdx >= Math.max(0, (paragraphs.size() * 3) / 4)) {
+                Chapter nextChap = chapters.get(chapIdx + 1);
+                if (nextChap.getParagraphs() == null || nextChap.getParagraphs().isEmpty()) {
+                    prefetchChapterAsync(bookSnapshot.getBookId(), chapIdx + 1, false);
+                }
+            }
+
+            Paragraph para = paragraphs.get(paraIdx);
+            if (para == null || "image".equals(para.getParagraphType()) || "divider".equals(para.getParagraphType())
+                    || para.getFullText() == null || para.getFullText().trim().isEmpty()) {
+                synchronized (stateLock) {
+                    if (speechGeneration.get() != expectedGen) return;
+                    currentParaIdx = paraIdx + 1;
+                    currentSentIdx = 0;
+                    currentChunkIdx = 0;
+                    currentSentenceChunkCount = 1;
+                }
+                continue;
+            }
+
+            List<Sentence> sentences = para.getSentences();
+            if (sentences == null || sentences.isEmpty()) {
+                sentences = new ArrayList<>();
+                String fullText = para.getFullText();
+                sentences.add(new Sentence(0, fullText, 0, fullText.length()));
+                para.setSentences(sentences);
+            }
+
+            if (sentIdx >= sentences.size()) {
+                synchronized (stateLock) {
+                    if (speechGeneration.get() != expectedGen) return;
+                    currentParaIdx = paraIdx + 1;
+                    currentSentIdx = 0;
+                    currentChunkIdx = 0;
+                    currentSentenceChunkCount = 1;
+                }
+                continue;
+            }
+
+            Sentence sentence = sentences.get(sentIdx);
+            String spoken = prepareTextForSpeech(sentence != null ? sentence.getText() : null);
+            if (!TtsSpeechUtils.hasSpeakableContent(spoken)) {
+                synchronized (stateLock) {
+                    if (speechGeneration.get() != expectedGen) return;
+                    currentSentIdx = sentIdx + 1;
+                    currentChunkIdx = 0;
+                    currentSentenceChunkCount = 1;
+                }
+                continue;
+            }
+
+            int maxLen = Math.min(3500, Math.max(500, TextToSpeech.getMaxSpeechInputLength()));
+            List<String> chunks = TtsSpeechUtils.splitForMaxLength(spoken, maxLen);
+            if (chunks.isEmpty() || chunkIdx >= chunks.size()) {
+                synchronized (stateLock) {
+                    if (speechGeneration.get() != expectedGen) return;
+                    currentSentIdx = sentIdx + 1;
+                    currentChunkIdx = 0;
+                    currentSentenceChunkCount = 1;
+                }
+                continue;
+            }
+
+            String chunkToSpeak = chunks.get(chunkIdx);
+            String utteranceId = TtsSpeechUtils.buildUtteranceId(chapIdx, paraIdx, sentIdx, expectedGen, chunkIdx);
+
+            synchronized (stateLock) {
+                if (!isPlaying || speechGeneration.get() != expectedGen) return;
+                activeUtteranceId = utteranceId;
+                activeSpokenGeneration = expectedGen;
+                currentSentenceChunkCount = chunks.size();
+            }
+
+            tts.setSpeechRate(currentSpeed);
+            tts.setPitch(currentPitch);
+            Bundle params = new Bundle();
+            params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, utteranceId);
+
+            int result = tts.speak(chunkToSpeak, TextToSpeech.QUEUE_FLUSH, params, utteranceId);
+            if (result == TextToSpeech.ERROR) {
+                Log.e(TAG, "Loi tts.speak voi cau: " + chunkToSpeak);
+                synchronized (stateLock) {
+                    if (utteranceId.equals(activeUtteranceId)) {
+                        activeUtteranceId = null;
+                        activeSpokenGeneration = -1L;
+                        isPlaying = false;
+                    }
+                }
+                flushListeningSegment();
+                playingState.postValue(false);
+                syncMediaPlayerState(false);
             }
             return;
-        }
-
-        // Prefetch chuong ke tiep khi doc qua 75% chuong hien tai (cho sach API)
-        if (currentBook.getBookId() > 0
-                && currentChapterIdx + 1 < chapters.size()
-                && currentParaIdx >= Math.max(0, (paragraphs.size() * 3) / 4)) {
-            Chapter nextChap = chapters.get(currentChapterIdx + 1);
-            if (nextChap.getParagraphs() == null || nextChap.getParagraphs().isEmpty()) {
-                prefetchChapterAsync(currentBook.getBookId(), currentChapterIdx + 1, false);
-            }
-        }
-
-        Paragraph para = paragraphs.get(currentParaIdx);
-        if (para == null || "image".equals(para.getParagraphType()) || "divider".equals(para.getParagraphType())
-                || para.getFullText() == null || para.getFullText().trim().isEmpty()) {
-            currentParaIdx++;
-            currentSentIdx = 0;
-            speakCurrentSentenceInternal();
-            return;
-        }
-
-        List<Sentence> sentences = para.getSentences();
-        if (sentences == null || sentences.isEmpty()) {
-            sentences = new ArrayList<>();
-            String fullText = para.getFullText();
-            sentences.add(new Sentence(0, fullText, 0, fullText.length()));
-            para.setSentences(sentences);
-        }
-
-        if (currentSentIdx >= sentences.size()) {
-            currentParaIdx++;
-            currentSentIdx = 0;
-            speakCurrentSentenceInternal();
-            return;
-        }
-
-        Sentence sentence = sentences.get(currentSentIdx);
-        String utteranceId = "chap_" + currentChapterIdx
-                + "_para_" + currentParaIdx
-                + "_sent_" + currentSentIdx;
-
-        tts.setSpeechRate(currentSpeed);
-        tts.setPitch(currentPitch);
-        Bundle params = new Bundle();
-        params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, utteranceId);
-
-        String spoken = prepareTextForSpeech(sentence.getText());
-        int result = tts.speak(spoken, TextToSpeech.QUEUE_FLUSH, params, utteranceId);
-        if (result == TextToSpeech.ERROR) {
-            Log.e(TAG, "Loi tts.speak voi cau: " + spoken);
-        } else {
-            preQueueNextSentence(sentences);
         }
     }
 
@@ -821,30 +1057,45 @@ public class TtsMediaSessionService extends MediaSessionService
                     Chapter parsedChapter = (parsed.getChapters() != null && !parsed.getChapters().isEmpty())
                             ? parsed.getChapters().get(0) : null;
                     if (parsedChapter != null && currentBook != null && currentBook.getBookId() == bookId) {
-                        List<Chapter> chapters = currentBook.getChapters();
-                        if (chapters != null && targetChapterIdx < chapters.size()) {
-                            parsedChapter.setChapterIndex(targetChapterIdx);
-                            chapters.set(targetChapterIdx, parsedChapter);
+                        synchronized (stateLock) {
+                            List<Chapter> chapters = currentBook.getChapters();
+                            if (chapters != null && targetChapterIdx < chapters.size()) {
+                                parsedChapter.setChapterIndex(targetChapterIdx);
+                                chapters.set(targetChapterIdx, parsedChapter);
+                            }
                         }
                         if (speakWhenReady && waitingForChapterIdx == targetChapterIdx && isPlaying) {
                             waitingForChapterIdx = -1;
                             loadingChapterState.postValue(false);
                             runOnTtsExecutor(() -> {
-                                currentChapterIdx = targetChapterIdx;
-                                currentParaIdx = 0;
-                                currentSentIdx = 0;
+                                final long gen;
+                                synchronized (stateLock) {
+                                    if (!isPlaying || currentBook == null || currentBook.getBookId() != bookId) {
+                                        return;
+                                    }
+                                    gen = speechGeneration.incrementAndGet();
+                                    activeUtteranceId = null;
+                                    activeSpokenGeneration = -1L;
+                                    currentChapterIdx = targetChapterIdx;
+                                    currentParaIdx = 0;
+                                    currentSentIdx = 0;
+                                    currentChunkIdx = 0;
+                                    currentSentenceChunkCount = 1;
+                                }
                                 syncMediaMetadata();
-                                speakCurrentSentenceInternal();
+                                speakCurrentSentenceInternal(gen);
                             });
                         }
                     }
                 } else if (speakWhenReady && waitingForChapterIdx == targetChapterIdx) {
+                    waitingForChapterIdx = -1;
                     loadingChapterState.postValue(false);
                     pauseReading();
                 }
             } catch (Exception e) {
                 Log.w(TAG, "Loi prefetch chuong " + (targetChapterIdx + 1) + ": " + e.getMessage());
                 if (speakWhenReady && waitingForChapterIdx == targetChapterIdx) {
+                    waitingForChapterIdx = -1;
                     loadingChapterState.postValue(false);
                     pauseReading();
                 }
@@ -856,85 +1107,41 @@ public class TtsMediaSessionService extends MediaSessionService
         });
     }
 
-    private void preQueueNextSentence(List<Sentence> currentSentences) {
-        if (tts == null || !ttsReady) return;
-
-        int nextSent = currentSentIdx + 1;
-        int nextPara = currentParaIdx;
-        int nextChap = currentChapterIdx;
-        List<Sentence> targetSentences = currentSentences;
-
-        if (nextSent >= targetSentences.size()) {
-            nextPara++;
-            nextSent = 0;
-            List<Chapter> chapters = currentBook.getChapters();
-            if (chapters != null && nextChap < chapters.size()) {
-                List<Paragraph> paras = chapters.get(nextChap).getParagraphs();
-                if (paras != null && nextPara < paras.size()) {
-                    Paragraph nextP = paras.get(nextPara);
-                    if (nextP == null || "image".equals(nextP.getParagraphType()) || "divider".equals(nextP.getParagraphType())) {
-                        return;
-                    }
-                    targetSentences = nextP.getSentences();
-                } else {
-                    nextChap++;
-                    nextPara = 0;
-                    if (nextChap < chapters.size()) {
-                        List<Paragraph> nextChapParas = chapters.get(nextChap).getParagraphs();
-                        if (nextChapParas != null && !nextChapParas.isEmpty()) {
-                            Paragraph firstP = nextChapParas.get(0);
-                            if (firstP != null && !"image".equals(firstP.getParagraphType()) && !"divider".equals(firstP.getParagraphType())) {
-                                targetSentences = firstP.getSentences();
-                            } else {
-                                return;
-                            }
-                        } else {
-                            return;
-                        }
-                    } else {
-                        return;
-                    }
-                }
+    private void moveToNextSentenceInternal(long expectedGen, String completedUtteranceId) {
+        synchronized (stateLock) {
+            if (!isPlaying || currentBook == null) return;
+            if (speechGeneration.get() != expectedGen) return;
+            if (activeUtteranceId != null && !activeUtteranceId.equals(completedUtteranceId)) return;
+            if (currentChunkIdx + 1 < currentSentenceChunkCount) {
+                currentChunkIdx++;
+            } else {
+                currentChunkIdx = 0;
+                currentSentenceChunkCount = 1;
+                currentSentIdx++;
+                sessionMaxParaDelta++;
             }
         }
-
-        if (targetSentences != null && nextSent < targetSentences.size()) {
-            Sentence nextSentence = targetSentences.get(nextSent);
-            String nextUtteranceId = "chap_" + nextChap + "_para_" + nextPara + "_sent_" + nextSent;
-            Bundle params = new Bundle();
-            params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, nextUtteranceId);
-            String spoken = prepareTextForSpeech(nextSentence.getText());
-            tts.speak(spoken, TextToSpeech.QUEUE_ADD, params, nextUtteranceId);
-        }
+        speakCurrentSentenceInternal(expectedGen);
     }
 
-    private void moveToNextSentenceInternal() {
-        if (!isPlaying || currentBook == null) return;
-        currentSentIdx++;
-        sessionMaxParaDelta++;
-        speakCurrentSentenceInternal();
-    }
-
-    private void parseAndUpdatePosition(String utteranceId) {
-        try {
-            String[] parts = utteranceId.split("_");
-            if (parts.length >= 6) {
-                int chapIdx = Integer.parseInt(parts[1]);
-                int paraIdx = Integer.parseInt(parts[3]);
-                int sentIdx = Integer.parseInt(parts[5]);
-                boolean chapterChanged = (chapIdx != this.currentChapterIdx);
-                this.currentChapterIdx = chapIdx;
-                this.currentParaIdx = paraIdx;
-                this.currentSentIdx = sentIdx;
-                if (chapterChanged) {
-                    syncMediaMetadata();
-                }
-                postPositionUpdate(chapIdx, paraIdx, sentIdx, utteranceId);
-                saveCurrentProgress(false);
-            }
-        } catch (NumberFormatException e) {
+    private void parseAndUpdatePosition(TtsSpeechUtils.UtteranceSpec spec, String utteranceId) {
+        if (spec == null) {
             Log.w(TAG, "Khong the parse utteranceId: " + utteranceId);
+            return;
         }
+        boolean chapterChanged;
+        synchronized (stateLock) {
+            chapterChanged = (spec.chapterIndex != this.currentChapterIdx);
+            this.currentChapterIdx = spec.chapterIndex;
+            this.currentParaIdx = spec.paragraphIndex;
+            this.currentSentIdx = spec.sentenceIndex;
+            this.currentChunkIdx = spec.chunkIndex;
+        }
+        if (chapterChanged) {
+            syncMediaMetadata();
+        }
+        postPositionUpdate(spec.chapterIndex, spec.paragraphIndex, spec.sentenceIndex, utteranceId);
+        saveCurrentProgress(false);
     }
 
     private void postPositionUpdate(int chapIdx, int paraIdx, int sentIdx, String utteranceId) {
