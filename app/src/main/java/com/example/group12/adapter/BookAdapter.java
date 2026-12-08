@@ -16,10 +16,9 @@ import com.example.group12.LibrarySettingsActivity;
 import com.example.group12.R;
 import com.example.group12.api.Book;
 import com.example.group12.db.entity.ReadingProgress;
+import com.example.group12.util.LibrarySortUtils;
 
-import java.text.Collator;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -52,8 +51,9 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
     private final List<BookGroup> groupList = new ArrayList<>();
     private boolean grouped = false;
 
-    // Map luu tien do doc theo bookId
+    // Map luu tien do doc theo bookId va moc thoi gian doc gan nhat
     private Map<Integer, ReadingProgress> progressMap = new HashMap<>();
+    private Map<Integer, Long> lastReadMap = new HashMap<>();
 
     private int currentDisplayMode = VIEW_TYPE_GRID;
     private int currentSortType = SORT_NEWEST;
@@ -93,7 +93,18 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
 
     public void setProgressMap(Map<Integer, ReadingProgress> progressMap) {
         this.progressMap = progressMap != null ? progressMap : new HashMap<>();
-        notifyDataSetChanged();
+        if (currentSortType == SORT_RECENT_READ && (grouped ? !allGroups.isEmpty() : !allBooks.isEmpty())) {
+            applyFilterAndSort();
+        } else {
+            notifyDataSetChanged();
+        }
+    }
+
+    public void setLastReadMap(Map<Integer, Long> lastReadMap) {
+        this.lastReadMap = lastReadMap != null ? lastReadMap : new HashMap<>();
+        if (currentSortType == SORT_RECENT_READ && (grouped ? !allGroups.isEmpty() : !allBooks.isEmpty())) {
+            applyFilterAndSort();
+        }
     }
 
     // Loc sach theo loai (Tat ca, Audio, Offline, Cong dong, Yeu thich)
@@ -204,44 +215,7 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
             }
         }
 
-        Collator collator = Collator.getInstance(Locale.forLanguageTag("vi-VN"));
-        collator.setStrength(Collator.PRIMARY);
-
-        switch (currentSortType) {
-            case SORT_OLDEST:
-                Collections.sort(bookList, (b1, b2) -> Integer.compare(b1.getBookID(), b2.getBookID()));
-                break;
-            case SORT_TITLE_AZ:
-                Collections.sort(bookList, (b1, b2) -> {
-                    String t1 = b1.getTitle() == null ? "" : b1.getTitle();
-                    String t2 = b2.getTitle() == null ? "" : b2.getTitle();
-                    return collator.compare(t1, t2);
-                });
-                break;
-            case SORT_AUTHOR_AZ:
-                Collections.sort(bookList, (b1, b2) -> {
-                    String a1 = b1.getAuthor() == null ? "" : b1.getAuthor();
-                    String a2 = b2.getAuthor() == null ? "" : b2.getAuthor();
-                    return collator.compare(a1, a2);
-                });
-                break;
-            case SORT_RECENT_READ:
-                if (context != null) {
-                    SharedPreferences prefs = context.getSharedPreferences("reading_history_prefs", Context.MODE_PRIVATE);
-                    Collections.sort(bookList, (b1, b2) -> {
-                        long t1 = prefs.getLong("last_read_" + b1.getBookID(), 0);
-                        long t2 = prefs.getLong("last_read_" + b2.getBookID(), 0);
-                        return Long.compare(t2, t1);
-                    });
-                } else {
-                    Collections.sort(bookList, (b1, b2) -> Integer.compare(b2.getBookID(), b1.getBookID()));
-                }
-                break;
-            case SORT_NEWEST:
-            default:
-                Collections.sort(bookList, (b1, b2) -> Integer.compare(b2.getBookID(), b1.getBookID()));
-                break;
-        }
+        LibrarySortUtils.sortBooks(bookList, currentSortType, progressMap, lastReadMap);
 
         notifyDataSetChanged();
     }
@@ -285,13 +259,7 @@ public class BookAdapter extends RecyclerView.Adapter<BookAdapter.BookViewHolder
                 }
             }
         }
-        Collator collator = Collator.getInstance(Locale.getDefault());
-        collator.setStrength(Collator.PRIMARY);
-        groupList.sort((g1, g2) -> {
-            String t1 = (g1.representative != null && g1.representative.getTitle() != null) ? g1.representative.getTitle() : "";
-            String t2 = (g2.representative != null && g2.representative.getTitle() != null) ? g2.representative.getTitle() : "";
-            return collator.compare(t1, t2);
-        });
+        LibrarySortUtils.sortGroups(groupList, currentSortType, progressMap, lastReadMap);
         notifyDataSetChanged();
     }
 

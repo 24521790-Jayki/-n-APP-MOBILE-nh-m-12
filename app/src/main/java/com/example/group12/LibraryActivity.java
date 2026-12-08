@@ -765,11 +765,25 @@ public class LibraryActivity extends BaseActivity {
             BookRepository repo = BookRepository.getInstance(getApplicationContext());
             List<BookEntity> localEntities = db.bookDao().getAllBooksSync();
             List<com.example.group12.db.entity.ReadingProgress> progressList = db.readingProgressDao().getAllProgressSync();
+            List<com.example.group12.db.entity.ReadingSession> sessionList =
+                    db.readingSessionDao().getSessionsInRange(0L, Long.MAX_VALUE);
 
             Map<Integer, com.example.group12.db.entity.ReadingProgress> progressMap = new java.util.HashMap<>();
+            Map<Integer, Long> lastReadMap = new java.util.HashMap<>();
             if (progressList != null) {
                 for (com.example.group12.db.entity.ReadingProgress p : progressList) {
                     progressMap.put(p.getBookId(), p);
+                    if (p.getUpdatedAt() > 0L) {
+                        lastReadMap.merge(p.getBookId(), p.getUpdatedAt(), Math::max);
+                    }
+                }
+            }
+            if (sessionList != null) {
+                for (com.example.group12.db.entity.ReadingSession s : sessionList) {
+                    long ts = s.getCreatedAt() > 0L ? s.getCreatedAt() : s.getDate();
+                    if (ts > 0L) {
+                        lastReadMap.merge(s.getBookId(), ts, Math::max);
+                    }
                 }
             }
 
@@ -781,10 +795,17 @@ public class LibraryActivity extends BaseActivity {
             }
 
             for (Book b : serverBooks) {
+                BookEntity matched = localMap.get(b.getBookID());
+                if ((b.getCreatedAt() == null || b.getCreatedAt().trim().isEmpty()) && matched != null) {
+                    if (matched.getCreatedAt() != null && !matched.getCreatedAt().trim().isEmpty()) {
+                        b.setCreatedAt(matched.getCreatedAt().trim());
+                    } else if (matched.getLastUpdated() > 0L) {
+                        b.setCreatedAt(String.valueOf(matched.getLastUpdated()));
+                    }
+                }
                 repo.enrichBookFromEpubCache(b);
                 if (com.example.group12.util.BookCoverHelper.resolveGlideModel(b.getCoverImagePath()) == null) {
                     String resolvedCover = null;
-                    BookEntity matched = localMap.get(b.getBookID());
                     if (matched != null && matched.getCoverImagePath() != null
                             && !matched.getCoverImagePath().trim().isEmpty()) {
                         resolvedCover = matched.getCoverImagePath().trim();
@@ -828,6 +849,11 @@ public class LibraryActivity extends BaseActivity {
                         localBook.setCoverImagePath((entity.getCoverImagePath() != null && !entity.getCoverImagePath().trim().isEmpty())
                                 ? entity.getCoverImagePath()
                                 : (meta != null ? meta.coverPath : null));
+                        localBook.setCreatedAt(
+                                (entity.getCreatedAt() != null && !entity.getCreatedAt().trim().isEmpty())
+                                        ? entity.getCreatedAt().trim()
+                                        : (entity.getLastUpdated() > 0L ? String.valueOf(entity.getLastUpdated()) : null));
+                        localBook.setUpdatedAt(entity.getUpdatedAt());
                         localBook.setSeriesName(entity.getSeriesName());
                         localBook.setSeriesIndex(entity.getSeriesIndex());
                         allBooks.add(localBook);
@@ -838,6 +864,7 @@ public class LibraryActivity extends BaseActivity {
             runOnUiThread(() -> {
                 bookAdapter.setOnGroupClickListener(grp -> showSeriesVolumes(grp));
                 bookAdapter.setProgressMap(progressMap);
+                bookAdapter.setLastReadMap(lastReadMap);
                 bookAdapter.setGroups(buildGroups(allBooks));
                 updateBookCount();
             });
