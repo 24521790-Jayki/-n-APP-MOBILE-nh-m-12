@@ -224,6 +224,117 @@ public class EpubContentParserTest {
                 .anyMatch(p -> p.getFullText() != null && p.getFullText().contains("Second chapter paragraph")));
     }
 
+    @Test
+    public void resolveCoverImage_overwritesStaleCoverAndCleansDifferentExtension() throws Exception {
+        File assetsDir = tempFolder.newFolder("shared_assets");
+        File epubA = tempFolder.newFile("book_old.epub");
+        File epubB = tempFolder.newFile("book_new.epub");
+
+        byte[] oldCover = new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x01, 0x02, 0x03};
+        byte[] newCover = new byte[]{
+                (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+                0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x00
+        };
+
+        writeSimpleCoverEpub(epubA, "Old Book", "cover.jpg", "image/jpeg", oldCover);
+        writeSimpleCoverEpub(epubB, "New Book", "cover.png", "image/png", newCover);
+
+        BookContent parsedOld = EpubContentParser.parse(epubA, 28, assetsDir);
+        assertNotNull(parsedOld.getCoverImagePath());
+        File oldCoverFile = new File(parsedOld.getCoverImagePath());
+        assertTrue(oldCoverFile.exists());
+        assertEquals(oldCover.length, oldCoverFile.length());
+
+        // Same extension overwrite check: replace cover.jpg with a larger jpg
+        File epubA2 = tempFolder.newFile("book_old_updated.epub");
+        byte[] updatedJpgCover = new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F};
+        writeSimpleCoverEpub(epubA2, "Updated Book", "cover.jpg", "image/jpeg", updatedJpgCover);
+
+        BookContent parsedUpdated = EpubContentParser.parse(epubA2, 28, assetsDir);
+        File updatedCoverFile = new File(parsedUpdated.getCoverImagePath());
+        assertTrue(updatedCoverFile.exists());
+        assertEquals("Existing cover.jpg must be overwritten rather than skipped",
+                updatedJpgCover.length, updatedCoverFile.length());
+
+        // Different extension check: cover.png replaces cover.jpg and cleans up stale cover.jpg
+        BookContent parsedNew = EpubContentParser.parse(epubB, 28, assetsDir);
+        File newCoverFile = new File(parsedNew.getCoverImagePath());
+        assertTrue(newCoverFile.exists());
+        assertTrue(newCoverFile.getName().endsWith(".png"));
+        assertEquals(newCover.length, newCoverFile.length());
+        assertFalse("Stale cover.jpg must be removed when replaced by cover.png", oldCoverFile.exists());
+    }
+
+    @Test
+    public void resolveCoverImage_supportsGuideCoverWithSvgImage() throws Exception {
+        File assetsDir = tempFolder.newFolder("svg_guide_assets");
+        File epub = tempFolder.newFile("svg_cover.epub");
+        byte[] imgBytes = new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x42, 0x43, 0x44};
+
+        try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(epub))) {
+            writeEntry(zos, "META-INF/container.xml",
+                    "<container version=\"1.0\" xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\">" +
+                    "  <rootfiles><rootfile full-path=\"OEBPS/content.opf\" media-type=\"application/oebps-package+xml\"/></rootfiles>" +
+                    "</container>");
+            writeEntry(zos, "OEBPS/content.opf",
+                    "<package xmlns=\"http://www.idpf.org/2007/opf\" version=\"2.0\">" +
+                    "  <metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\">" +
+                    "    <dc:title>SVG Cover Book</dc:title>" +
+                    "    <dc:creator>Author X</dc:creator>" +
+                    "  </metadata>" +
+                    "  <manifest>" +
+                    "    <item id=\"titlepage\" href=\"title.xhtml\" media-type=\"application/xhtml+xml\"/>" +
+                    "    <item id=\"art1\" href=\"img/front_art.jpg\" media-type=\"image/jpeg\"/>" +
+                    "    <item id=\"ch1\" href=\"ch1.xhtml\" media-type=\"application/xhtml+xml\"/>" +
+                    "  </manifest>" +
+                    "  <spine><itemref idref=\"ch1\"/></spine>" +
+                    "  <guide><reference type=\"cover\" title=\"Cover\" href=\"title.xhtml\"/></guide>" +
+                    "</package>");
+            writeEntry(zos, "OEBPS/title.xhtml",
+                    "<html xmlns=\"http://www.w3.org/1999/xhtml\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">" +
+                    "<body><svg><image xlink:href=\"img/front_art.jpg\"/></svg></body></html>");
+            writeEntry(zos, "OEBPS/ch1.xhtml",
+                    "<html><body><h1>Chapter 1</h1><p>Body text inside chapter one.</p></body></html>");
+            writeBinaryEntry(zos, "OEBPS/img/front_art.jpg", imgBytes);
+        }
+
+        BookContent parsed = EpubContentParser.parse(epub, 303, assetsDir);
+        assertNotNull(parsed.getCoverImagePath());
+        File cover = new File(parsed.getCoverImagePath());
+        assertTrue(cover.exists());
+        assertEquals(imgBytes.length, cover.length());
+    }
+
+    private void writeSimpleCoverEpub(
+            File target,
+            String title,
+            String coverHref,
+            String coverMediaType,
+            byte[] coverBytes
+    ) throws IOException {
+        try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(target))) {
+            writeEntry(zos, "META-INF/container.xml",
+                    "<container version=\"1.0\" xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\">" +
+                    "  <rootfiles><rootfile full-path=\"EPUB/package.opf\" media-type=\"application/oebps-package+xml\"/></rootfiles>" +
+                    "</container>");
+            writeEntry(zos, "EPUB/package.opf",
+                    "<package xmlns=\"http://www.idpf.org/2007/opf\" version=\"3.0\">" +
+                    "  <metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\">" +
+                    "    <dc:title>" + title + "</dc:title>" +
+                    "    <dc:creator>Author</dc:creator>" +
+                    "  </metadata>" +
+                    "  <manifest>" +
+                    "    <item id=\"cov\" href=\"" + coverHref + "\" properties=\"cover-image\" media-type=\"" + coverMediaType + "\"/>" +
+                    "    <item id=\"ch1\" href=\"ch1.xhtml\" media-type=\"application/xhtml+xml\"/>" +
+                    "  </manifest>" +
+                    "  <spine><itemref idref=\"ch1\"/></spine>" +
+                    "</package>");
+            writeEntry(zos, "EPUB/ch1.xhtml",
+                    "<html><body><h1>Ch1</h1><p>Content of " + title + ".</p></body></html>");
+            writeBinaryEntry(zos, "EPUB/" + coverHref, coverBytes);
+        }
+    }
+
     private void writeEntry(ZipOutputStream zos, String path, String content) throws IOException {
         writeBinaryEntry(zos, path, content.getBytes(StandardCharsets.UTF_8));
     }

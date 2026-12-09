@@ -1,7 +1,6 @@
 package com.example.group12.adapter;
 
 import android.content.res.ColorStateList;
-import android.graphics.drawable.Drawable;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -11,16 +10,11 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.bumptech.glide.Glide;
-import com.bumptech.glide.load.DataSource;
-import com.bumptech.glide.load.engine.GlideException;
-import com.bumptech.glide.request.RequestListener;
-import com.bumptech.glide.request.target.Target;
 import com.example.group12.R;
+import com.example.group12.util.BookCoverHelper;
 import com.example.group12.util.LanguageManager;
 import com.google.android.material.color.MaterialColors;
 
@@ -287,40 +281,7 @@ public class AudioLibraryAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
         String clean = title != null ? title.trim() : "";
         String initial = clean.isEmpty() ? "BK" : clean.substring(0, Math.min(2, clean.length())).toUpperCase(Locale.getDefault());
         tvInitial.setText(initial);
-
-        if (coverPath == null || coverPath.trim().isEmpty()) {
-            tvInitial.setVisibility(View.VISIBLE);
-            iv.setImageDrawable(null);
-            return;
-        }
-        String trimmed = coverPath.trim();
-        Object model;
-        if (trimmed.startsWith("content://") || trimmed.startsWith("file://")) {
-            model = trimmed;
-        } else {
-            model = com.example.group12.util.BookCoverHelper.resolveGlideModel(trimmed);
-            if (model == null) {
-                tvInitial.setVisibility(View.VISIBLE);
-                iv.setImageDrawable(null);
-                return;
-            }
-        }
-        Glide.with(iv.getContext())
-                .load(model)
-                .listener(new RequestListener<Drawable>() {
-                    @Override
-                    public boolean onLoadFailed(@Nullable GlideException e, Object m, @NonNull Target<Drawable> t, boolean isFirst) {
-                        tvInitial.setVisibility(View.VISIBLE);
-                        return false;
-                    }
-
-                    @Override
-                    public boolean onResourceReady(@NonNull Drawable r, @NonNull Object m, Target<Drawable> t, @NonNull DataSource ds, boolean isFirst) {
-                        tvInitial.setVisibility(View.GONE);
-                        return false;
-                    }
-                })
-                .into(iv);
+        BookCoverHelper.loadCoverWithPresetFallback(iv, tvInitial, coverPath);
     }
 
     static class HeroViewHolder extends RecyclerView.ViewHolder {

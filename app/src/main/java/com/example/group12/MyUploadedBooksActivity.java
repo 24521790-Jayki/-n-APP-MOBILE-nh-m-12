@@ -23,6 +23,7 @@ import com.example.group12.util.AppExecutors;
 import com.example.group12.util.BaseActivity;
 import com.example.group12.util.UploadedBooksTracker;
 import com.google.android.material.color.MaterialColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
@@ -100,24 +101,70 @@ public class MyUploadedBooksActivity extends BaseActivity {
             filterBooks("pending");
         });
 
-        adapter.setOnItemClickListener(item -> {
-            Intent intent = new Intent(MyUploadedBooksActivity.this, BookDetailActivity.class);
-            if (item.getBookId() > 0) {
-                intent.putExtra("book_id", item.getBookId());
-            }
-            intent.putExtra("book_title", item.getTitle());
-            intent.putExtra("book_author", item.getAuthor());
-            intent.putExtra("book_category", item.getCategoryName());
-            intent.putExtra("book_description", item.getDescription());
-            intent.putExtra("book_epub_path", item.getEpubStoragePath());
-            startActivity(intent);
-        });
+        adapter.setOnItemClickListener(this::openBookDetail);
+        adapter.setOnMoreClickListener(this::showBookActionDialog);
+        updateAdminUi();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        updateAdminUi();
         loadMyUploadedBooks();
+    }
+
+    private void updateAdminUi() {
+        boolean isAdmin = sessionManager != null && sessionManager.isAdmin();
+        binding.btnAddBook.setVisibility(isAdmin ? View.VISIBLE : View.GONE);
+        if (adapter != null) {
+            adapter.setShowMoreButton(isAdmin);
+        }
+    }
+
+    private void showBookActionDialog(MyUploadedBookItem item) {
+        if (sessionManager == null || !sessionManager.isAdmin()) {
+            openBookDetail(item);
+            return;
+        }
+        String[] actions = {
+                getString(R.string.uploaded_item_action_detail),
+                getString(R.string.uploaded_item_action_edit)
+        };
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.uploaded_item_action_title))
+                .setItems(actions, (dialog, which) -> {
+                    if (which == 0) {
+                        openBookDetail(item);
+                    } else {
+                        openEditBook(item);
+                    }
+                })
+                .show();
+    }
+
+    private void openBookDetail(MyUploadedBookItem item) {
+        Intent intent = new Intent(MyUploadedBooksActivity.this, BookDetailActivity.class);
+        if (item.getBookId() > 0) {
+            intent.putExtra("book_id", item.getBookId());
+        }
+        intent.putExtra("book_title", item.getTitle());
+        intent.putExtra("book_author", item.getAuthor());
+        intent.putExtra("book_category", item.getCategoryName());
+        intent.putExtra("book_description", item.getDescription());
+        intent.putExtra("book_epub_path", item.getEpubStoragePath());
+        startActivity(intent);
+    }
+
+    private void openEditBook(MyUploadedBookItem item) {
+        Intent intent = new Intent(MyUploadedBooksActivity.this, UploadBookActivity.class);
+        intent.putExtra("bookId", item.getBookId());
+        intent.putExtra("bookTitle", item.getTitle());
+        intent.putExtra("bookAuthor", item.getAuthor());
+        intent.putExtra("bookDescription", item.getDescription());
+        intent.putExtra("categoryId", item.getCategoryId());
+        intent.putExtra("bookLanguage", item.getLanguage());
+        intent.putExtra("epubOriginalName", item.getEpubOriginalName());
+        startActivity(intent);
     }
 
     private void loadMyUploadedBooks() {
@@ -163,16 +210,24 @@ public class MyUploadedBooksActivity extends BaseActivity {
                                     : getString(R.string.unknown_author);
                             String initial = buildInitial(title);
                             String dateStr = formatDate(b.getCreatedAt());
+                            boolean hasEpub = b.getEpubStoragePath() != null && !b.getEpubStoragePath().trim().isEmpty();
+                            String status = hasEpub ? "approved" : "no_epub";
+                            String serverDesc = b.getServerDescription() != null
+                                    ? b.getServerDescription()
+                                    : b.getDescription();
                             built.add(new MyUploadedBookItem(
                                     b.getBookID(),
                                     title,
                                     author,
                                     dateStr,
-                                    "approved",
+                                    status,
                                     initial,
                                     b.getCategoryName(),
-                                    b.getDescription(),
-                                    b.getEpubStoragePath()
+                                    serverDesc,
+                                    b.getEpubStoragePath(),
+                                    b.getCategoryID(),
+                                    b.getLanguage(),
+                                    b.getEpubOriginalName()
                             ));
                         }
                     }

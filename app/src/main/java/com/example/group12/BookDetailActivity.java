@@ -37,8 +37,10 @@ public class BookDetailActivity extends BaseActivity {
     private String initialIntentTitle = "";
     private String initialIntentAuthor = "";
     private String bookEpubPath = "";
+    private Long bookEpubSizeBytes = null;
     private String bookCoverPath = "";
     private SharedPreferences favPrefs;
+    private boolean skipNextResumeRefresh = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -63,6 +65,8 @@ public class BookDetailActivity extends BaseActivity {
         initialIntentTitle = bookTitle != null ? bookTitle : "";
         initialIntentAuthor = bookAuthor != null ? bookAuthor : "";
         bookEpubPath = getIntent().getStringExtra("book_epub_path");
+        long rawEpubSize = getIntent().getLongExtra("book_epub_size", -1L);
+        bookEpubSizeBytes = rawEpubSize > 0L ? rawEpubSize : null;
         bookCoverPath = getIntent().getStringExtra("book_cover_path");
         String category = getIntent().getStringExtra("book_category");
         String description = getIntent().getStringExtra("book_description");
@@ -86,9 +90,6 @@ public class BookDetailActivity extends BaseActivity {
         }
 
         BookCoverHelper.loadCoverInto(binding.imgBookCover, binding.tvBookCoverTitle, bookTitle, bookCoverPath);
-        if (bookId != -1) {
-            resolveAndLoadCachedMetadata(bookId);
-        }
 
         // Tải trạng thái yêu thích đã lưu
         if (bookId != -1) {
@@ -96,10 +97,13 @@ public class BookDetailActivity extends BaseActivity {
             updateFavoriteIcon();
         }
 
-        // Tải danh sách chương chi cho sach server (bookId > 0)
+        // Tải danh sách chương chi cho sach server (bookId > 0) va đồng bộ/tải EPUB tuần tự
         if (bookId > 0) {
             loadBookChapters(bookId);
-            preloadEpubCache(bookId);
+        }
+        if (bookId != -1) {
+            skipNextResumeRefresh = true;
+            loadMetadataAndEnsureEpub(bookId);
         }
 
         // Nút Quay lại
@@ -130,6 +134,9 @@ public class BookDetailActivity extends BaseActivity {
             if (bookEpubPath != null && !bookEpubPath.isEmpty()) {
                 intent.putExtra("book_epub_path", bookEpubPath);
             }
+            if (bookEpubSizeBytes != null && bookEpubSizeBytes > 0L) {
+                intent.putExtra("book_epub_size", bookEpubSizeBytes);
+            }
             if (bookCoverPath != null && !bookCoverPath.isEmpty()) {
                 intent.putExtra("book_cover_path", bookCoverPath);
             }
@@ -154,20 +161,60 @@ public class BookDetailActivity extends BaseActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (bookId != -1) {
+        if (skipNextResumeRefresh) {
+            skipNextResumeRefresh = false;
+        } else if (bookId != -1) {
             resolveAndLoadCachedMetadata(bookId);
         }
     }
 
-    private void resolveAndLoadCachedMetadata(int id) {
+    private void loadMetadataAndEnsureEpub(int id) {
         AppExecutors.getInstance().io().execute(() -> {
             BookRepository repo = BookRepository.getInstance(getApplicationContext());
+            boolean invalidated = id > 0 && repo.syncServerBookFingerprint(id, bookEpubPath, bookEpubSizeBytes);
             BookRepository.CachedEpubMetadata meta = repo.ensureMetadataExtractedFromEpub(id);
             String fallbackCover = meta != null && !meta.coverPath.isEmpty()
                     ? meta.coverPath
                     : repo.getCachedCoverPath(id);
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
+                if (invalidated && !BookCoverHelper.isRemoteHttpUrl(bookCoverPath)) {
+                    bookCoverPath = "";
+                }
+                applyExtractedMetadataToUi(meta, fallbackCover);
+            });
+
+            if (id > 0 && !repo.isEpubDownloaded(id)) {
+                repo.downloadEpub(id, bookEpubPath, bookEpubSizeBytes, new BookRepository.DownloadCallback() {
+                    @Override
+                    public void onSuccess(File file) {
+                        BookRepository.CachedEpubMetadata updatedMeta = repo.ensureMetadataExtractedFromEpub(id);
+                        runOnUiThread(() -> {
+                            if (isFinishing() || isDestroyed()) return;
+                            applyExtractedMetadataToUi(updatedMeta, updatedMeta != null ? updatedMeta.coverPath : null);
+                        });
+                    }
+
+                    @Override
+                    public void onError(String message) {}
+                });
+            }
+        });
+    }
+
+    private void resolveAndLoadCachedMetadata(int id) {
+        AppExecutors.getInstance().io().execute(() -> {
+            BookRepository repo = BookRepository.getInstance(getApplicationContext());
+            boolean invalidated = id > 0 && repo.syncServerBookFingerprint(id, bookEpubPath, bookEpubSizeBytes);
+            BookRepository.CachedEpubMetadata meta = repo.ensureMetadataExtractedFromEpub(id);
+            String fallbackCover = meta != null && !meta.coverPath.isEmpty()
+                    ? meta.coverPath
+                    : repo.getCachedCoverPath(id);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (invalidated && !BookCoverHelper.isRemoteHttpUrl(bookCoverPath)) {
+                    bookCoverPath = "";
+                }
                 applyExtractedMetadataToUi(meta, fallbackCover);
             });
         });
@@ -208,13 +255,22 @@ public class BookDetailActivity extends BaseActivity {
             }
         }
         String candidateCover = (meta != null && !meta.coverPath.isEmpty()) ? meta.coverPath : fallbackCover;
+        boolean currentValid = BookCoverHelper.resolveGlideModel(bookCoverPath) != null;
+        boolean currentRemote = BookCoverHelper.isRemoteHttpUrl(bookCoverPath);
         if (candidateCover != null && !candidateCover.isEmpty()
-                && BookCoverHelper.resolveGlideModel(bookCoverPath) == null) {
-            bookCoverPath = candidateCover;
+                && BookCoverHelper.resolveGlideModel(candidateCover) != null) {
+            if (!currentValid || !currentRemote) {
+                bookCoverPath = candidateCover;
+                coverNeedsReload = true;
+            }
+        } else if (!currentValid) {
+            bookCoverPath = "";
             coverNeedsReload = true;
         }
-        if (coverNeedsReload || (meta != null && com.example.group12.parser.EpubContentParser.isUsableTitle(meta.title))) {
+        if (coverNeedsReload) {
             BookCoverHelper.loadCoverInto(binding.imgBookCover, binding.tvBookCoverTitle, bookTitle, bookCoverPath);
+        } else if (meta != null && com.example.group12.parser.EpubContentParser.isUsableTitle(meta.title)) {
+            binding.tvBookCoverTitle.setText(bookTitle != null ? bookTitle : "");
         }
     }
 
@@ -234,43 +290,15 @@ public class BookDetailActivity extends BaseActivity {
         if (bookEpubPath != null && !bookEpubPath.isEmpty()) {
             intent.putExtra("book_epub_path", bookEpubPath);
         }
+        if (bookEpubSizeBytes != null && bookEpubSizeBytes > 0L) {
+            intent.putExtra("book_epub_size", bookEpubSizeBytes);
+        }
         if (bookCoverPath != null && !bookCoverPath.isEmpty()) {
             intent.putExtra("book_cover_path", bookCoverPath);
         }
         intent.putExtra("chapter_number", chapterNumber);
         intent.putExtra("chapter_title", chapterTitle);
         startActivity(intent);
-    }
-
-    private void preloadEpubCache(int bookId) {
-        if (bookId <= 0) return;
-        AppExecutors.getInstance().io().execute(() -> {
-            try {
-                BookRepository repo = BookRepository.getInstance(this);
-                if (!repo.isEpubDownloaded(bookId)) {
-                    repo.downloadEpub(bookId, bookEpubPath, new BookRepository.DownloadCallback() {
-                        @Override
-                        public void onSuccess(File file) {
-                            BookRepository.CachedEpubMetadata meta = repo.ensureMetadataExtractedFromEpub(bookId);
-                            runOnUiThread(() -> {
-                                if (isFinishing() || isDestroyed()) return;
-                                applyExtractedMetadataToUi(meta, meta != null ? meta.coverPath : null);
-                            });
-                        }
-
-                        @Override
-                        public void onError(String message) {}
-                    });
-                } else {
-                    BookRepository.CachedEpubMetadata meta = repo.ensureMetadataExtractedFromEpub(bookId);
-                    runOnUiThread(() -> {
-                        if (isFinishing() || isDestroyed()) return;
-                        applyExtractedMetadataToUi(meta, meta != null ? meta.coverPath : null);
-                    });
-                }
-            } catch (Exception ignored) {
-            }
-        });
     }
 
     private void loadBookChapters(int id) {

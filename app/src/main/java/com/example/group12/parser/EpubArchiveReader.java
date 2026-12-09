@@ -373,27 +373,56 @@ public class EpubArchiveReader implements Closeable {
     }
 
     /**
-     * Extracts a single specific entry (such as the cover image) directly to destFile.
+     * Extracts a single specific entry (such as the cover image) directly to destFile atomically.
      */
     public boolean extractEntryToFile(String archivePath, File destFile) {
         if (archivePath == null || destFile == null) return false;
         ZipEntry entry = findEntry(archivePath);
         if (entry == null) return false;
+        File tempFile = null;
         try {
             File parent = destFile.getParentFile();
             if (parent != null && !parent.exists()) {
                 parent.mkdirs();
             }
-            try (InputStream is = zipFile.getInputStream(entry);
-                 FileOutputStream fos = new FileOutputStream(destFile)) {
+            tempFile = File.createTempFile(".tmp_extract_", ".part", parent);
+            InputStream stream;
+            synchronized (zipFile) {
+                stream = zipFile.getInputStream(entry);
+            }
+            try (InputStream is = stream;
+                 FileOutputStream fos = new FileOutputStream(tempFile)) {
                 byte[] buf = new byte[IO_BUFFER_SIZE];
                 int len;
                 while ((len = is.read(buf)) != -1) {
                     fos.write(buf, 0, len);
                 }
+                fos.flush();
+            }
+            if (!tempFile.exists() || tempFile.length() <= 0) {
+                //noinspection ResultOfMethodCallIgnored
+                tempFile.delete();
+                return false;
+            }
+            if (destFile.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                destFile.delete();
+            }
+            if (!tempFile.renameTo(destFile)) {
+                java.nio.file.Files.copy(
+                        tempFile.toPath(),
+                        destFile.toPath(),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING
+                );
+                //noinspection ResultOfMethodCallIgnored
+                tempFile.delete();
             }
             return destFile.exists() && destFile.length() > 0;
         } catch (IOException e) {
+            if (tempFile != null && tempFile.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                tempFile.delete();
+            }
             return false;
         }
     }

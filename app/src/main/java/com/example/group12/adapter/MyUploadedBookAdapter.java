@@ -4,6 +4,7 @@ import android.content.res.ColorStateList;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -19,13 +20,30 @@ public class MyUploadedBookAdapter extends RecyclerView.Adapter<MyUploadedBookAd
 
     private final List<MyUploadedBookItem> items = new ArrayList<>();
     private OnItemClickListener listener;
+    private OnMoreClickListener moreListener;
+    private boolean showMoreButton = false;
 
     public interface OnItemClickListener {
         void onItemClick(MyUploadedBookItem item);
     }
 
+    public interface OnMoreClickListener {
+        void onMoreClick(MyUploadedBookItem item);
+    }
+
     public void setOnItemClickListener(OnItemClickListener listener) {
         this.listener = listener;
+    }
+
+    public void setOnMoreClickListener(OnMoreClickListener moreListener) {
+        this.moreListener = moreListener;
+    }
+
+    public void setShowMoreButton(boolean showMoreButton) {
+        if (this.showMoreButton != showMoreButton) {
+            this.showMoreButton = showMoreButton;
+            notifyDataSetChanged();
+        }
     }
 
     public void setItems(List<MyUploadedBookItem> newItems) {
@@ -54,7 +72,11 @@ public class MyUploadedBookAdapter extends RecyclerView.Adapter<MyUploadedBookAd
         holder.tvBookCoverInitial.setText(item.getInitial());
 
         boolean isApproved = "approved".equals(item.getStatus()) || "Đã duyệt".equals(item.getStatus());
-        holder.tvBookStatusBadge.setText(ctx.getString(isApproved ? R.string.uploaded_status_approved : R.string.uploaded_status_pending));
+        boolean isNoEpub = "no_epub".equals(item.getStatus());
+        int statusTextRes = isApproved
+                ? R.string.uploaded_status_approved
+                : (isNoEpub ? R.string.uploaded_status_no_epub : R.string.uploaded_status_pending);
+        holder.tvBookStatusBadge.setText(ctx.getString(statusTextRes));
         if (isApproved) {
             holder.tvBookStatusBadge.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.status_success_bg)));
             holder.tvBookStatusBadge.setTextColor(ContextCompat.getColor(ctx, R.color.status_success_fg));
@@ -68,6 +90,13 @@ public class MyUploadedBookAdapter extends RecyclerView.Adapter<MyUploadedBookAd
                 listener.onItemClick(item);
             }
         });
+
+        holder.btnMore.setVisibility(showMoreButton ? View.VISIBLE : View.GONE);
+        holder.btnMore.setOnClickListener(v -> {
+            if (moreListener != null) {
+                moreListener.onMoreClick(item);
+            }
+        });
     }
 
     @Override
@@ -77,6 +106,7 @@ public class MyUploadedBookAdapter extends RecyclerView.Adapter<MyUploadedBookAd
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
         TextView tvBookTitle, tvBookAuthor, tvUploadDate, tvBookStatusBadge, tvBookCoverInitial;
+        ImageView btnMore;
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -85,6 +115,7 @@ public class MyUploadedBookAdapter extends RecyclerView.Adapter<MyUploadedBookAd
             tvUploadDate = itemView.findViewById(R.id.tvUploadDate);
             tvBookStatusBadge = itemView.findViewById(R.id.tvBookStatusBadge);
             tvBookCoverInitial = itemView.findViewById(R.id.tvBookCoverInitial);
+            btnMore = itemView.findViewById(R.id.btnMore);
         }
     }
 }

@@ -1,12 +1,15 @@
 package com.example.group12.api;
 
+import okhttp3.MultipartBody;
 import retrofit2.Call;
 import retrofit2.http.Body;
+import retrofit2.http.DELETE;
 import retrofit2.http.GET;
 import retrofit2.http.Header;
+import retrofit2.http.Multipart;
 import retrofit2.http.POST;
 import retrofit2.http.PUT;
-import retrofit2.http.DELETE;
+import retrofit2.http.Part;
 import retrofit2.http.Path;
 
 public interface BooksApi {
@@ -30,6 +33,15 @@ public interface BooksApi {
             @Header("Authorization") String token,
             @Path("id") int bookId,
             @Body CreateBookRequest request
+    );
+
+    // UPLOAD EPUB: Tai len hoac thay the file EPUB cua sach (Admin)
+    @Multipart
+    @POST("books/{id}/epub")
+    Call<CreateBookResponse> uploadBookEpub(
+            @Header("Authorization") String token,
+            @Path("id") int bookId,
+            @Part MultipartBody.Part epub
     );
 
     @DELETE("books/{id}")

@@ -37,6 +37,8 @@ public class DashboardActivity extends BaseActivity {
     private SessionManager sessionManager;
     private final List<Book> recommendedBooks = new ArrayList<>();
     private BookRepository repository;
+    private boolean skipNextResumeFetch = false;
+    private int recommendedFetchSeq = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -105,6 +107,7 @@ public class DashboardActivity extends BaseActivity {
         });
 
         // Tải danh sách sách gợi ý từ Backend
+        skipNextResumeFetch = true;
         fetchRecommendedBooks();
         
         // Load today's reading time
@@ -135,13 +138,28 @@ public class DashboardActivity extends BaseActivity {
         );
 
         com.example.group12.ui.audio.GlobalAudioMiniBarHelper.attach(this, binding.getRoot());
+
+        updateAdminUploadCardVisibility();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (!recommendedBooks.isEmpty()) {
-            enrichAndRenderRecommendedCovers();
+        updateAdminUploadCardVisibility();
+        if (skipNextResumeFetch) {
+            skipNextResumeFetch = false;
+        } else {
+            fetchRecommendedBooks();
+        }
+    }
+
+    private void updateAdminUploadCardVisibility() {
+        boolean isAdmin = sessionManager != null && sessionManager.isAdmin();
+        binding.cardUpload.setVisibility(isAdmin ? View.VISIBLE : View.GONE);
+        ViewGroup.LayoutParams lp = binding.cardAudio.getLayoutParams();
+        if (lp instanceof ViewGroup.MarginLayoutParams) {
+            ((ViewGroup.MarginLayoutParams) lp).setMarginEnd(isAdmin ? dp(6) : 0);
+            binding.cardAudio.setLayoutParams(lp);
         }
     }
 
@@ -179,6 +197,9 @@ public class DashboardActivity extends BaseActivity {
             if (book.getEpubStoragePath() != null && !book.getEpubStoragePath().isEmpty()) {
                 intent.putExtra("book_epub_path", book.getEpubStoragePath());
             }
+            if (book.getEpubSizeBytes() != null && book.getEpubSizeBytes() > 0L) {
+                intent.putExtra("book_epub_size", book.getEpubSizeBytes());
+            }
             if (book.getCoverImagePath() != null && !book.getCoverImagePath().trim().isEmpty()) {
                 intent.putExtra("book_cover_path", book.getCoverImagePath());
             }
@@ -190,17 +211,19 @@ public class DashboardActivity extends BaseActivity {
         String token = sessionManager.getToken();
         if (token == null || token.isEmpty()) return;
 
+        final int seq = ++recommendedFetchSeq;
         BooksApi booksApi = ApiClient.getClient().create(BooksApi.class);
         booksApi.getBooks("Bearer " + token).enqueue(new Callback<BooksResponse>() {
             @Override
             public void onResponse(Call<BooksResponse> call, Response<BooksResponse> response) {
+                if (seq != recommendedFetchSeq) return;
                 if (response.isSuccessful() && response.body() != null && response.body().isSuccess()) {
                     List<Book> books = response.body().getData();
                     if (books != null && !books.isEmpty()) {
                         recommendedBooks.clear();
                         recommendedBooks.addAll(books);
                         renderRecommendedBooks();
-                        enrichAndRenderRecommendedCovers();
+                        enrichAndRenderRecommendedCovers(seq);
                     }
                 }
             }
@@ -233,7 +256,7 @@ public class DashboardActivity extends BaseActivity {
         }
     }
 
-    private void enrichAndRenderRecommendedCovers() {
+    private void enrichAndRenderRecommendedCovers(int seq) {
         final List<Book> snapshot = new ArrayList<>(recommendedBooks);
         AppExecutors.getInstance().io().execute(() -> {
             boolean updated = false;
@@ -244,7 +267,7 @@ public class DashboardActivity extends BaseActivity {
             }
             if (updated) {
                 runOnUiThread(() -> {
-                    if (!isFinishing() && !isDestroyed()) {
+                    if (!isFinishing() && !isDestroyed() && seq == recommendedFetchSeq) {
                         renderRecommendedBooks();
                     }
                 });

@@ -60,7 +60,26 @@ public class SessionManager {
     }
 
     public boolean isLoggedIn() {
-        return getToken() != null;
+        String token = getToken();
+        return token != null && !token.trim().isEmpty();
+    }
+
+    public boolean isAdmin() {
+        return isLoggedIn() && com.example.group12.util.EpubUploadValidator.isAdminRole(getRole());
+    }
+
+    public void updateUserProfile(String fullName, String email, String role) {
+        SharedPreferences.Editor editor = preferences.edit();
+        if (fullName != null) {
+            editor.putString(KEY_FULL_NAME, fullName);
+        }
+        if (email != null) {
+            editor.putString(KEY_EMAIL, email);
+        }
+        if (role != null) {
+            editor.putString(KEY_ROLE, role);
+        }
+        editor.apply();
     }
 
     public void clearSession() {

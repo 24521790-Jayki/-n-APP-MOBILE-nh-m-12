@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
-import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -21,14 +20,8 @@ import android.widget.SeekBar;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
-import com.bumptech.glide.Glide;
-import com.bumptech.glide.load.DataSource;
-import com.bumptech.glide.load.engine.GlideException;
-import com.bumptech.glide.request.RequestListener;
-import com.bumptech.glide.request.target.Target;
 import com.example.group12.adapter.AudioChapterAdapter;
 import com.example.group12.adapter.AudioTranscriptAdapter;
 import com.example.group12.api.ApiClient;
@@ -912,33 +905,11 @@ public class AudioPlayerActivity extends BaseActivity
         if (fallbackTitle != null && !fallbackTitle.trim().isEmpty()) {
             binding.tvCoverFallbackTitle.setText(fallbackTitle.trim());
         }
-        if (coverPath == null || coverPath.trim().isEmpty()) {
-            binding.layoutCoverFallback.setVisibility(View.VISIBLE);
-            binding.imgBookCover.setImageDrawable(null);
-            return;
-        }
-        String trimmed = coverPath.trim();
-        Object model = (trimmed.startsWith("http://") || trimmed.startsWith("https://")
-                || trimmed.startsWith("content://") || trimmed.startsWith("file://"))
-                ? trimmed
-                : new File(trimmed);
-
-        Glide.with(this)
-                .load(model)
-                .listener(new RequestListener<Drawable>() {
-                    @Override
-                    public boolean onLoadFailed(@Nullable GlideException e, Object m, @NonNull Target<Drawable> t, boolean isFirst) {
-                        binding.layoutCoverFallback.setVisibility(View.VISIBLE);
-                        return false;
-                    }
-
-                    @Override
-                    public boolean onResourceReady(@NonNull Drawable r, @NonNull Object m, Target<Drawable> t, @NonNull DataSource ds, boolean isFirst) {
-                        binding.layoutCoverFallback.setVisibility(View.GONE);
-                        return false;
-                    }
-                })
-                .into(binding.imgBookCover);
+        com.example.group12.util.BookCoverHelper.loadCoverWithPresetFallback(
+                binding.imgBookCover,
+                binding.layoutCoverFallback,
+                coverPath
+        );
     }
 
     private void toggleFavorite() {

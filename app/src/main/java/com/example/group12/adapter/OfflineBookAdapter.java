@@ -10,7 +10,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.bumptech.glide.Glide;
 import com.example.group12.R;
 import com.example.group12.util.LanguageManager;
 import com.google.android.material.button.MaterialButton;
@@ -95,18 +94,11 @@ public class OfflineBookAdapter extends RecyclerView.Adapter<OfflineBookAdapter.
                 ? (item.isAudio ? "AU" : "BK")
                 : trimmed.substring(0, Math.min(2, trimmed.length())).toUpperCase(Locale.getDefault());
         holder.tvCoverInitial.setText(initial);
-
-        Object coverModel = com.example.group12.util.BookCoverHelper.resolveGlideModel(item.coverPath);
-        if (coverModel != null) {
-            holder.ivCover.setVisibility(View.VISIBLE);
-            holder.tvCoverInitial.setVisibility(View.GONE);
-            Glide.with(holder.ivCover).load(coverModel).centerCrop().into(holder.ivCover);
-        } else {
-            Glide.with(holder.ivCover).clear(holder.ivCover);
-            holder.ivCover.setImageDrawable(null);
-            holder.ivCover.setVisibility(View.GONE);
-            holder.tvCoverInitial.setVisibility(View.VISIBLE);
-        }
+        com.example.group12.util.BookCoverHelper.loadCoverWithPresetFallback(
+                holder.ivCover,
+                holder.tvCoverInitial,
+                item.coverPath
+        );
 
         android.content.Context loc = LanguageManager.getLocalizedContext(holder.itemView.getContext());
         if (item.isAudio) {

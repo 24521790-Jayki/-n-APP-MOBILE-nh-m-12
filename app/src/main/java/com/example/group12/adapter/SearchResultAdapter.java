@@ -9,7 +9,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.bumptech.glide.Glide;
 import com.example.group12.R;
 import com.example.group12.util.BookCoverHelper;
 
@@ -52,18 +51,11 @@ public class SearchResultAdapter extends RecyclerView.Adapter<SearchResultAdapte
         holder.tvBookAuthor.setText(item.getAuthor());
         holder.tvBookTag.setText(item.getTag());
         holder.tvBookCoverInitial.setText(item.getInitial());
-
-        Object coverModel = BookCoverHelper.resolveGlideModel(item.getCoverPath());
-        if (holder.ivBookCover != null && coverModel != null) {
-            holder.ivBookCover.setVisibility(View.VISIBLE);
-            holder.tvBookCoverInitial.setVisibility(View.GONE);
-            Glide.with(holder.ivBookCover).load(coverModel).centerCrop().into(holder.ivBookCover);
-        } else if (holder.ivBookCover != null) {
-            Glide.with(holder.ivBookCover).clear(holder.ivBookCover);
-            holder.ivBookCover.setImageDrawable(null);
-            holder.ivBookCover.setVisibility(View.GONE);
-            holder.tvBookCoverInitial.setVisibility(View.VISIBLE);
-        }
+        BookCoverHelper.loadCoverWithPresetFallback(
+                holder.ivBookCover,
+                holder.tvBookCoverInitial,
+                item.getCoverPath()
+        );
 
         holder.itemView.setOnClickListener(v -> {
             if (listener != null) {

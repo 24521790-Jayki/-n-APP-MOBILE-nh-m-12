@@ -1213,9 +1213,22 @@ public class EpubContentParser {
             if (coverMeta != null) {
                 String coverId = coverMeta.attr("content").trim();
                 ManifestItem item = manifestById.get(coverId);
-                if (item != null && item.mediaType.toLowerCase(Locale.ROOT).startsWith("image/")) {
+                if (isImageManifestItem(item)) {
                     coverArchivePath = item.archivePath;
                     coverType = "EPUB2_META";
+                } else if (!coverId.isEmpty()) {
+                    // Fallback: some EPUBs put href or filename in meta[name=cover] content
+                    String opfBase = findOpfDirFromManifest(manifestById);
+                    String resolvedCandidate = EpubArchiveReader.resolveRelativePath(opfBase, coverId);
+                    for (ManifestItem cand : manifestById.values()) {
+                        if (isImageManifestItem(cand) && (cand.archivePath.equalsIgnoreCase(resolvedCandidate)
+                                || cand.rawHref.equalsIgnoreCase(coverId)
+                                || cand.archivePath.toLowerCase(Locale.ROOT).endsWith("/" + coverId.toLowerCase(Locale.ROOT)))) {
+                            coverArchivePath = cand.archivePath;
+                            coverType = "EPUB2_META";
+                            break;
+                        }
+                    }
                 }
             }
         }
@@ -1223,7 +1236,7 @@ public class EpubContentParser {
         // 3. Manifest image item whose id or href contains "cover"
         if (coverArchivePath == null) {
             for (ManifestItem item : manifestById.values()) {
-                if (item.mediaType.toLowerCase(Locale.ROOT).startsWith("image/")
+                if (isImageManifestItem(item)
                         && (item.id.toLowerCase(Locale.ROOT).contains("cover")
                         || item.archivePath.toLowerCase(Locale.ROOT).contains("cover"))) {
                     coverArchivePath = item.archivePath;
@@ -1233,41 +1246,124 @@ public class EpubContentParser {
             }
         }
 
-        // 4. First image inside the first spine document (title/cover XHTML)
-        if (coverArchivePath == null && !spineArchivePaths.isEmpty()) {
-            try {
-                String firstPath = spineArchivePaths.get(0);
-                String html = archive.readEntryText(firstPath);
-                if (html != null) {
-                    if (html.length() > FRONT_MATTER_MAX_CHARS) {
-                        html = html.substring(0, FRONT_MATTER_MAX_CHARS);
-                    }
-                    Document doc = Jsoup.parse(html);
-                    String firstDir = EpubArchiveReader.getParentDirectory(firstPath);
-                    Element img = doc.selectFirst("img[src], image[xlink\\:href], image[href]");
-                    if (img != null) {
-                        String src = extractImageSourceAttr(img);
-                        if (!src.isEmpty()) {
-                            coverArchivePath = EpubArchiveReader.resolveRelativePath(firstDir, src);
-                            coverType = "TITLE_PAGE";
+        // 4. OPF <guide><reference type="cover" href="..."/></guide>
+        if (coverArchivePath == null) {
+            Element guideCover = opfDoc.selectFirst("guide > reference[type~='cover'][href], reference[type='cover'][href]");
+            if (guideCover != null) {
+                String href = guideCover.attr("href").trim();
+                if (!href.isEmpty()) {
+                    String opfBase = findOpfDirFromManifest(manifestById);
+                    String refPath = EpubArchiveReader.resolveRelativePath(opfBase, href);
+                    if (EpubArchiveReader.isImageFile(refPath.toLowerCase(Locale.ROOT))) {
+                        coverArchivePath = refPath;
+                        coverType = "OPF_GUIDE";
+                    } else {
+                        String extractedFromRef = extractFirstImageFromHtmlEntry(archive, refPath);
+                        if (extractedFromRef != null) {
+                            coverArchivePath = extractedFromRef;
+                            coverType = "OPF_GUIDE";
                         }
                     }
                 }
-            } catch (IOException ignored) {
+            }
+        }
+
+        // 5. First image inside the first spine document (title/cover XHTML)
+        if (coverArchivePath == null && !spineArchivePaths.isEmpty()) {
+            String extractedFromSpine = extractFirstImageFromHtmlEntry(archive, spineArchivePaths.get(0));
+            if (extractedFromSpine != null) {
+                coverArchivePath = extractedFromSpine;
+                coverType = "TITLE_PAGE";
+            }
+        }
+
+        // If cover points to an SVG wrapper, unwrap inner bitmap <image> if present
+        if (coverArchivePath != null && coverArchivePath.toLowerCase(Locale.ROOT).endsWith(".svg")) {
+            String innerBitmap = extractFirstImageFromHtmlEntry(archive, coverArchivePath);
+            if (innerBitmap != null && !innerBitmap.toLowerCase(Locale.ROOT).endsWith(".svg")) {
+                coverArchivePath = innerBitmap;
             }
         }
 
         if (coverArchivePath != null && !coverArchivePath.isEmpty()) {
-            String ext = ".jpg";
-            int dot = coverArchivePath.lastIndexOf('.');
-            if (dot > 0 && dot < coverArchivePath.length() - 1) {
-                ext = coverArchivePath.substring(dot).toLowerCase(Locale.ROOT);
-            }
+            String ext = extractSafeCoverExtension(coverArchivePath);
             File coverFile = new File(assetOutputDir, "cover" + ext);
-            if ((coverFile.exists() && coverFile.length() > 0)
-                    || archive.extractEntryToFile(coverArchivePath, coverFile)) {
+            cleanupOtherCoverFiles(assetOutputDir, coverFile.getName());
+            if (archive.extractEntryToFile(coverArchivePath, coverFile)) {
                 metadata.setCoverPath(coverFile.getAbsolutePath());
                 metadata.setCoverType(coverType);
+            }
+        }
+    }
+
+    private static boolean isImageManifestItem(ManifestItem item) {
+        if (item == null) return false;
+        String mt = item.mediaType.toLowerCase(Locale.ROOT);
+        if (mt.startsWith("image/") && !mt.contains("svg")) {
+            return true;
+        }
+        String lowerPath = item.archivePath.toLowerCase(Locale.ROOT);
+        return EpubArchiveReader.isImageFile(lowerPath) && !lowerPath.endsWith(".svg");
+    }
+
+    private static String findOpfDirFromManifest(Map<String, ManifestItem> manifestById) {
+        for (ManifestItem item : manifestById.values()) {
+            if (item.archivePath != null && item.rawHref != null) {
+                String normHref = EpubArchiveReader.normalizeArchivePath(item.rawHref);
+                if (!normHref.isEmpty() && item.archivePath.endsWith(normHref)) {
+                    int prefixLen = item.archivePath.length() - normHref.length();
+                    if (prefixLen > 1 && item.archivePath.charAt(prefixLen - 1) == '/') {
+                        return item.archivePath.substring(0, prefixLen - 1);
+                    }
+                    return "";
+                }
+            }
+        }
+        return "";
+    }
+
+    private static String extractFirstImageFromHtmlEntry(EpubArchiveReader archive, String entryPath) {
+        if (archive == null || entryPath == null || entryPath.isEmpty()) return null;
+        try {
+            String html = archive.readEntryText(entryPath);
+            if (html == null || html.isEmpty()) return null;
+            if (html.length() > FRONT_MATTER_MAX_CHARS) {
+                html = html.substring(0, FRONT_MATTER_MAX_CHARS);
+            }
+            Document doc = Jsoup.parse(html);
+            String entryDir = EpubArchiveReader.getParentDirectory(entryPath);
+            for (Element img : doc.select("img, image")) {
+                String src = extractImageSourceAttr(img);
+                if (!src.isEmpty() && !src.startsWith("data:") && !src.startsWith("http://") && !src.startsWith("https://")) {
+                    return EpubArchiveReader.resolveRelativePath(entryDir, src);
+                }
+            }
+        } catch (IOException ignored) {
+        }
+        return null;
+    }
+
+    private static String extractSafeCoverExtension(String archivePath) {
+        int lastSlash = archivePath.lastIndexOf('/');
+        int dot = archivePath.lastIndexOf('.');
+        if (dot > lastSlash && dot < archivePath.length() - 1) {
+            String candidate = archivePath.substring(dot).toLowerCase(Locale.ROOT);
+            if (".jpg".equals(candidate) || ".jpeg".equals(candidate) || ".png".equals(candidate)
+                    || ".webp".equals(candidate) || ".gif".equals(candidate) || ".bmp".equals(candidate)) {
+                return candidate;
+            }
+        }
+        return ".jpg";
+    }
+
+    private static void cleanupOtherCoverFiles(File assetOutputDir, String keepFileName) {
+        if (assetOutputDir == null || !assetOutputDir.isDirectory()) return;
+        File[] files = assetOutputDir.listFiles();
+        if (files == null) return;
+        for (File f : files) {
+            if (f.isFile() && f.getName().startsWith("cover.") && !f.getName().equals(keepFileName)) {
+                //noinspection ResultOfMethodCallIgnored
+                f.delete();
             }
         }
     }

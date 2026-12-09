@@ -506,6 +506,10 @@ public class BookRepository {
     }
 
     public void downloadEpub(int bookId, String remoteEpubPath, DownloadCallback callback) {
+        downloadEpub(bookId, remoteEpubPath, null, callback);
+    }
+
+    public void downloadEpub(int bookId, String remoteEpubPath, Long remoteEpubSizeBytes, DownloadCallback callback) {
         if (bookId <= 0) {
             if (callback != null) {
                 Context loc = LanguageManager.getLocalizedContext(this.context);
@@ -535,6 +539,8 @@ public class BookRepository {
             String errorMsg = null;
 
             try {
+                syncServerBookFingerprint(bookId, remoteEpubPath, remoteEpubSizeBytes);
+
                 // Neu file da ton tai hop le trong luc cho thi dung ngay
                 if (isEpubDownloaded(bookId)) {
                     ensureMetadataExtractedFromEpub(bookId);
@@ -558,6 +564,7 @@ public class BookRepository {
                             File directFile = tryDownloadDirectUrl(bookId, trimmed);
                             if (directFile != null) {
                                 markBookDownloaded(bookId);
+                                saveServerEpubFingerprint(bookId, remoteEpubPath, remoteEpubSizeBytes);
                                 ensureMetadataExtractedFromEpub(bookId);
                                 resultFile = directFile;
                             }
@@ -578,6 +585,7 @@ public class BookRepository {
                                     try (InputStream is = body.byteStream()) {
                                         File savedFile = saveEpubFromStream(bookId, is);
                                         markBookDownloaded(bookId);
+                                        saveServerEpubFingerprint(bookId, remoteEpubPath, remoteEpubSizeBytes);
                                         ensureMetadataExtractedFromEpub(bookId);
                                         resultFile = savedFile;
                                     }
@@ -665,6 +673,7 @@ public class BookRepository {
         }
 
         if (epubFile.exists()) {
+            //noinspection ResultOfMethodCallIgnored
             epubFile.delete();
         }
         if (!tempFile.renameTo(epubFile)) {
@@ -673,7 +682,16 @@ public class BookRepository {
                     epubFile.toPath(),
                     java.nio.file.StandardCopyOption.REPLACE_EXISTING
             );
+            //noinspection ResultOfMethodCallIgnored
             tempFile.delete();
+        }
+        if (bookId > 0) {
+            deleteRecursively(getAssetsDirForBook(bookId, epubFile));
+            ReaderContentCache.getInstance(context).invalidate(bookId);
+            context.getSharedPreferences("epub_prefs", Context.MODE_PRIVATE).edit()
+                    .remove("epub_meta_ver_" + bookId)
+                    .remove("epub_cover_" + bookId)
+                    .apply();
         }
         return epubFile;
     }
@@ -769,7 +787,7 @@ public class BookRepository {
         return null;
     }
 
-    private static final int META_CACHE_VERSION = 3;
+    private static final int META_CACHE_VERSION = 4;
 
     public static class CachedEpubMetadata {
         public final String title;
@@ -840,6 +858,8 @@ public class BookRepository {
         editor.putString("epub_desc_" + bookId, usableDescription != null ? usableDescription : "");
         if (coverPath != null && !coverPath.isEmpty()) {
             editor.putString("epub_cover_" + bookId, coverPath);
+        } else {
+            editor.remove("epub_cover_" + bookId);
         }
         editor.apply();
 
@@ -864,10 +884,15 @@ public class BookRepository {
                     entity.setDescription(usableDescription);
                     changed = true;
                 }
-                if (coverPath != null && !coverPath.isEmpty()
-                        && (entity.getCoverImagePath() == null || entity.getCoverImagePath().trim().isEmpty())) {
-                    entity.setCoverImagePath(coverPath);
-                    changed = true;
+                if (coverPath != null && !coverPath.isEmpty()) {
+                    String currentEntityCover = entity.getCoverImagePath() != null ? entity.getCoverImagePath().trim() : "";
+                    boolean currentIsHttp = currentEntityCover.startsWith("http://") || currentEntityCover.startsWith("https://");
+                    boolean currentMissing = currentEntityCover.isEmpty()
+                            || (!currentIsHttp && !new File(currentEntityCover).exists());
+                    if (currentMissing || (!currentIsHttp && !coverPath.equals(currentEntityCover))) {
+                        entity.setCoverImagePath(coverPath);
+                        changed = true;
+                    }
                 }
                 if (changed) {
                     bookDao.updateBook(entity);
@@ -953,12 +978,111 @@ public class BookRepository {
                 .trim();
     }
 
+    public static String buildServerEpubFingerprint(String remoteEpubPath, Long remoteEpubSizeBytes) {
+        String normPath = remoteEpubPath != null ? remoteEpubPath.trim() : "";
+        String sizePart = (remoteEpubSizeBytes != null && remoteEpubSizeBytes > 0L)
+                ? String.valueOf(remoteEpubSizeBytes)
+                : "";
+        if (normPath.isEmpty() && sizePart.isEmpty()) {
+            return "";
+        }
+        return normPath + "|" + sizePart;
+    }
+
+    public static boolean isServerEpubCacheStale(
+            long localFileSizeBytes,
+            boolean localFileExists,
+            String storedFingerprint,
+            String remoteEpubPath,
+            Long remoteEpubSizeBytes
+    ) {
+        if (localFileExists && remoteEpubSizeBytes != null && remoteEpubSizeBytes > 0L
+                && localFileSizeBytes != remoteEpubSizeBytes) {
+            return true;
+        }
+        if (storedFingerprint == null || storedFingerprint.trim().isEmpty()) {
+            return false;
+        }
+        String stored = storedFingerprint.trim();
+        String current = buildServerEpubFingerprint(remoteEpubPath, remoteEpubSizeBytes);
+        if (current.isEmpty()) {
+            return false;
+        }
+        int storedSep = stored.lastIndexOf('|');
+        String storedPath = storedSep >= 0 ? stored.substring(0, storedSep) : stored;
+        String storedSize = storedSep >= 0 ? stored.substring(storedSep + 1) : "";
+
+        String normRemotePath = remoteEpubPath != null ? remoteEpubPath.trim() : "";
+        String remoteSizeStr = (remoteEpubSizeBytes != null && remoteEpubSizeBytes > 0L)
+                ? String.valueOf(remoteEpubSizeBytes)
+                : "";
+
+        if (!storedPath.isEmpty() && !normRemotePath.isEmpty() && !storedPath.equals(normRemotePath)) {
+            return true;
+        }
+        return !storedSize.isEmpty() && !remoteSizeStr.isEmpty() && !storedSize.equals(remoteSizeStr);
+    }
+
+    public boolean syncServerBookFingerprint(Book book) {
+        if (book == null || book.getBookID() <= 0) return false;
+        return syncServerBookFingerprint(book.getBookID(), book.getEpubStoragePath(), book.getEpubSizeBytes());
+    }
+
+    public boolean syncServerBookFingerprint(int bookId, String remoteEpubPath, Long remoteEpubSizeBytes) {
+        if (bookId <= 0) return false;
+        try {
+            BookEntity entity = bookDao.getBookSync(bookId);
+            if (entity != null && entity.isLocal()) {
+                return false;
+            }
+        } catch (Exception ignored) {
+        }
+
+        File epubFile = getEpubFile(bookId);
+        boolean localExists = epubFile != null && epubFile.exists();
+        long localSize = localExists ? epubFile.length() : 0L;
+        SharedPreferences prefs = context.getSharedPreferences("epub_prefs", Context.MODE_PRIVATE);
+        String storedFp = prefs.getString("epub_fp_" + bookId, "");
+
+        if (isServerEpubCacheStale(localSize, localExists, storedFp, remoteEpubPath, remoteEpubSizeBytes)) {
+            Log.i(TAG, "Invalidating stale EPUB cache for book " + bookId
+                    + " (localSize=" + localSize + ", serverSize=" + remoteEpubSizeBytes + ")");
+            deleteEpub(bookId);
+            return true;
+        }
+
+        if (localExists && isValidZipEpubFile(epubFile)) {
+            saveServerEpubFingerprint(bookId, remoteEpubPath, remoteEpubSizeBytes);
+        }
+        return false;
+    }
+
+    private void saveServerEpubFingerprint(int bookId, String remoteEpubPath, Long remoteEpubSizeBytes) {
+        if (bookId <= 0) return;
+        String fp = buildServerEpubFingerprint(remoteEpubPath, remoteEpubSizeBytes);
+        if (fp.isEmpty()) return;
+        SharedPreferences prefs = context.getSharedPreferences("epub_prefs", Context.MODE_PRIVATE);
+        String existing = prefs.getString("epub_fp_" + bookId, "");
+        if (!fp.equals(existing)) {
+            prefs.edit().putString("epub_fp_" + bookId, fp).apply();
+        }
+    }
+
     public boolean enrichBookFromEpubCache(Book book) {
         if (book == null || book.getBookID() == 0) return false;
+        boolean invalidated = syncServerBookFingerprint(book);
+        boolean clearedStaleCover = false;
+        if (invalidated && book.getCoverImagePath() != null) {
+            String cp = book.getCoverImagePath().trim();
+            if (!cp.startsWith("http://") && !cp.startsWith("https://")) {
+                book.setCoverImagePath(null);
+                clearedStaleCover = true;
+            }
+        }
         CachedEpubMetadata meta = ensureMetadataExtractedFromEpub(book.getBookID());
-        if (meta == null) return false;
+        if (meta == null) return clearedStaleCover;
 
-        boolean changed = false;
+        boolean changed = clearedStaleCover;
         String originalTitle = book.getTitle();
         String originalAuthor = book.getAuthor();
         boolean hasUsableEpubTitle = EpubContentParser.isUsableTitle(meta.title);
@@ -1151,9 +1275,49 @@ public class BookRepository {
 
     public void deleteEpub(int bookId) {
         File file = getEpubFile(bookId);
-        if (file.exists()) {
+        if (file != null && file.exists()) {
+            //noinspection ResultOfMethodCallIgnored
             file.delete();
         }
+        File assetsDir = getAssetsDirForBook(bookId, file);
+        if (bookId > 0) {
+            deleteRecursively(assetsDir);
+        }
         ReaderContentCache.getInstance(context).invalidate(bookId);
+        context.getSharedPreferences("epub_prefs", Context.MODE_PRIVATE).edit()
+                .remove("epub_downloaded_" + bookId)
+                .remove("epub_meta_ver_" + bookId)
+                .remove("epub_title_" + bookId)
+                .remove("epub_author_" + bookId)
+                .remove("epub_genres_" + bookId)
+                .remove("epub_desc_" + bookId)
+                .remove("epub_cover_" + bookId)
+                .remove("epub_fp_" + bookId)
+                .apply();
+        try {
+            BookEntity entity = bookDao.getBookSync(bookId);
+            if (entity != null && !entity.isLocal() && entity.getCoverImagePath() != null) {
+                String path = entity.getCoverImagePath().trim();
+                if (!path.startsWith("http://") && !path.startsWith("https://")) {
+                    entity.setCoverImagePath(null);
+                    bookDao.updateBook(entity);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static void deleteRecursively(File target) {
+        if (target == null || !target.exists()) return;
+        if (target.isDirectory()) {
+            File[] children = target.listFiles();
+            if (children != null) {
+                for (File child : children) {
+                    deleteRecursively(child);
+                }
+            }
+        }
+        //noinspection ResultOfMethodCallIgnored
+        target.delete();
     }
 }

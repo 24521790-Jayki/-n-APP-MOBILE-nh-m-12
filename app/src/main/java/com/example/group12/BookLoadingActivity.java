@@ -51,6 +51,7 @@ public class BookLoadingActivity extends BaseActivity {
     private String bookTitle = "";
     private String bookAuthor = "";
     private String bookEpubPath = "";
+    private Long bookEpubSizeBytes = null;
     private String bookCoverPath = "";
     private int targetChapterNumber = 1;
     private long startedAtMs = 0L;
@@ -104,6 +105,8 @@ public class BookLoadingActivity extends BaseActivity {
         bookAuthor = a != null ? a.trim() : "";
         String ep = intent.getStringExtra("book_epub_path");
         bookEpubPath = ep != null ? ep.trim() : "";
+        long rawSize = intent.getLongExtra("book_epub_size", -1L);
+        bookEpubSizeBytes = rawSize > 0L ? rawSize : null;
         String cp = intent.getStringExtra("book_cover_path");
         bookCoverPath = cp != null ? cp.trim() : "";
         targetChapterNumber = Math.max(1, intent.getIntExtra("chapter_number", 1));
@@ -185,7 +188,8 @@ public class BookLoadingActivity extends BaseActivity {
                         binding.tvLoadingBookAuthor.setText(finalAuthor);
                         binding.tvLoadingBookAuthor.setVisibility(View.VISIBLE);
                     }
-                    if (finalCover != null && BookCoverHelper.resolveGlideModel(bookCoverPath) == null) {
+                    if (finalCover != null && (BookCoverHelper.resolveGlideModel(bookCoverPath) == null
+                            || !BookCoverHelper.isRemoteHttpUrl(bookCoverPath))) {
                         bookCoverPath = finalCover;
                         applyCoverImage(finalCover);
                     }
@@ -209,20 +213,39 @@ public class BookLoadingActivity extends BaseActivity {
         startedAtMs = System.currentTimeMillis();
         showLoading(getString(R.string.book_loading_preparing), getString(R.string.book_loading_short_wait));
 
-        // 1. Kiểm tra cache trong RAM trước
-        BookContent memCached = contentCache.getFromMemory(bookId);
-        if (memCached != null && memCached.getChapters() != null && !memCached.getChapters().isEmpty()) {
-            onBookReady(memCached);
-            return;
-        }
-
-        // 2. Kiểm tra cache JSON trên đĩa hoặc EPUB cục bộ / tải từ server
         AppExecutors.getInstance().io().execute(() -> {
             if (isCancelled) return;
 
+            if (bookId > 0) {
+                boolean invalidated = bookRepository.syncServerBookFingerprint(bookId, bookEpubPath, bookEpubSizeBytes);
+                if (invalidated && !BookCoverHelper.isRemoteHttpUrl(bookCoverPath)) {
+                    mainHandler.post(() -> {
+                        if (isCancelled || isFinishing() || isDestroyed()) return;
+                        bookCoverPath = "";
+                        applyCoverImage("");
+                    });
+                }
+            }
+
+            // 1. Kiểm tra cache trong RAM trước
+            BookContent memCached = contentCache.getFromMemory(bookId);
+            if (memCached != null && memCached.getChapters() != null && !memCached.getChapters().isEmpty()) {
+                mainHandler.post(() -> {
+                    if (!isCancelled && !isFinishing() && !isDestroyed()) {
+                        onBookReady(memCached);
+                    }
+                });
+                return;
+            }
+
+            // 2. Kiểm tra cache JSON trên đĩa hoặc EPUB cục bộ / tải từ server
             BookContent diskCached = contentCache.getFromDisk(bookId);
             if (diskCached != null) {
-                onBookReady(diskCached);
+                mainHandler.post(() -> {
+                    if (!isCancelled && !isFinishing() && !isDestroyed()) {
+                        onBookReady(diskCached);
+                    }
+                });
                 return;
             }
 
@@ -242,7 +265,7 @@ public class BookLoadingActivity extends BaseActivity {
             }
 
             postStatus(getString(R.string.book_loading_downloading), getString(R.string.book_loading_downloading_hint));
-            bookRepository.downloadEpub(bookId, bookEpubPath, new BookRepository.DownloadCallback() {
+            bookRepository.downloadEpub(bookId, bookEpubPath, bookEpubSizeBytes, new BookRepository.DownloadCallback() {
                 @Override
                 public void onSuccess(File file) {
                     if (isCancelled) return;
@@ -263,7 +286,8 @@ public class BookLoadingActivity extends BaseActivity {
     private void updateCoverFromCacheIfNeeded() {
         String cachedCover = bookRepository.ensureCoverExtractedFromEpub(bookId);
         if (cachedCover != null && !cachedCover.isEmpty()
-                && BookCoverHelper.resolveGlideModel(bookCoverPath) == null) {
+                && (BookCoverHelper.resolveGlideModel(bookCoverPath) == null
+                || !BookCoverHelper.isRemoteHttpUrl(bookCoverPath))) {
             mainHandler.post(() -> {
                 if (isCancelled || isFinishing() || isDestroyed()) return;
                 bookCoverPath = cachedCover;
@@ -422,7 +446,8 @@ public class BookLoadingActivity extends BaseActivity {
         }
         if (content.getCoverImagePath() != null
                 && !content.getCoverImagePath().trim().isEmpty()
-                && BookCoverHelper.resolveGlideModel(bookCoverPath) == null) {
+                && (BookCoverHelper.resolveGlideModel(bookCoverPath) == null
+                || !BookCoverHelper.isRemoteHttpUrl(bookCoverPath))) {
             bookCoverPath = content.getCoverImagePath().trim();
         }
 

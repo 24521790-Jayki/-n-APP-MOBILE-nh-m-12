@@ -39,6 +39,7 @@
                 app:tint="?attr/colorOnSurface" />
 
             <TextView
+                android:id="@+id/tvHeaderTitle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
@@ -77,7 +78,7 @@
             android:paddingEnd="16dp"
             android:paddingBottom="32dp">
 
-            <!-- Khu vực Upload File (Card viền đứt nét) -->
+            <!-- Khu vực Upload File EPUB (Card viền đứt nét) -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardUploadBox"
                 android:layout_width="match_parent"
@@ -103,12 +104,27 @@
                         app:tint="?attr/colorPrimary" />
 
                     <TextView
+                        android:id="@+id/tvUploadPrompt"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
+                        android:gravity="center"
                         android:text="@string/upload_supported_formats"
                         android:textAppearance="?attr/textAppearanceBodySmall"
                         android:textColor="?attr/colorOnSurfaceVariant" />
+
+                    <TextView
+                        android:id="@+id/tvSelectedEpubInfo"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:ellipsize="middle"
+                        android:gravity="center"
+                        android:maxLines="2"
+                        android:textColor="?attr/colorPrimary"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnChooseFile"
@@ -172,6 +188,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="@string/upload_book_title_hint"
+                    android:maxLength="250"
                     android:textColor="?attr/colorOnSurface"
                     android:textColorHint="?attr/colorOnSurfaceVariant"
                     android:textSize="14sp" />
@@ -219,6 +236,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:hint="@string/upload_author_hint"
+                            android:maxLength="200"
                             android:textColor="?attr/colorOnSurface"
                             android:textColorHint="?attr/colorOnSurfaceVariant"
                             android:textSize="14sp" />
@@ -267,6 +285,42 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <!-- Ngôn ngữ -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/upload_language_label"
+                android:textAppearance="?attr/textAppearanceLabelLarge"
+                android:textColor="?attr/colorOnSurface"
+                android:textStyle="bold" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                app:boxBackgroundColor="?attr/colorSurfaceContainerLowest"
+                app:boxCornerRadiusBottomEnd="@dimen/shape_medium"
+                app:boxCornerRadiusBottomStart="@dimen/shape_medium"
+                app:boxCornerRadiusTopEnd="@dimen/shape_medium"
+                app:boxCornerRadiusTopStart="@dimen/shape_medium"
+                app:boxStrokeColor="?attr/colorOutlineVariant"
+                app:hintEnabled="false">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etLanguage"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="@string/upload_language_hint"
+                    android:inputType="text"
+                    android:maxLength="10"
+                    android:singleLine="true"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textColorHint="?attr/colorOnSurfaceVariant"
+                    android:textSize="14sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+
             <!-- Mô tả -->
             <TextView
                 android:layout_width="wrap_content"
@@ -296,19 +350,19 @@
                     android:layout_height="wrap_content"
                     android:gravity="top"
                     android:hint="@string/upload_description_hint"
-                    android:lines="2"
+                    android:lines="3"
                     android:minLines="2"
                     android:textColor="?attr/colorOnSurface"
                     android:textColorHint="?attr/colorOnSurfaceVariant"
                     android:textSize="14sp" />
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Hộp Thông Báo Kiểm Duyệt -->
+            <!-- Hộp Thông Báo Quyền Admin -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                app:cardBackgroundColor="@color/status_warning_bg"
+                app:cardBackgroundColor="?attr/colorSecondaryContainer"
                 app:cardCornerRadius="@dimen/shape_medium"
                 app:cardElevation="0dp"
                 app:strokeWidth="0dp">
@@ -325,7 +379,7 @@
                         android:layout_height="18dp"
                         android:contentDescription="Shield Icon"
                         android:src="@drawable/ic_shield"
-                        app:tint="@color/status_warning_fg" />
+                        app:tint="?attr/colorOnSecondaryContainer" />
 
                     <TextView
                         android:layout_width="0dp"
@@ -333,12 +387,37 @@
                         android:layout_marginStart="8dp"
                         android:layout_weight="1"
                         android:text="@string/upload_moderation_notice"
-                        android:textColor="@color/status_warning_fg"
+                        android:textColor="?attr/colorOnSecondaryContainer"
                         android:textSize="12sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Nút Gửi Duyệt -->
+            <!-- Trạng thái xử lý / upload -->
+            <LinearLayout
+                android:id="@+id/layoutUploadProgress"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <ProgressBar
+                    android:layout_width="20dp"
+                    android:layout_height="20dp" />
+
+                <TextView
+                    android:id="@+id/tvUploadStatus"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:textColor="?attr/colorPrimary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Nút Đăng truyện / Cập nhật -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSubmitReview"
                 android:layout_width="match_parent"
@@ -353,159 +432,17 @@
                 app:cornerRadius="@dimen/shape_extra_large"
                 app:elevation="0dp" />
 
-            <!-- Phần "Sách đã tải lên của bạn" -->
-            <TextView
+            <!-- Nút mở danh sách sách đã đăng -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnViewUploadedBooks"
+                style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:layout_marginBottom="8dp"
-                android:text="@string/upload_recent_section"
-                android:textAppearance="?attr/textAppearanceTitleSmall"
-                android:textColor="?attr/colorOnSurface"
-                android:textStyle="bold" />
-
-            <!-- Item 1 (Đang chờ duyệt) -->
-            <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Group12.CardView.Outlined"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp">
-
-                <RelativeLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:padding="12dp">
-
-                    <ImageView
-                        android:id="@+id/ivFileIcon1"
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
-                        android:layout_alignParentStart="true"
-                        android:layout_centerVertical="true"
-                        android:contentDescription="File Icon"
-                        android:src="@drawable/ic_file_doc"
-                        app:tint="?attr/colorPrimary" />
-
-                    <TextView
-                        android:id="@+id/badgeStatus1"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_alignParentEnd="true"
-                        android:layout_centerVertical="true"
-                        android:background="@drawable/bg_home_indicator"
-                        android:backgroundTint="@color/status_warning_bg"
-                        android:paddingStart="8dp"
-                        android:paddingTop="3dp"
-                        android:paddingEnd="8dp"
-                        android:paddingBottom="3dp"
-                        android:text="@string/uploaded_status_pending"
-                        android:textColor="@color/status_warning_fg"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_centerVertical="true"
-                        android:layout_marginStart="8dp"
-                        android:layout_toStartOf="@id/badgeStatus1"
-                        android:layout_toEndOf="@id/ivFileIcon1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="@string/upload_sample_pending_title"
-                            android:textColor="?attr/colorOnSurface"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="1dp"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="@string/upload_sample_pending_meta"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-                </RelativeLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- Item 2 (Đã duyệt) -->
-            <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Group12.CardView.Outlined"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content">
-
-                <RelativeLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:padding="12dp">
-
-                    <ImageView
-                        android:id="@+id/ivFileIcon2"
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
-                        android:layout_alignParentStart="true"
-                        android:layout_centerVertical="true"
-                        android:contentDescription="File Icon"
-                        android:src="@drawable/ic_file_doc"
-                        app:tint="?attr/colorPrimary" />
-
-                    <TextView
-                        android:id="@+id/badgeStatus2"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_alignParentEnd="true"
-                        android:layout_centerVertical="true"
-                        android:background="@drawable/bg_home_indicator"
-                        android:backgroundTint="@color/status_success_bg"
-                        android:paddingStart="8dp"
-                        android:paddingTop="3dp"
-                        android:paddingEnd="8dp"
-                        android:paddingBottom="3dp"
-                        android:text="@string/uploaded_status_approved"
-                        android:textColor="@color/status_success_fg"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_centerVertical="true"
-                        android:layout_marginStart="8dp"
-                        android:layout_toStartOf="@id/badgeStatus2"
-                        android:layout_toEndOf="@id/ivFileIcon2"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="@string/upload_sample_approved_title"
-                            android:textColor="?attr/colorOnSurface"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="1dp"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="PDF · 06/10/2026"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-                </RelativeLayout>
-            </com.google.android.material.card.MaterialCardView>
+                android:layout_height="44dp"
+                android:layout_marginTop="10dp"
+                android:text="@string/upload_manage_uploaded_btn"
+                android:textAllCaps="false"
+                android:textSize="13sp"
+                app:cornerRadius="@dimen/shape_extra_large" />
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

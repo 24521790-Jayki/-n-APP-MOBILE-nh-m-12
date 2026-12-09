@@ -63,8 +63,10 @@ public class LibraryActivity extends BaseActivity {
     private ActivityLibraryBinding binding;
     private BookAdapter bookAdapter;
     private SharedPreferences libraryPrefs;
+    private SessionManager sessionManager;
     private AlertDialog importProgressDialog;
     private final List<Book> lastServerBooks = new ArrayList<>();
+    private boolean skipNextResumeFetch = false;
 
     private final ActivityResultLauncher<Intent> settingsLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
@@ -107,6 +109,7 @@ public class LibraryActivity extends BaseActivity {
         setContentView(binding.getRoot());
 
         libraryPrefs = getSharedPreferences(LibrarySettingsActivity.PREF_NAME, Context.MODE_PRIVATE);
+        sessionManager = new SessionManager(this);
 
         applyStandardInsets(
                 binding.getRoot(),
@@ -182,15 +185,19 @@ public class LibraryActivity extends BaseActivity {
 
         com.example.group12.ui.audio.GlobalAudioMiniBarHelper.attach(this, binding.getRoot());
 
+        skipNextResumeFetch = true;
         fetchBooks();
     }
 
     private void showAddBookDialog() {
-        String[] options = {
-                getString(R.string.library_add_book_local),
-                getString(R.string.library_add_book_opds),
-                getString(R.string.library_add_book_server)
-        };
+        boolean isAdmin = sessionManager != null && sessionManager.isAdmin();
+        List<String> optionsList = new ArrayList<>();
+        optionsList.add(getString(R.string.library_add_book_local));
+        optionsList.add(getString(R.string.library_add_book_opds));
+        if (isAdmin) {
+            optionsList.add(getString(R.string.library_add_book_server));
+        }
+        String[] options = optionsList.toArray(new String[0]);
         new MaterialAlertDialogBuilder(this)
                 .setTitle(getString(R.string.library_add_book_title))
                 .setItems(options, (dialog, which) -> {
@@ -198,7 +205,7 @@ public class LibraryActivity extends BaseActivity {
                         openLocalEpubPicker();
                     } else if (which == 1) {
                         startActivity(new Intent(LibraryActivity.this, OpdsBrowserActivity.class));
-                    } else {
+                    } else if (isAdmin) {
                         startActivity(new Intent(LibraryActivity.this, UploadBookActivity.class));
                     }
                 })
@@ -453,6 +460,27 @@ public class LibraryActivity extends BaseActivity {
             openBookDetail(book);
         });
 
+        // 6b. Chinh sua / Cap nhat EPUB tren Server (chi Admin voi sach server)
+        boolean canAdminEdit = !isSeries && bookId > 0 && sessionManager != null && sessionManager.isAdmin();
+        optBinding.optionEditServerBook.setVisibility(canAdminEdit ? View.VISIBLE : View.GONE);
+        if (canAdminEdit) {
+            optBinding.optionEditServerBook.setOnClickListener(v -> {
+                sheet.dismiss();
+                Intent editIntent = new Intent(LibraryActivity.this, UploadBookActivity.class);
+                editIntent.putExtra("bookId", bookId);
+                editIntent.putExtra("bookTitle", book.getTitle());
+                editIntent.putExtra("bookAuthor", book.getAuthor());
+                String serverDesc = book.getServerDescription() != null
+                        ? book.getServerDescription()
+                        : book.getDescription();
+                editIntent.putExtra("bookDescription", serverDesc);
+                editIntent.putExtra("categoryId", book.getCategoryID());
+                editIntent.putExtra("bookLanguage", book.getLanguage());
+                editIntent.putExtra("epubOriginalName", book.getEpubOriginalName());
+                startActivity(editIntent);
+            });
+        }
+
         // 7. Dat lai tien do doc
         boolean hasProg = !isSeries && bookAdapter.hasProgress(bookId);
         optBinding.optionResetProgress.setVisibility(hasProg ? View.VISIBLE : View.GONE);
@@ -532,14 +560,10 @@ public class LibraryActivity extends BaseActivity {
     private void removeDownloadedEpub(Book book) {
         int bookId = book.getBookID();
         AppExecutors.getInstance().io().execute(() -> {
-            File cached = new File(getFilesDir(), "epubs/book_" + bookId + ".epub");
-            if (cached.exists() && !cached.delete()) {
-                cached.deleteOnExit();
+            BookRepository.getInstance(getApplicationContext()).deleteEpub(bookId);
+            if (!com.example.group12.util.BookCoverHelper.isRemoteHttpUrl(book.getCoverImagePath())) {
+                book.setCoverImagePath(null);
             }
-            getSharedPreferences("epub_prefs", Context.MODE_PRIVATE)
-                    .edit()
-                    .putBoolean("epub_downloaded_" + bookId, false)
-                    .apply();
             runOnUiThread(() -> {
                 Toast.makeText(LibraryActivity.this, getString(R.string.library_removed_offline), Toast.LENGTH_SHORT).show();
                 bookAdapter.refreshFilter();
@@ -711,6 +735,9 @@ public class LibraryActivity extends BaseActivity {
         if (book.getEpubStoragePath() != null && !book.getEpubStoragePath().isEmpty()) {
             intent.putExtra("book_epub_path", book.getEpubStoragePath());
         }
+        if (book.getEpubSizeBytes() != null && book.getEpubSizeBytes() > 0L) {
+            intent.putExtra("book_epub_size", book.getEpubSizeBytes());
+        }
         if (book.getCoverImagePath() != null && !book.getCoverImagePath().trim().isEmpty()) {
             intent.putExtra("book_cover_path", book.getCoverImagePath());
         }
@@ -722,8 +749,7 @@ public class LibraryActivity extends BaseActivity {
     }
 
     private void fetchBooks() {
-        SessionManager sessionManager = new SessionManager(this);
-        String token = sessionManager.getToken();
+        String token = sessionManager != null ? sessionManager.getToken() : new SessionManager(this).getToken();
 
         BooksApi booksApi = ApiClient.getClient().create(BooksApi.class);
         Call<BooksResponse> apiCall = (token != null && !token.isEmpty()) ? booksApi.getBooks("Bearer " + token) : null;
@@ -763,7 +789,11 @@ public class LibraryActivity extends BaseActivity {
             binding.txtCurrentSort.setText(LibrarySortActivity.getSortLabel(this, savedSort));
             bookAdapter.sortBooks(savedSort);
         }
-        fetchBooks();
+        if (skipNextResumeFetch) {
+            skipNextResumeFetch = false;
+        } else {
+            fetchBooks();
+        }
     }
 
     private void loadLocalBooksAndRender(List<Book> serverBooks) {

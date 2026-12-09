@@ -10,6 +10,9 @@ public class MyUploadedBookItem {
     private final String categoryName;
     private final String description;
     private final String epubStoragePath;
+    private final int categoryId;
+    private final String language;
+    private final String epubOriginalName;
 
     public MyUploadedBookItem(
             int bookId,
@@ -20,7 +23,10 @@ public class MyUploadedBookItem {
             String initial,
             String categoryName,
             String description,
-            String epubStoragePath
+            String epubStoragePath,
+            int categoryId,
+            String language,
+            String epubOriginalName
     ) {
         this.bookId = bookId;
         this.title = title;
@@ -31,6 +37,9 @@ public class MyUploadedBookItem {
         this.categoryName = categoryName;
         this.description = description;
         this.epubStoragePath = epubStoragePath;
+        this.categoryId = categoryId;
+        this.language = language;
+        this.epubOriginalName = epubOriginalName;
     }
 
     public int getBookId() { return bookId; }
@@ -42,4 +51,7 @@ public class MyUploadedBookItem {
     public String getCategoryName() { return categoryName; }
     public String getDescription() { return description; }
     public String getEpubStoragePath() { return epubStoragePath; }
+    public int getCategoryId() { return categoryId; }
+    public String getLanguage() { return language; }
+    public String getEpubOriginalName() { return epubOriginalName; }
 }

@@ -28,7 +28,7 @@ import java.util.concurrent.Executors;
 public final class ReaderContentCache {
 
     private static final String TAG = "ReaderContentCache";
-    public static final int CACHE_VERSION = 9;
+    public static final int CACHE_VERSION = 10;
     private static final Gson GSON = new Gson();
     private static volatile ReaderContentCache INSTANCE;
 

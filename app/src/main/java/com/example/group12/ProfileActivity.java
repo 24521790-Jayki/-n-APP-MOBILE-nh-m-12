@@ -226,13 +226,23 @@ public class ProfileActivity extends BaseActivity {
                 binding.bottomNavContainer,
                 binding.nestedScrollView
         );
+
+        updateAdminViewsVisibility();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         updateLanguageDisplay();
+        updateAdminViewsVisibility();
         refreshRealProfileCounts();
+    }
+
+    private void updateAdminViewsVisibility() {
+        boolean isAdmin = sessionManager != null && sessionManager.isAdmin();
+        int visibility = isAdmin ? View.VISIBLE : View.GONE;
+        binding.cardUploadedBooks.setVisibility(visibility);
+        binding.dividerUploadedBooks.setVisibility(visibility);
     }
 
     private void updateLanguageDisplay() {
@@ -309,7 +319,10 @@ public class ProfileActivity extends BaseActivity {
             });
         });
 
-        // 2. Dem sach toi da tai len thuc te tu API + tracker
+        // 2. Dem sach toi da tai len thuc te tu API + tracker (chi danh cho Admin)
+        if (!sessionManager.isAdmin()) {
+            return;
+        }
         java.util.Set<Integer> uploadedIds =
                 com.example.group12.util.UploadedBooksTracker.getUploadedBookIds(
                         this, sessionManager.getUserId());
@@ -393,9 +406,16 @@ public class ProfileActivity extends BaseActivity {
                             User user = response.body().getData();
 
                             if (user != null) {
+                                sessionManager.updateUserProfile(
+                                        user.getFullName(),
+                                        user.getEmail(),
+                                        user.getRole()
+                                );
                                 binding.tvUserName.setText(user.getFullName());
                                 binding.tvUserEmail.setText(user.getEmail());
                                 displayRole(user.getRole());
+                                updateAdminViewsVisibility();
+                                refreshRealProfileCounts();
                             }
                         } else if (response.code() == 401) {
                             Toast.makeText(
