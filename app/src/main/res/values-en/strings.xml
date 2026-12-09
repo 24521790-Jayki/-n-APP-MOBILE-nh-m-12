@@ -333,11 +333,12 @@
     <string name="upload_add_failed">Unable to add book</string>
 
     <string name="opds_title">OPDS Library</string>
-    <string name="opds_url_hint">Enter OPDS URL (e.g. https://standardebooks.org/feeds/opds)</string>
+    <string name="opds_url_hint">Enter OPDS URL (e.g. https://www.gutenberg.org/ebooks.opds/)</string>
     <string name="opds_open_btn">Open</string>
     <string name="opds_next_page">Load next page</string>
     <string name="opds_loading">Loading OPDS catalog...</string>
     <string name="opds_load_failed">Unable to load OPDS (HTTP %1$d).</string>
+    <string name="opds_auth_required">This OPDS section or catalog requires login (HTTP %1$d). Please go back or choose a public catalog.</string>
     <string name="opds_empty">No books or subsections in this catalog.</string>
     <string name="opds_found_count">Found %1$d items</string>
     <string name="opds_connect_error">OPDS connection error: %1$s</string>
@@ -348,6 +349,14 @@
     <string name="opds_download_error">Download error: %1$s</string>
     <string name="opds_action_download">Get EPUB</string>
     <string name="opds_action_open">Open ›</string>
+    <string name="opds_url_empty">Please enter a valid OPDS URL</string>
+    <string name="opds_invalid_epub_content">The link did not return a valid EPUB file (%1$s)</string>
+    <string name="opds_invalid_epub_zip">The downloaded file is not a valid EPUB/ZIP archive</string>
+    <string name="opds_already_downloading">This book is already downloading...</string>
+    <string name="opds_preset_gutenberg_popular">Gutenberg Popular</string>
+    <string name="opds_preset_gutenberg_catalog">Gutenberg Catalog</string>
+    <string name="opds_preset_wolne_lektury">Wolne Lektury</string>
+    <string name="opds_preset_opds2">OPDS 2.0 Test</string>
 
     <!-- AI, Agents, Dictionary & Chat -->
     <string name="agents_model_hint">nvidia/nemotron-3-ultra-550b-a55b:free</string>
@@ -359,6 +368,19 @@
     <string name="btn_save">Save</string>
 
     <string name="dict_save_word">Save to My Vocabulary</string>
+    <string-array name="dict_from_lang_names">
+        <item>Auto-detect</item>
+        <item>English</item>
+        <item>Vietnamese</item>
+        <item>Japanese (日本語)</item>
+        <item>Korean (한국어)</item>
+        <item>Chinese (中文)</item>
+        <item>French (Français)</item>
+        <item>German (Deutsch)</item>
+        <item>Spanish (Español)</item>
+        <item>Thai (ไทย)</item>
+        <item>Indonesian</item>
+    </string-array>
     <string-array name="dict_lang_names">
         <item>English</item>
         <item>Vietnamese</item>
@@ -394,30 +416,49 @@
     <string name="agents_openrouter_saved">OpenRouter configuration saved</string>
 
     <string name="dict_top_title">AI Dictionary &amp; Translate</string>
-    <string name="dict_selected_label">Selected text</string>
+    <string name="dict_selected_label">Word or text to look up</string>
+    <string name="dict_input_hint">Enter a word, phrase, or passage to look up...</string>
+    <string name="dict_lookup_btn">Translate &amp; Look up</string>
+    <string name="dict_empty_input">Please enter a word or passage to look up</string>
+    <string name="dict_empty_translation_placeholder">Enter a word or passage above and tap Translate &amp; Look up.</string>
+    <string name="dict_copy_desc">Copy text</string>
+    <string name="dict_copied">Text copied</string>
+    <string name="dict_clear_desc">Clear text</string>
+    <string name="dict_swap_lang_desc">Swap languages</string>
+    <string name="dict_swap_auto_hint">Select a specific source language to swap</string>
     <string name="dict_no_translation_to_read">No translation available to read aloud</string>
     <string name="dict_analyzing">Analyzing…</string>
     <string name="dict_no_translation">(no translation)</string>
     <string name="dict_translate_error_prefix">Unable to translate: %1$s</string>
     <string name="dict_count_zero">0 words</string>
     <string name="dict_count_format">%1$d words / phrases</string>
-    <string name="dict_need_key_hint">Configure an OpenRouter API key (in Profile → Agents) to extract vocabulary.</string>
+    <string name="dict_need_key_hint">No detailed dictionary entries for this long passage. Configure an OpenRouter API key (in Profile → Agents) for AI vocabulary extraction.</string>
     <string name="dict_lang_picker_title">Select language</string>
     <string name="dict_translate_action">Translate</string>
     <string name="dict_tts_initializing">Initializing voice...</string>
     <string name="dict_from_label">Source language</string>
     <string name="dict_to_label">Target language</string>
     <string name="dict_sample_note">Sample content created by Trạm đọc.</string>
-    <string name="dict_ai_translation_label">AI Translation</string>
+    <string name="dict_ai_translation_label">Translation &amp; Meaning</string>
     <string name="dict_context_badge">In context</string>
-    <string name="dict_explain_context_label">Context explanation</string>
+    <string name="dict_explain_context_label">Explanation / Definition</string>
     <string name="dict_vocab_title">Dictionary &amp; Vocabulary</string>
     <string name="dict_sample_count">2 words / phrases</string>
-    <string name="dict_lang_pair_format">%1$s - %2$s ∨</string>
+    <string name="dict_lang_pair_format">%1$s → %2$s ∨</string>
     <string name="dict_sample_meaning_1">Noun · breath, take a deep breath.</string>
     <string name="dict_sample_meaning_2">Noun phrase · open door, new opportunity.</string>
     <string name="dict_sample_explain">“An open door” symbolizes opportunity and hope. A deep breath shows she is calming herself, ready for a fresh start.</string>
-    <string name="dict_listen_trial">Listen sample</string>
+    <string name="dict_listen_trial">Listen to translation</string>
+    <string name="dict_vocab_saved">Saved %1$d item(s) to My Vocabulary</string>
+    <string name="dict_vocab_already_saved">Already in your saved vocabulary</string>
+    <string name="dict_vocab_nothing_to_save">Look up a word or passage before saving</string>
+    <string name="dict_vocab_view_btn">Saved (%1$d)</string>
+    <string name="dict_vocab_dialog_title">My Vocabulary (%1$d)</string>
+    <string name="dict_vocab_empty">No saved vocabulary yet.</string>
+    <string name="dict_vocab_clear_all">Clear all</string>
+    <string name="dict_vocab_cleared">Cleared all saved vocabulary</string>
+    <string name="dict_vocab_deleted">Removed “%1$s”</string>
+    <string name="dict_vocab_item_hint">Tap to look up again · Long-press to remove</string>
 
     <string name="ai_chat_send">Send</string>
     <string name="ai_chat_off_topic">I am a reading assistant and can only answer questions related to the book you are currently reading. Please ask a question about this book!</string>
@@ -520,6 +561,7 @@
     <string name="reader_menu_toc_annotations">TOC, Bookmarks &amp; Highlights</string>
     <string name="reader_menu_search">Search in book</string>
     <string name="reader_menu_reading_settings">Reading &amp; Display settings</string>
+    <string name="reader_menu_dictionary">AI Dictionary &amp; Translate</string>
 
     <!-- Reader Annotations, Links, Errors & AI Panel -->
     <string name="reader_highlight_yellow">Yellow</string>

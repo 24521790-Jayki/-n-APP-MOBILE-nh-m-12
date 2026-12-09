@@ -127,7 +127,7 @@
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnPresetStandardEbooks"
+                android:id="@+id/btnPresetGutenbergPopular"
                 style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="wrap_content"
                 android:layout_height="36dp"
@@ -135,11 +135,11 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:paddingHorizontal="12dp"
-                android:text="Standard Ebooks"
+                android:text="@string/opds_preset_gutenberg_popular"
                 android:textSize="12sp" />
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnPresetGutenberg"
+                android:id="@+id/btnPresetGutenbergCatalog"
                 style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="wrap_content"
                 android:layout_height="36dp"
@@ -147,18 +147,30 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:paddingHorizontal="12dp"
-                android:text="Project Gutenberg"
+                android:text="@string/opds_preset_gutenberg_catalog"
                 android:textSize="12sp" />
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnPresetFeedbooks"
+                android:id="@+id/btnPresetWolneLektury"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginEnd="8dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingHorizontal="12dp"
+                android:text="@string/opds_preset_wolne_lektury"
+                android:textSize="12sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPresetOpds2"
                 style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="wrap_content"
                 android:layout_height="36dp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:paddingHorizontal="12dp"
-                android:text="OPDS 2.0 Test"
+                android:text="@string/opds_preset_opds2"
                 android:textSize="12sp" />
         </LinearLayout>
     </HorizontalScrollView>

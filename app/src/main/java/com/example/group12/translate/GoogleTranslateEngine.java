@@ -1,5 +1,10 @@
 package com.example.group12.translate;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
 import org.json.JSONArray;
 
 import java.io.BufferedReader;
@@ -39,8 +44,224 @@ public class GoogleTranslateEngine implements TranslatorEngine {
         String url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl="
                 + enc(sourceLang) + "&tl=" + enc(to) + "&dt=t&q=" + enc(text);
 
+        String rawJson = executeGetWithRetry(url);
+        JSONArray root = new JSONArray(rawJson);
+        JSONArray first = root.getJSONArray(0);
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < first.length(); i++) {
+            JSONArray seg = first.getJSONArray(i);
+            if (!seg.isNull(0)) {
+                out.append(seg.getString(0));
+            }
+        }
+        return out.toString().trim();
+    }
+
+    public AiAnalysis analyzeDetailed(String text, String from, String to) throws Exception {
+        String trimmed = text != null ? text.trim() : "";
+        String sourceLang = (from == null || from.trim().isEmpty()) ? "auto" : from.trim();
+        String url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl="
+                + enc(sourceLang) + "&tl=" + enc(to)
+                + "&dt=t&dt=bd&dt=md&dt=rm&q=" + enc(trimmed);
+
+        String rawJson = executeGetWithRetry(url);
+        AiAnalysis analysis = parseGoogleDictionaryJson(rawJson, trimmed);
+
+        String effectiveSource = !analysis.detectedSourceLang.isEmpty()
+                ? analysis.detectedSourceLang
+                : sourceLang;
+        if ("en".equalsIgnoreCase(effectiveSource) && isSingleEnglishLookupWord(trimmed)) {
+            try {
+                String dictUrl = "https://api.dictionaryapi.dev/api/v2/entries/en/" + enc(trimmed.toLowerCase(java.util.Locale.ROOT));
+                String freeDictJson = executeGetJson(dictUrl, 4000, 5000);
+                enrichFromFreeDictionaryJson(analysis, freeDictJson);
+            } catch (Exception ignored) {
+                // Best-effort enrichment only; Google Translate analysis remains valid.
+            }
+        }
+        return analysis;
+    }
+
+    static boolean isSingleEnglishLookupWord(String text) {
+        if (text == null) return false;
+        String trimmed = text.trim();
+        if (trimmed.isEmpty() || trimmed.length() > 40) return false;
+        for (int i = 0; i < trimmed.length(); i++) {
+            char c = trimmed.charAt(i);
+            if (!(Character.isLetter(c) || c == '-' || c == '\'')) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public static AiAnalysis parseGoogleDictionaryJson(String rawJson, String originalQuery) {
+        JsonElement rootEl = JsonParser.parseString(rawJson);
+        if (!rootEl.isJsonArray()) {
+            throw new IllegalArgumentException("Unexpected Google Translate JSON payload");
+        }
+        JsonArray root = rootEl.getAsJsonArray();
+        AiAnalysis analysis = new AiAnalysis();
+        analysis.engine = "Google Translate";
+
+        StringBuilder out = new StringBuilder();
+        String phonetic = "";
+        JsonArray sentences = asJsonArray(root, 0);
+        if (sentences != null) {
+            for (int i = 0; i < sentences.size(); i++) {
+                JsonArray seg = asJsonArray(sentences, i);
+                if (seg == null) continue;
+                String segText = asJsonString(seg, 0);
+                if (!segText.isEmpty()) {
+                    out.append(segText);
+                }
+                if (phonetic.isEmpty() && seg.size() > 3) {
+                    String candidatePhonetic = asJsonString(seg, 3);
+                    if (!candidatePhonetic.isEmpty() && !candidatePhonetic.equalsIgnoreCase(originalQuery)) {
+                        phonetic = candidatePhonetic;
+                    }
+                }
+            }
+        }
+        analysis.translation = out.toString().trim();
+        if (root.size() > 2) {
+            analysis.detectedSourceLang = asJsonString(root, 2);
+        }
+
+        // root[1]: Bilingual dictionary grouped by part of speech
+        String queryWord = originalQuery != null ? originalQuery.trim() : "";
+        JsonArray dictGroups = asJsonArray(root, 1);
+        if (dictGroups != null && !queryWord.isEmpty()) {
+            for (int i = 0; i < dictGroups.size(); i++) {
+                JsonArray group = asJsonArray(dictGroups, i);
+                if (group == null) continue;
+                String pos = asJsonString(group, 0);
+                JsonArray terms = asJsonArray(group, 1);
+                if (terms == null || terms.isEmpty()) continue;
+                List<String> meanings = new ArrayList<>();
+                for (int j = 0; j < terms.size() && meanings.size() < 5; j++) {
+                    String term = asJsonString(terms, j);
+                    if (!term.isEmpty()) meanings.add(term);
+                }
+                if (!meanings.isEmpty()) {
+                    DictionaryEntry entry = new DictionaryEntry();
+                    entry.word = queryWord;
+                    entry.phonetic = phonetic;
+                    entry.type = pos;
+                    entry.meaning = String.join(", ", meanings);
+                    analysis.dictionary.add(entry);
+                }
+            }
+        }
+
+        // root[12]: Source-language definitions (when available for single words)
+        JsonArray defGroups = asJsonArray(root, 12);
+        if (defGroups != null) {
+            List<String> defLines = new ArrayList<>();
+            for (int i = 0; i < defGroups.size() && defLines.size() < 3; i++) {
+                JsonArray group = asJsonArray(defGroups, i);
+                if (group == null) continue;
+                String pos = asJsonString(group, 0);
+                JsonArray defs = asJsonArray(group, 1);
+                if (defs == null || defs.isEmpty()) continue;
+                JsonArray firstDef = asJsonArray(defs, 0);
+                if (firstDef == null) continue;
+                String defText = asJsonString(firstDef, 0);
+                if (!defText.isEmpty()) {
+                    defLines.add(pos.isEmpty() ? defText : ("(" + pos + ") " + defText));
+                }
+            }
+            if (!defLines.isEmpty()) {
+                analysis.explanation = String.join("\n", defLines);
+            }
+        }
+
+        return analysis;
+    }
+
+    public static void enrichFromFreeDictionaryJson(AiAnalysis analysis, String rawJson) {
+        if (analysis == null || rawJson == null || rawJson.trim().isEmpty()) return;
         try {
-            return executeTranslateRequest(url);
+            JsonElement rootEl = JsonParser.parseString(rawJson);
+            if (!rootEl.isJsonArray()) return;
+            JsonArray root = rootEl.getAsJsonArray();
+            if (root.isEmpty() || !root.get(0).isJsonObject()) return;
+            JsonObject first = root.get(0).getAsJsonObject();
+
+            String ipa = asObjString(first, "phonetic");
+            if (ipa.isEmpty() && first.has("phonetics") && first.get("phonetics").isJsonArray()) {
+                JsonArray phonetics = first.getAsJsonArray("phonetics");
+                for (int i = 0; i < phonetics.size(); i++) {
+                    JsonElement pEl = phonetics.get(i);
+                    if (pEl.isJsonObject()) {
+                        String txt = asObjString(pEl.getAsJsonObject(), "text");
+                        if (!txt.isEmpty()) {
+                            ipa = txt;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (!ipa.isEmpty()) {
+                for (DictionaryEntry entry : analysis.dictionary) {
+                    if (entry.phonetic == null || !entry.phonetic.startsWith("/")) {
+                        entry.phonetic = ipa;
+                    }
+                }
+            }
+
+            if (first.has("meanings") && first.get("meanings").isJsonArray()) {
+                JsonArray meanings = first.getAsJsonArray("meanings");
+                List<String> lines = new ArrayList<>();
+                for (int i = 0; i < meanings.size() && lines.size() < 3; i++) {
+                    JsonElement mEl = meanings.get(i);
+                    if (!mEl.isJsonObject()) continue;
+                    JsonObject m = mEl.getAsJsonObject();
+                    String pos = asObjString(m, "partOfSpeech");
+                    if (!m.has("definitions") || !m.get("definitions").isJsonArray()) continue;
+                    JsonArray defs = m.getAsJsonArray("definitions");
+                    if (defs.isEmpty() || !defs.get(0).isJsonObject()) continue;
+                    JsonObject d0 = defs.get(0).getAsJsonObject();
+                    String defText = asObjString(d0, "definition");
+                    String example = asObjString(d0, "example");
+                    if (!defText.isEmpty()) {
+                        StringBuilder line = new StringBuilder();
+                        if (!pos.isEmpty()) line.append('(').append(pos).append(") ");
+                        line.append(defText);
+                        if (!example.isEmpty()) line.append("\n  e.g. \"").append(example).append('"');
+                        lines.add(line.toString());
+                    }
+                }
+                if (!lines.isEmpty()) {
+                    analysis.explanation = String.join("\n", lines);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static JsonArray asJsonArray(JsonArray arr, int idx) {
+        if (arr == null || idx < 0 || idx >= arr.size()) return null;
+        JsonElement el = arr.get(idx);
+        return el != null && el.isJsonArray() ? el.getAsJsonArray() : null;
+    }
+
+    private static String asJsonString(JsonArray arr, int idx) {
+        if (arr == null || idx < 0 || idx >= arr.size()) return "";
+        JsonElement el = arr.get(idx);
+        return el != null && el.isJsonPrimitive() ? el.getAsString().trim() : "";
+    }
+
+    private static String asObjString(JsonObject obj, String key) {
+        if (obj == null || !obj.has(key) || obj.get(key).isJsonNull()) return "";
+        JsonElement el = obj.get(key);
+        return el.isJsonPrimitive() ? el.getAsString().trim() : "";
+    }
+
+    private String executeGetWithRetry(String url) throws Exception {
+        try {
+            return executeGetJson(url, 8000, 8000);
         } catch (Exception ex) {
             if (Thread.currentThread().isInterrupted() || ex instanceof InterruptedException) {
                 throw ex;
@@ -48,20 +269,20 @@ public class GoogleTranslateEngine implements TranslatorEngine {
             String msg = ex.getMessage() != null ? ex.getMessage() : "";
             if (msg.contains("HTTP 429")) {
                 Thread.sleep(RETRY_429_DELAY_MS);
-                return executeTranslateRequest(url);
+                return executeGetJson(url, 8000, 8000);
             }
             throw ex;
         }
     }
 
-    private String executeTranslateRequest(String url) throws Exception {
+    private String executeGetJson(String url, int connectTimeoutMs, int readTimeoutMs) throws Exception {
         if (Thread.currentThread().isInterrupted()) {
             throw new InterruptedException("Cancelled");
         }
         HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
         try {
-            conn.setConnectTimeout(8000);
-            conn.setReadTimeout(8000);
+            conn.setConnectTimeout(connectTimeoutMs);
+            conn.setReadTimeout(readTimeoutMs);
             conn.setRequestProperty("User-Agent", "Mozilla/5.0");
             int code = conn.getResponseCode();
             if (code != 200) throw new Exception("HTTP " + code);
@@ -77,16 +298,7 @@ public class GoogleTranslateEngine implements TranslatorEngine {
                     sb.append(line);
                 }
             }
-
-            // Response dang [[["ban dich","nguyen ban",...], ...], ...]
-            JSONArray root = new JSONArray(sb.toString());
-            JSONArray first = root.getJSONArray(0);
-            StringBuilder out = new StringBuilder();
-            for (int i = 0; i < first.length(); i++) {
-                JSONArray seg = first.getJSONArray(i);
-                out.append(seg.getString(0));
-            }
-            return out.toString().trim();
+            return sb.toString();
         } finally {
             conn.disconnect();
         }

@@ -236,6 +236,10 @@ public class ExternalGeminiEngine implements GenerativeEngine {
                 return "tiếng Đức";
             case "es":
                 return "tiếng Tây Ban Nha";
+            case "th":
+                return "tiếng Thái";
+            case "id":
+                return "tiếng Indonesia";
             default:
                 return code;
         }

@@ -119,6 +119,9 @@ public class TranslatorRepository {
                 try {
                     String raw = ((GenerativeEngine) e).ask(prompt, apiKey);
                     AiAnalysis a = parseAnalysis(raw, e.name());
+                    if (from != null && !from.trim().isEmpty() && !"auto".equalsIgnoreCase(from.trim())) {
+                        a.detectedSourceLang = from.trim();
+                    }
                     if (!a.translation.isEmpty() || !a.dictionary.isEmpty() || !a.explanation.isEmpty()) {
                         mainHandler.post(() -> cb.onSuccess(a));
                         return;
@@ -128,12 +131,11 @@ public class TranslatorRepository {
                 }
             }
             try {
-                String t = new GoogleTranslateEngine().translate(text, from, to, apiKey);
-                AiAnalysis a = new AiAnalysis();
-                a.translation = t;
-                a.engine = "Google Translate";
-                mainHandler.post(() -> cb.onSuccess(a));
-                return;
+                AiAnalysis a = new GoogleTranslateEngine().analyzeDetailed(text, from, to);
+                if (a.translation != null && !a.translation.trim().isEmpty()) {
+                    mainHandler.post(() -> cb.onSuccess(a));
+                    return;
+                }
             } catch (Exception ex) {
                 Log.w("Translator", "Google fallback error: " + ex.getMessage());
             }
@@ -243,13 +245,34 @@ public class TranslatorRepository {
     }
 
     private String buildAnalysisPrompt(String text, String from, String to) {
-        return "Bạn là trợ lý đọc hiểu sách. Phân tích đoạn văn sau (ngôn ngữ nguồn: " + from
-                + ", ngôn ngữ đích: " + to + ").\n"
+        String sourceLabel = langDisplayName(from);
+        String targetLabel = langDisplayName(to);
+        return "Bạn là trợ lý đọc hiểu sách. Phân tích đoạn văn sau (ngôn ngữ nguồn: " + sourceLabel
+                + ", ngôn ngữ đích: " + targetLabel + ").\n"
                 + "Trả về DUY NHẤT một JSON hợp lệ (KHÔNG dùng markdown, không thêm bất kỳ chữ nào khác) theo mẫu:\n"
-                + "{\"translation\":\"bản dịch sang " + to + "\","
-                + "\"explanation\":\"giải thích ngữ cảnh ngắn gọn 1-2 câu bằng tiếng " + to + "\","
-                + "\"dictionary\":[{\"word\":\"từ hoặc cụm\",\"phonetic\":\"phiên âm\",\"type\":\"loại từ\",\"meaning\":\"nghĩa tiếng " + to + "\"}]}\n"
+                + "{\"translation\":\"bản dịch sang " + targetLabel + "\","
+                + "\"explanation\":\"giải thích ngữ cảnh ngắn gọn 1-2 câu bằng " + targetLabel + "\","
+                + "\"dictionary\":[{\"word\":\"từ hoặc cụm\",\"phonetic\":\"phiên âm\",\"type\":\"loại từ\",\"meaning\":\"nghĩa " + targetLabel + "\"}]}\n"
                 + "Chọn 3-5 từ/cụm quan trọng nhất cho dictionary.\n\nĐoạn văn:\n" + text;
+    }
+
+    private String langDisplayName(String code) {
+        if (code == null || code.trim().isEmpty() || "auto".equalsIgnoreCase(code.trim())) {
+            return "tự phát hiện";
+        }
+        switch (code.trim().toLowerCase(Locale.ROOT)) {
+            case "vi": return "tiếng Việt";
+            case "en": return "tiếng Anh";
+            case "ja": return "tiếng Nhật";
+            case "ko": return "tiếng Hàn";
+            case "zh": return "tiếng Trung";
+            case "fr": return "tiếng Pháp";
+            case "de": return "tiếng Đức";
+            case "es": return "tiếng Tây Ban Nha";
+            case "th": return "tiếng Thái";
+            case "id": return "tiếng Indonesia";
+            default: return code.trim();
+        }
     }
 
     private AiAnalysis parseAnalysis(String raw, String engine) throws Exception {

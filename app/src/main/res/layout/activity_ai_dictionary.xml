@@ -163,7 +163,7 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <!-- Card 1: Đoạn văn đã chọn -->
+            <!-- Card 1: Đoạn văn / Từ cần tra -->
             <com.google.android.material.card.MaterialCardView
                 style="@style/Widget.Group12.CardView.Filled"
                 android:layout_width="match_parent"
@@ -187,39 +187,123 @@
                             android:layout_height="wrap_content"
                             android:layout_alignParentStart="true"
                             android:layout_centerVertical="true"
+                            android:layout_marginEnd="8dp"
+                            android:layout_toStartOf="@id/layoutInputActions"
+                            android:ellipsize="end"
+                            android:maxLines="1"
                             android:text="@string/dict_selected_label"
                             android:textColor="?attr/colorTertiary"
                             android:textSize="12sp"
                             android:textStyle="bold" />
 
-                        <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
+                        <LinearLayout
+                            android:id="@+id/layoutInputActions"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
                             android:layout_alignParentEnd="true"
                             android:layout_centerVertical="true"
-                            android:contentDescription="Copy Text"
-                            android:src="@drawable/ic_copy"
-                            app:tint="?attr/colorTertiary" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageButton
+                                android:id="@+id/btnClearInput"
+                                android:layout_width="32dp"
+                                android:layout_height="32dp"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:contentDescription="@string/dict_clear_desc"
+                                android:padding="6dp"
+                                app:srcCompat="@drawable/ic_close"
+                                app:tint="?attr/colorTertiary" />
+
+                            <ImageButton
+                                android:id="@+id/btnCopySelected"
+                                android:layout_width="32dp"
+                                android:layout_height="32dp"
+                                android:layout_marginStart="4dp"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:contentDescription="@string/dict_copy_desc"
+                                android:padding="6dp"
+                                app:srcCompat="@drawable/ic_copy"
+                                app:tint="?attr/colorTertiary" />
+                        </LinearLayout>
                     </RelativeLayout>
 
-                    <TextView
-                        android:id="@+id/tvSelectedText"
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:lineSpacingExtra="4sp"
-                        android:text="She turned the page and took a deep breath. For the first time in weeks, the future felt like an open door."
-                        android:textAppearance="?attr/textAppearanceBodyMedium"
-                        android:textColor="?attr/colorOnTertiaryContainer" />
+                        android:layout_marginTop="10dp"
+                        app:boxBackgroundColor="?attr/colorSurfaceContainerLowest"
+                        app:boxCornerRadiusBottomEnd="@dimen/shape_medium"
+                        app:boxCornerRadiusBottomStart="@dimen/shape_medium"
+                        app:boxCornerRadiusTopEnd="@dimen/shape_medium"
+                        app:boxCornerRadiusTopStart="@dimen/shape_medium"
+                        app:boxStrokeColor="?attr/colorTertiary"
+                        app:hintEnabled="false">
 
-                    <TextView
-                        android:id="@+id/tvNote"
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/edtInputText"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="top|start"
+                            android:hint="@string/dict_input_hint"
+                            android:imeOptions="actionSearch"
+                            android:inputType="textMultiLine|textCapSentences"
+                            android:lineSpacingExtra="4sp"
+                            android:maxLines="5"
+                            android:minLines="2"
+                            android:textAppearance="?attr/textAppearanceBodyMedium"
+                            android:textColor="?attr/colorOnSurface"
+                            android:textColorHint="?attr/colorOnSurfaceVariant" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:text="@string/dict_sample_note"
-                        android:textColor="?attr/colorTertiary"
-                        android:textSize="10sp" />
+                        android:layout_marginTop="10dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnSwapLang"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="40dp"
+                            android:contentDescription="@string/dict_swap_lang_desc"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minWidth="48dp"
+                            android:paddingHorizontal="12dp"
+                            android:text="⇄"
+                            android:textColor="?attr/colorTertiary"
+                            android:textSize="15sp"
+                            android:textStyle="bold"
+                            app:cornerRadius="20dp"
+                            app:strokeColor="?attr/colorTertiary"
+                            app:strokeWidth="@dimen/card_stroke_width" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnLookup"
+                            style="@style/Widget.Material3.Button"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="1"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:text="@string/dict_lookup_btn"
+                            android:textAllCaps="false"
+                            android:textColor="?attr/colorOnTertiary"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            app:backgroundTint="?attr/colorTertiary"
+                            app:cornerRadius="20dp"
+                            app:icon="@drawable/ic_translate"
+                            app:iconGravity="textStart"
+                            app:iconPadding="6dp"
+                            app:iconSize="16dp"
+                            app:iconTint="?attr/colorOnTertiary" />
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -246,6 +330,8 @@
                             android:layout_height="wrap_content"
                             android:layout_alignParentStart="true"
                             android:layout_centerVertical="true"
+                            android:layout_marginEnd="8dp"
+                            android:layout_toStartOf="@id/tvEngineBadge"
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
 
@@ -260,6 +346,8 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="8dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
                                 android:text="@string/dict_ai_translation_label"
                                 android:textAppearance="?attr/textAppearanceTitleSmall"
                                 android:textColor="?attr/colorOnSurface"
@@ -272,7 +360,7 @@
                             android:layout_height="wrap_content"
                             android:layout_alignParentEnd="true"
                             android:layout_centerVertical="true"
-                            android:text="@string/dict_context_badge"
+                            android:text=""
                             android:textColor="?attr/colorTertiary"
                             android:textSize="11sp" />
                     </RelativeLayout>
@@ -283,16 +371,19 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
                         android:lineSpacingExtra="4sp"
-                        android:text=""
+                        android:text="@string/dict_empty_translation_placeholder"
                         android:textAppearance="?attr/textAppearanceBodyMedium"
-                        android:textColor="?attr/colorOnSurface" />
+                        android:textColor="?attr/colorOnSurface"
+                        android:textIsSelectable="true" />
 
-                    <!-- Khối Giải thích ngữ cảnh -->
+                    <!-- Khối Giải thích ngữ cảnh / Định nghĩa -->
                     <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardExplainContext"
                         style="@style/Widget.Group12.CardView.Filled"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
+                        android:visibility="gone"
                         app:cardBackgroundColor="?attr/colorSurfaceContainer"
                         app:cardCornerRadius="@dimen/shape_medium">
 
@@ -311,6 +402,10 @@
                                     android:layout_height="wrap_content"
                                     android:layout_alignParentStart="true"
                                     android:layout_centerVertical="true"
+                                    android:layout_marginEnd="8dp"
+                                    android:layout_toStartOf="@id/switchExplainContext"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
                                     android:text="@string/dict_explain_context_label"
                                     android:textColor="?attr/colorTertiary"
                                     android:textSize="12sp"
@@ -331,7 +426,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
                                 android:lineSpacingExtra="3sp"
-                                android:text="@string/dict_sample_explain"
+                                android:text=""
                                 android:textAppearance="?attr/textAppearanceBodySmall"
                                 android:textColor="?attr/colorOnSurfaceVariant" />
                         </LinearLayout>
@@ -347,6 +442,7 @@
                 app:cardCornerRadius="@dimen/shape_large">
 
                 <LinearLayout
+                    android:id="@+id/cardDictionaryContent"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
@@ -361,6 +457,8 @@
                             android:layout_height="wrap_content"
                             android:layout_alignParentStart="true"
                             android:layout_centerVertical="true"
+                            android:layout_marginEnd="8dp"
+                            android:layout_toStartOf="@id/tvDictCount"
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
 
@@ -375,6 +473,8 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="8dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
                                 android:text="@string/dict_vocab_title"
                                 android:textAppearance="?attr/textAppearanceTitleSmall"
                                 android:textColor="?attr/colorOnSurface"
@@ -387,140 +487,62 @@
                             android:layout_height="wrap_content"
                             android:layout_alignParentEnd="true"
                             android:layout_centerVertical="true"
-                            android:text="@string/dict_sample_count"
+                            android:text="@string/dict_count_zero"
                             android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="11sp" />
                     </RelativeLayout>
 
-                    <!-- Item 1: breath -->
+                    <LinearLayout
+                        android:id="@+id/dictItemsContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="vertical" />
+
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
-                        android:gravity="center_vertical"
                         android:orientation="horizontal">
 
-                        <TextView
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnSaveVocab"
+                            style="@style/Widget.Material3.Button.TonalButton"
+                            android:layout_width="0dp"
+                            android:layout_height="42dp"
+                            android:layout_weight="1"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:text="@string/dict_save_word"
+                            android:textAllCaps="false"
+                            android:textColor="?attr/colorOnTertiaryContainer"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            app:backgroundTint="?attr/colorTertiaryContainer"
+                            app:cornerRadius="21dp"
+                            app:icon="@drawable/ic_bookmark"
+                            app:iconGravity="textStart"
+                            app:iconPadding="6dp"
+                            app:iconTint="?attr/colorOnTertiaryContainer" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnViewSavedVocab"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
                             android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="breath"
-                            android:textColor="?attr/colorOnSurface"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
+                            android:layout_height="42dp"
                             android:layout_marginStart="8dp"
-                            android:text="/breθ/"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:textSize="12sp" />
-
-                        <com.google.android.material.card.MaterialCardView
-                            android:layout_width="28dp"
-                            android:layout_height="28dp"
-                            android:layout_marginStart="8dp"
-                            app:cardBackgroundColor="?attr/colorTertiaryContainer"
-                            app:cardCornerRadius="14dp"
-                            app:cardElevation="0dp"
-                            app:strokeWidth="0dp">
-
-                            <ImageView
-                                android:layout_width="16dp"
-                                android:layout_height="16dp"
-                                android:layout_gravity="center"
-                                android:contentDescription="Audio Speaker"
-                                android:src="@drawable/ic_volume_up"
-                                app:tint="?attr/colorOnTertiaryContainer" />
-                        </com.google.android.material.card.MaterialCardView>
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:paddingHorizontal="14dp"
+                            android:text="@string/dict_vocab_view_btn"
+                            android:textAllCaps="false"
+                            android:textColor="?attr/colorTertiary"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            app:cornerRadius="21dp"
+                            app:strokeColor="?attr/colorOutlineVariant"
+                            app:strokeWidth="@dimen/card_stroke_width" />
                     </LinearLayout>
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="@string/dict_sample_meaning_1"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:textSize="12sp" />
-
-                    <!-- Divider -->
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="@dimen/divider_thickness"
-                        android:layout_marginTop="12dp"
-                        android:layout_marginBottom="12dp"
-                        android:background="?attr/colorOutlineVariant" />
-
-                    <!-- Item 2: an open door -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="an open door"
-                            android:textColor="?attr/colorOnSurface"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:text="/ən ˌoʊpən ˈdɔːr/"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:textSize="12sp" />
-
-                        <com.google.android.material.card.MaterialCardView
-                            android:layout_width="28dp"
-                            android:layout_height="28dp"
-                            android:layout_marginStart="8dp"
-                            app:cardBackgroundColor="?attr/colorTertiaryContainer"
-                            app:cardCornerRadius="14dp"
-                            app:cardElevation="0dp"
-                            app:strokeWidth="0dp">
-
-                            <ImageView
-                                android:layout_width="16dp"
-                                android:layout_height="16dp"
-                                android:layout_gravity="center"
-                                android:contentDescription="Audio Speaker"
-                                android:src="@drawable/ic_volume_up"
-                                app:tint="?attr/colorOnTertiaryContainer" />
-                        </com.google.android.material.card.MaterialCardView>
-                    </LinearLayout>
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="@string/dict_sample_meaning_2"
-                        android:textColor="?attr/colorOnSurfaceVariant"
-                        android:textSize="12sp" />
-
-                    <!-- Button "Lưu vào Từ vựng của tôi" -->
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnSaveVocab"
-                        style="@style/Widget.Material3.Button.TonalButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="42dp"
-                        android:layout_marginTop="16dp"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:text="@string/dict_save_word"
-                        android:textAllCaps="false"
-                        android:textColor="?attr/colorOnTertiaryContainer"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        app:backgroundTint="?attr/colorTertiaryContainer"
-                        app:cornerRadius="21dp"
-                        app:icon="@drawable/ic_bookmark"
-                        app:iconGravity="textStart"
-                        app:iconPadding="6dp"
-                        app:iconTint="?attr/colorOnTertiaryContainer" />
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

@@ -119,14 +119,18 @@ public final class OpdsParser {
                     if (entry.coverUrl == null) entry.coverUrl = href;
                 }
 
-                // EPUB download acquisition link (prefer direct open-access / acquisition epub)
-                boolean isAcquisition = rel.contains("acquisition") || rel.isEmpty();
-                if (OpdsFeed.isEpubType(type) && (isAcquisition || entry.epubDownloadUrl == null)) {
+                // EPUB download acquisition link (prefer open-access / non-buy acquisition epub)
+                boolean isBuy = rel.contains("acquisition/buy") || rel.endsWith("/buy") || "buy".equals(rel);
+                boolean isAcquisition = (rel.contains("acquisition") && !isBuy) || rel.isEmpty();
+                String cleanPath = stripQueryAndFragment(href).toLowerCase(Locale.ROOT);
+                if (!isBuy && OpdsFeed.isEpubType(type) && (isAcquisition || entry.epubDownloadUrl == null)) {
                     if (entry.epubDownloadUrl == null || rel.contains("open-access")) {
                         entry.epubDownloadUrl = href;
                     }
-                } else if (href.toLowerCase(Locale.ROOT).endsWith(".epub") && entry.epubDownloadUrl == null) {
-                    entry.epubDownloadUrl = href;
+                } else if (!isBuy && cleanPath.endsWith(".epub")) {
+                    if (entry.epubDownloadUrl == null || rel.contains("open-access")) {
+                        entry.epubDownloadUrl = href;
+                    }
                 }
 
                 // Navigation / subsection feed link
@@ -221,6 +225,9 @@ public final class OpdsParser {
                         if (href == null || href.isEmpty()) continue;
                         OpdsFeed.OpdsEntry entry = new OpdsFeed.OpdsEntry();
                         entry.title = getJsonString(nav, "title");
+                        if (entry.title == null || entry.title.isEmpty()) {
+                            entry.title = loc != null ? loc.getString(R.string.opds_category_default) : "Danh mục";
+                        }
                         entry.navigationUrl = href;
                         feed.entries.add(entry);
                     }
@@ -241,7 +248,10 @@ public final class OpdsParser {
                 JsonObject meta = pub.getAsJsonObject("metadata");
                 entry.id = getJsonString(meta, "identifier");
                 entry.title = getJsonString(meta, "title");
-                entry.summary = getJsonString(meta, "description");
+                String rawDesc = getJsonString(meta, "description");
+                if (rawDesc != null && !rawDesc.isEmpty()) {
+                    entry.summary = cleanText(Jsoup.parse(rawDesc).text());
+                }
                 entry.author = extractOpds2Author(meta);
             }
             if (entry.title == null || entry.title.isEmpty()) {
@@ -269,10 +279,17 @@ public final class OpdsParser {
                     String rel = getRelString(link);
                     entry.links.add(new OpdsFeed.OpdsLink(href, rel, type, getJsonString(link, "title")));
 
-                    if (OpdsFeed.isEpubType(type) || href.toLowerCase(Locale.ROOT).endsWith(".epub")) {
-                        if (entry.epubDownloadUrl == null) {
+                    boolean isBuy = rel.contains("acquisition/buy") || rel.endsWith("/buy") || "buy".equals(rel);
+                    String cleanPath = stripQueryAndFragment(href).toLowerCase(Locale.ROOT);
+                    if (!isBuy && (OpdsFeed.isEpubType(type) || cleanPath.endsWith(".epub"))) {
+                        if (entry.epubDownloadUrl == null || rel.contains("open-access")) {
                             entry.epubDownloadUrl = href;
                         }
+                    } else if (entry.coverUrl == null
+                            && ((type != null && type.toLowerCase(Locale.ROOT).startsWith("image/"))
+                            || rel.contains("image")
+                            || rel.contains("cover"))) {
+                        entry.coverUrl = href;
                     }
                 }
             }
@@ -360,6 +377,17 @@ public final class OpdsParser {
             return el.getAsJsonArray().get(0).getAsString().toLowerCase(Locale.ROOT);
         }
         return "";
+    }
+
+    private static String stripQueryAndFragment(String url) {
+        if (url == null) return "";
+        int q = url.indexOf('?');
+        int h = url.indexOf('#');
+        int cut = -1;
+        if (q >= 0 && h >= 0) cut = Math.min(q, h);
+        else if (q >= 0) cut = q;
+        else if (h >= 0) cut = h;
+        return cut >= 0 ? url.substring(0, cut) : url;
     }
 
     private static String cleanText(String text) {

@@ -2229,6 +2229,7 @@ public class ReaderActivity extends BaseActivity
         menu.getMenu().add(0, 4, 3, R.string.reader_menu_search);
         menu.getMenu().add(0, 5, 4, R.string.reader_menu_reading_settings);
         menu.getMenu().add(0, 6, 5, R.string.reader_overlay_desc);
+        menu.getMenu().add(0, 7, 6, R.string.reader_menu_dictionary);
         menu.setOnMenuItemClickListener(item -> {
             int id = item.getItemId();
             if (id == 1) {
@@ -2248,6 +2249,9 @@ public class ReaderActivity extends BaseActivity
                 return true;
             } else if (id == 6) {
                 toggleOverlayTranslation();
+                return true;
+            } else if (id == 7) {
+                startActivity(new Intent(ReaderActivity.this, AiDictionaryActivity.class));
                 return true;
             }
             return false;

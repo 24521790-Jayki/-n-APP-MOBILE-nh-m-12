@@ -89,4 +89,62 @@ public class OpdsParserTest {
         assertEquals("https://example.org/opds/covers/frankenstein.png", book.coverUrl);
         assertEquals("https://example.org/opds/books/frankenstein.epub", book.epubDownloadUrl);
     }
+
+    @Test
+    public void parseOpds1Atom_skipsBuyLinkAndHandlesEpubQueryParams() {
+        String xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>" +
+                "<feed xmlns=\"http://www.w3.org/2005/Atom\">" +
+                "  <title>Test Feed</title>" +
+                "  <entry>" +
+                "    <id>urn:uuid:3</id>" +
+                "    <title>Paid Then Free Book</title>" +
+                "    <link rel=\"http://opds-spec.org/acquisition/buy\" href=\"/buy/book.epub?token=abc\" type=\"application/epub+zip\"/>" +
+                "    <link rel=\"http://opds-spec.org/acquisition/open-access\" href=\"/free/book.epub?download=1#top\" type=\"application/octet-stream\"/>" +
+                "  </entry>" +
+                "</feed>";
+
+        OpdsFeed feed = OpdsParser.parse(xml, "https://books.example.org/opds/");
+        assertEquals(1, feed.entries.size());
+        OpdsFeed.OpdsEntry book = feed.entries.get(0);
+        assertTrue(book.isBook());
+        assertEquals("https://books.example.org/free/book.epub?download=1#top", book.epubDownloadUrl);
+    }
+
+    @Test
+    public void parseOpds2Json_stripsHtmlDescriptionFallsBackToLinkCoverAndDefaultNavTitle() {
+        String json = "{" +
+                "  \"metadata\": { \"title\": \"Grouped Catalog\" }," +
+                "  \"groups\": [" +
+                "    {" +
+                "      \"navigation\": [ { \"href\": \"/opds/sub\" } ]," +
+                "      \"publications\": [" +
+                "        {" +
+                "          \"metadata\": {" +
+                "            \"title\": \"Journey to the Center\"," +
+                "            \"description\": \"<p>Classic <b>adventure</b> novel.</p>\"" +
+                "          }," +
+                "          \"links\": [" +
+                "            { \"rel\": \"http://opds-spec.org/image\", \"href\": \"/assets/cover.jpg\", \"type\": \"image/jpeg\" }," +
+                "            { \"rel\": \"http://opds-spec.org/acquisition/open-access\", \"href\": \"/assets/book.epub?v=2\", \"type\": \"application/epub+zip\" }" +
+                "          ]" +
+                "        }" +
+                "      ]" +
+                "    }" +
+                "  ]" +
+                "}";
+
+        OpdsFeed feed = OpdsParser.parse(json, "https://test.opds.io/2.0/home.json");
+        assertEquals(2, feed.entries.size());
+
+        OpdsFeed.OpdsEntry pub = feed.entries.get(0);
+        assertTrue(pub.isBook());
+        assertEquals("Classic adventure novel.", pub.summary);
+        assertEquals("https://test.opds.io/assets/cover.jpg", pub.coverUrl);
+        assertEquals("https://test.opds.io/assets/book.epub?v=2", pub.epubDownloadUrl);
+
+        OpdsFeed.OpdsEntry nav = feed.entries.get(1);
+        assertTrue(nav.isNavigation());
+        assertEquals("Danh mục", nav.title);
+        assertEquals("https://test.opds.io/opds/sub", nav.navigationUrl);
+    }
 }

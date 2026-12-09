@@ -8,5 +8,6 @@ public class AiAnalysis {
     public String translation = "";
     public String explanation = "";
     public String engine = "";
+    public String detectedSourceLang = "";
     public List<DictionaryEntry> dictionary = new ArrayList<>();
 }

@@ -333,11 +333,12 @@
     <string name="upload_add_failed">Không thể thêm sách</string>
 
     <string name="opds_title">Thư viện OPDS</string>
-    <string name="opds_url_hint">Nhập URL OPDS (VD: https://standardebooks.org/feeds/opds)</string>
+    <string name="opds_url_hint">Nhập URL OPDS (VD: https://www.gutenberg.org/ebooks.opds/)</string>
     <string name="opds_open_btn">Mở</string>
     <string name="opds_next_page">Tải trang tiếp theo</string>
     <string name="opds_loading">Đang tải danh mục OPDS...</string>
     <string name="opds_load_failed">Không thể tải OPDS (HTTP %1$d).</string>
+    <string name="opds_auth_required">Mục hoặc nguồn OPDS này yêu cầu đăng nhập (HTTP %1$d). Vui lòng quay lại hoặc chọn danh mục công khai khác.</string>
     <string name="opds_empty">Danh mục không có sách hoặc mục con nào.</string>
     <string name="opds_found_count">Tìm thấy %1$d mục</string>
     <string name="opds_connect_error">Lỗi kết nối OPDS: %1$s</string>
@@ -348,6 +349,14 @@
     <string name="opds_download_error">Lỗi tải sách: %1$s</string>
     <string name="opds_action_download">Tải EPUB</string>
     <string name="opds_action_open">Mở ›</string>
+    <string name="opds_url_empty">Vui lòng nhập URL OPDS hợp lệ</string>
+    <string name="opds_invalid_epub_content">Liên kết không trả về file EPUB hợp lệ (%1$s)</string>
+    <string name="opds_invalid_epub_zip">File tải về không phải định dạng EPUB/ZIP hợp lệ</string>
+    <string name="opds_already_downloading">Sách này đang được tải xuống...</string>
+    <string name="opds_preset_gutenberg_popular">Gutenberg Phổ biến</string>
+    <string name="opds_preset_gutenberg_catalog">Gutenberg Danh mục</string>
+    <string name="opds_preset_wolne_lektury">Wolne Lektury</string>
+    <string name="opds_preset_opds2">OPDS 2.0 Test</string>
 
     <!-- AI, Agents, Dictionary & Chat -->
     <string name="agents_model_hint">nvidia/nemotron-3-ultra-550b-a55b:free</string>
@@ -359,6 +368,19 @@
     <string name="btn_save">Lưu</string>
 
     <string name="dict_save_word">Lưu vào Từ vựng của tôi</string>
+    <string-array name="dict_from_lang_names">
+        <item>Tự phát hiện (Auto)</item>
+        <item>Tiếng Anh (English)</item>
+        <item>Tiếng Việt</item>
+        <item>Tiếng Nhật (日本語)</item>
+        <item>Tiếng Hàn (한국어)</item>
+        <item>Tiếng Trung (中文)</item>
+        <item>Tiếng Pháp (Français)</item>
+        <item>Tiếng Đức (Deutsch)</item>
+        <item>Tiếng Tây Ban Nha (Español)</item>
+        <item>Tiếng Thái (ไทย)</item>
+        <item>Tiếng Indonesia</item>
+    </string-array>
     <string-array name="dict_lang_names">
         <item>Tiếng Anh (English)</item>
         <item>Tiếng Việt</item>
@@ -394,30 +416,49 @@
     <string name="agents_openrouter_saved">Đã lưu cấu hình OpenRouter</string>
 
     <string name="dict_top_title">Tra từ &amp; Dịch thuật AI</string>
-    <string name="dict_selected_label">Đoạn văn đã chọn</string>
+    <string name="dict_selected_label">Từ hoặc đoạn văn cần tra</string>
+    <string name="dict_input_hint">Nhập từ, cụm từ hoặc đoạn văn cần tra...</string>
+    <string name="dict_lookup_btn">Dịch &amp; Tra từ</string>
+    <string name="dict_empty_input">Vui lòng nhập từ hoặc đoạn văn để tra cứu</string>
+    <string name="dict_empty_translation_placeholder">Nhập từ hoặc đoạn văn ở trên rồi bấm Dịch &amp; Tra từ.</string>
+    <string name="dict_copy_desc">Sao chép văn bản</string>
+    <string name="dict_copied">Đã sao chép văn bản</string>
+    <string name="dict_clear_desc">Xóa văn bản</string>
+    <string name="dict_swap_lang_desc">Đảo chiều ngôn ngữ</string>
+    <string name="dict_swap_auto_hint">Hãy chọn ngôn ngữ nguồn cụ thể để đảo chiều</string>
     <string name="dict_no_translation_to_read">Chưa có bản dịch để đọc</string>
     <string name="dict_analyzing">Đang phân tích…</string>
     <string name="dict_no_translation">(không có bản dịch)</string>
     <string name="dict_translate_error_prefix">Không dịch được: %1$s</string>
     <string name="dict_count_zero">0 từ</string>
     <string name="dict_count_format">%1$d từ / cụm từ</string>
-    <string name="dict_need_key_hint">Cần cấu hình OpenRouter API key (trong Cá nhân → Agents) để trích xuất từ vựng.</string>
+    <string name="dict_need_key_hint">Không có mục từ điển chi tiết cho cụm văn bản dài này. Bạn có thể cấu hình OpenRouter API key (trong Cá nhân → Agents) để AI trích xuất từ vựng theo ngữ cảnh.</string>
     <string name="dict_lang_picker_title">Chọn ngôn ngữ</string>
     <string name="dict_translate_action">Dịch</string>
     <string name="dict_tts_initializing">Đang khởi tạo giọng đọc...</string>
     <string name="dict_from_label">Ngôn ngữ nguồn</string>
     <string name="dict_to_label">Ngôn ngữ đích</string>
     <string name="dict_sample_note">Nội dung minh họa do Trạm đọc sáng tác.</string>
-    <string name="dict_ai_translation_label">Bản dịch AI</string>
+    <string name="dict_ai_translation_label">Bản dịch &amp; Ngữ nghĩa</string>
     <string name="dict_context_badge">Theo ngữ cảnh</string>
-    <string name="dict_explain_context_label">Giải thích ngữ cảnh</string>
+    <string name="dict_explain_context_label">Giải thích / Định nghĩa</string>
     <string name="dict_vocab_title">Từ điển &amp; Từ vựng</string>
     <string name="dict_sample_count">2 từ / cụm từ</string>
-    <string name="dict_lang_pair_format">%1$s - %2$s ∨</string>
+    <string name="dict_lang_pair_format">%1$s → %2$s ∨</string>
     <string name="dict_sample_meaning_1">Danh từ · hơi thở, take a deep breath: hít sâu.</string>
     <string name="dict_sample_meaning_2">Cụm danh từ · cánh cửa rộng mở, cơ hội mới.</string>
     <string name="dict_sample_explain">“An open door” ẩn dụ cho cơ hội và hy vọng. Hơi thở sâu cho thấy cô đang bình tâm, sẵn sàng đón nhận một khởi đầu mới.</string>
-    <string name="dict_listen_trial">Nghe đọc thử</string>
+    <string name="dict_listen_trial">Nghe đọc bản dịch</string>
+    <string name="dict_vocab_saved">Đã lưu %1$d mục vào Từ vựng của tôi</string>
+    <string name="dict_vocab_already_saved">Từ vựng này đã có trong danh sách đã lưu</string>
+    <string name="dict_vocab_nothing_to_save">Hãy tra cứu một từ hoặc đoạn văn trước khi lưu</string>
+    <string name="dict_vocab_view_btn">Đã lưu (%1$d)</string>
+    <string name="dict_vocab_dialog_title">Từ vựng của tôi (%1$d)</string>
+    <string name="dict_vocab_empty">Chưa có từ vựng nào được lưu.</string>
+    <string name="dict_vocab_clear_all">Xóa tất cả</string>
+    <string name="dict_vocab_cleared">Đã xóa toàn bộ từ vựng đã lưu</string>
+    <string name="dict_vocab_deleted">Đã xóa “%1$s”</string>
+    <string name="dict_vocab_item_hint">Chạm để tra lại · Giữ để xóa</string>
 
     <string name="ai_chat_send">Gửi</string>
     <string name="ai_chat_off_topic">Tôi là trợ lý đọc sách, chỉ hỗ trợ trả lời các câu hỏi liên quan đến nội dung tác phẩm bạn đang đọc. Vui lòng đặt câu hỏi về cuốn sách này nhé!</string>
@@ -520,6 +561,7 @@
     <string name="reader_menu_toc_annotations">Mục lục, Đánh dấu &amp; Highlight</string>
     <string name="reader_menu_search">Tìm kiếm trong sách</string>
     <string name="reader_menu_reading_settings">Cài đặt đọc &amp; Hiển thị</string>
+    <string name="reader_menu_dictionary">Tra từ điển &amp; Dịch</string>
 
     <!-- Reader Annotations, Links, Errors & AI Panel -->
     <string name="reader_highlight_yellow">Vàng</string>

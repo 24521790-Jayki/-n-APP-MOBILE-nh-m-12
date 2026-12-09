@@ -15,6 +15,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -34,10 +35,15 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
+import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
@@ -45,14 +51,15 @@ import okhttp3.ResponseBody;
 
 /**
  * Clean-room OPDS 1.x / 2.0 Catalog Browser Activity.
- * Allows browsing public-domain or custom OPDS feeds (Calibre, Kavita, Standard Ebooks, Gutenberg)
+ * Allows browsing public-domain or custom OPDS feeds (Gutenberg, Wolne Lektury, OPDS 2.0, Calibre, Kavita)
  * and downloading EPUBs directly into the local library with SHA-256 deduplication and cover extraction.
  */
 public class OpdsBrowserActivity extends BaseActivity {
 
-    private static final String PRESET_STANDARD_EBOOKS = "https://standardebooks.org/feeds/opds";
-    private static final String PRESET_GUTENBERG = "https://m.gutenberg.org/ebooks/search.opds/";
-    private static final String PRESET_OPDS2_SAMPLE = "https://catalog.feedbooks.com/publicdomain/browse/top.atom";
+    private static final String PRESET_GUTENBERG_POPULAR = "https://www.gutenberg.org/ebooks/search.opds/?sort_order=downloads";
+    private static final String PRESET_GUTENBERG_CATALOG = "https://www.gutenberg.org/ebooks.opds/";
+    private static final String PRESET_WOLNE_LEKTURY = "https://wolnelektury.pl/opds/genre/";
+    private static final String PRESET_OPDS2_SAMPLE = "https://test.opds.io/2.0/home.json";
 
     private EditText edtUrl;
     private TextView txtTitle;
@@ -62,9 +69,13 @@ public class OpdsBrowserActivity extends BaseActivity {
     private OpdsAdapter adapter;
 
     private final Deque<String> urlHistory = new ArrayDeque<>();
+    private final Set<String> activeDownloads = Collections.synchronizedSet(new HashSet<>());
+    private final AtomicInteger feedRequestSeq = new AtomicInteger(0);
     private String currentUrl;
     private String nextPageUrl;
+    private String lastFeedStatus = "";
     private OkHttpClient httpClient;
+    private OkHttpClient downloadClient;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -86,6 +97,11 @@ public class OpdsBrowserActivity extends BaseActivity {
                 .connectTimeout(20, TimeUnit.SECONDS)
                 .readTimeout(30, TimeUnit.SECONDS)
                 .followRedirects(true)
+                .followSslRedirects(true)
+                .build();
+
+        downloadClient = httpClient.newBuilder()
+                .readTimeout(60, TimeUnit.SECONDS)
                 .build();
 
         edtUrl = findViewById(R.id.edtOpdsUrl);
@@ -101,11 +117,22 @@ public class OpdsBrowserActivity extends BaseActivity {
         rv.setLayoutManager(new LinearLayoutManager(this));
         rv.setAdapter(adapter);
 
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                navigateBack();
+            }
+        });
+
         btnBack.setOnClickListener(v -> navigateBack());
         btnClose.setOnClickListener(v -> finish());
 
         Runnable loadFromInput = () -> {
             String url = edtUrl.getText() != null ? edtUrl.getText().toString().trim() : "";
+            if (url.isEmpty()) {
+                Toast.makeText(this, R.string.opds_url_empty, Toast.LENGTH_SHORT).show();
+                return;
+            }
             if (!url.startsWith("http://") && !url.startsWith("https://")) {
                 url = "https://" + url;
             }
@@ -121,9 +148,10 @@ public class OpdsBrowserActivity extends BaseActivity {
             return false;
         });
 
-        findViewById(R.id.btnPresetStandardEbooks).setOnClickListener(v -> loadFeed(PRESET_STANDARD_EBOOKS, true));
-        findViewById(R.id.btnPresetGutenberg).setOnClickListener(v -> loadFeed(PRESET_GUTENBERG, true));
-        findViewById(R.id.btnPresetFeedbooks).setOnClickListener(v -> loadFeed(PRESET_OPDS2_SAMPLE, true));
+        findViewById(R.id.btnPresetGutenbergPopular).setOnClickListener(v -> loadFeed(PRESET_GUTENBERG_POPULAR, true));
+        findViewById(R.id.btnPresetGutenbergCatalog).setOnClickListener(v -> loadFeed(PRESET_GUTENBERG_CATALOG, true));
+        findViewById(R.id.btnPresetWolneLektury).setOnClickListener(v -> loadFeed(PRESET_WOLNE_LEKTURY, true));
+        findViewById(R.id.btnPresetOpds2).setOnClickListener(v -> loadFeed(PRESET_OPDS2_SAMPLE, true));
 
         btnNextPage.setOnClickListener(v -> {
             if (nextPageUrl != null && !nextPageUrl.isEmpty()) {
@@ -131,8 +159,8 @@ public class OpdsBrowserActivity extends BaseActivity {
             }
         });
 
-        // Load default public-domain catalog
-        loadFeed(PRESET_STANDARD_EBOOKS, false);
+        // Load default public-domain catalog (Gutenberg Popular Books)
+        loadFeed(PRESET_GUTENBERG_POPULAR, false);
     }
 
     private void navigateBack() {
@@ -146,20 +174,25 @@ public class OpdsBrowserActivity extends BaseActivity {
 
     private void loadFeed(String url, boolean pushToHistory) {
         if (url == null || url.trim().isEmpty()) return;
-        if (pushToHistory && currentUrl != null && !currentUrl.equals(url)) {
+        final String targetUrl = url.trim();
+        if (pushToHistory && currentUrl != null && !currentUrl.equals(targetUrl)) {
             urlHistory.push(currentUrl);
         }
-        currentUrl = url;
-        edtUrl.setText(url);
+        currentUrl = targetUrl;
+        nextPageUrl = null;
+        edtUrl.setText(targetUrl);
+
+        final int reqId = feedRequestSeq.incrementAndGet();
         progressBar.setVisibility(View.VISIBLE);
         txtStatus.setVisibility(View.VISIBLE);
-        txtStatus.setText(getString(R.string.opds_loading));
+        lastFeedStatus = getString(R.string.opds_loading);
+        txtStatus.setText(lastFeedStatus);
         btnNextPage.setVisibility(View.GONE);
 
         AppExecutors.getInstance().io().execute(() -> {
             try {
                 Request req = new Request.Builder()
-                        .url(url)
+                        .url(targetUrl)
                         .header("User-Agent", "TramDocReader/1.0 (Android OPDS Client)")
                         .header("Accept", "application/atom+xml, application/opds+json, application/xml, application/json, */*")
                         .build();
@@ -167,7 +200,14 @@ public class OpdsBrowserActivity extends BaseActivity {
                 try (Response resp = httpClient.newCall(req).execute()) {
                     if (!resp.isSuccessful() || resp.body() == null) {
                         int code = resp.code();
-                        runOnUiThread(() -> showError(getString(R.string.opds_load_failed, code)));
+                        runOnUiThread(() -> {
+                            if (reqId != feedRequestSeq.get()) return;
+                            adapter.setEntries(Collections.emptyList());
+                            String errMsg = (code == 401 || code == 403)
+                                    ? getString(R.string.opds_auth_required, code)
+                                    : getString(R.string.opds_load_failed, code);
+                            showError(errMsg);
+                        });
                         return;
                     }
                     String body = resp.body().string();
@@ -175,27 +215,33 @@ public class OpdsBrowserActivity extends BaseActivity {
                     OpdsFeed feed = OpdsParser.parse(OpdsBrowserActivity.this, body, finalUrl);
 
                     runOnUiThread(() -> {
-                        if (isFinishing() || isDestroyed()) return;
+                        if (isFinishing() || isDestroyed() || reqId != feedRequestSeq.get()) return;
                         progressBar.setVisibility(View.GONE);
                         if (feed.title != null && !feed.title.isEmpty()) {
                             txtTitle.setText(feed.title);
+                        } else {
+                            txtTitle.setText(R.string.opds_title);
                         }
                         adapter.setEntries(feed.entries);
                         nextPageUrl = feed.nextPageUrl;
                         btnNextPage.setVisibility(
                                 (nextPageUrl != null && !nextPageUrl.isEmpty()) ? View.VISIBLE : View.GONE
                         );
+                        txtStatus.setVisibility(View.VISIBLE);
                         if (feed.entries.isEmpty()) {
-                            txtStatus.setVisibility(View.VISIBLE);
-                            txtStatus.setText(getString(R.string.opds_empty));
+                            lastFeedStatus = getString(R.string.opds_empty);
                         } else {
-                            txtStatus.setVisibility(View.VISIBLE);
-                            txtStatus.setText(getString(R.string.opds_found_count, feed.entries.size()));
+                            lastFeedStatus = getString(R.string.opds_found_count, feed.entries.size());
                         }
+                        txtStatus.setText(lastFeedStatus);
                     });
                 }
             } catch (Exception e) {
-                runOnUiThread(() -> showError(getString(R.string.opds_connect_error, e.getMessage())));
+                runOnUiThread(() -> {
+                    if (reqId != feedRequestSeq.get()) return;
+                    adapter.setEntries(Collections.emptyList());
+                    showError(getString(R.string.opds_connect_error, e.getMessage()));
+                });
             }
         });
     }
@@ -204,49 +250,77 @@ public class OpdsBrowserActivity extends BaseActivity {
         if (isFinishing() || isDestroyed()) return;
         progressBar.setVisibility(View.GONE);
         txtStatus.setVisibility(View.VISIBLE);
+        lastFeedStatus = message;
         txtStatus.setText(message);
     }
 
     private void downloadAndImportBook(OpdsFeed.OpdsEntry entry) {
         if (entry == null || entry.epubDownloadUrl == null) return;
-        Toast.makeText(this, getString(R.string.opds_downloading_epub, entry.title), Toast.LENGTH_SHORT).show();
+        final String downloadUrl = entry.epubDownloadUrl.trim();
+        if (!activeDownloads.add(downloadUrl)) {
+            Toast.makeText(this, R.string.opds_already_downloading, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String downloadingMsg = getString(R.string.opds_downloading_epub, entry.title);
+        Toast.makeText(this, downloadingMsg, Toast.LENGTH_SHORT).show();
         progressBar.setVisibility(View.VISIBLE);
+        txtStatus.setVisibility(View.VISIBLE);
+        txtStatus.setText(downloadingMsg);
 
         AppExecutors.getInstance().io().execute(() -> {
             File tempFile = null;
             try {
                 Request req = new Request.Builder()
-                        .url(entry.epubDownloadUrl)
+                        .url(downloadUrl)
                         .header("User-Agent", "TramDocReader/1.0 (Android OPDS Client)")
                         .build();
-                try (Response resp = httpClient.newCall(req).execute()) {
+                try (Response resp = downloadClient.newCall(req).execute()) {
                     ResponseBody body = resp.body();
                     if (!resp.isSuccessful() || body == null) {
                         int code = resp.code();
-                        runOnUiThread(() -> {
-                            progressBar.setVisibility(View.GONE);
-                            Toast.makeText(this, getString(R.string.opds_download_failed, code), Toast.LENGTH_LONG).show();
-                        });
+                        finishDownloadUiError(downloadUrl, getString(R.string.opds_download_failed, code));
+                        return;
+                    }
+                    MediaType contentType = body.contentType();
+                    if (contentType != null && BookRepository.isNonEpubTextContentType(contentType.toString())) {
+                        finishDownloadUiError(downloadUrl,
+                                getString(R.string.opds_invalid_epub_content, contentType.toString()));
                         return;
                     }
 
                     tempFile = File.createTempFile("opds_", ".epub", getCacheDir());
                     try (InputStream is = body.byteStream();
                          FileOutputStream fos = new FileOutputStream(tempFile)) {
-                        byte[] buf = new byte[8192];
+                        byte[] buf = new byte[16384];
                         int len;
                         while ((len = is.read(buf)) != -1) {
                             fos.write(buf, 0, len);
                         }
                     }
 
-                    String safeFilename = (entry.title != null ? entry.title.replaceAll("[^a-zA-Z0-9._\\- ]", "_") : "opds_book") + ".epub";
+                    if (!BookRepository.isValidZipEpubFile(tempFile)) {
+                        if (tempFile.exists()) tempFile.delete();
+                        finishDownloadUiError(downloadUrl, getString(R.string.opds_invalid_epub_zip));
+                        return;
+                    }
+
+                    String safeFilename = (entry.title != null
+                            ? entry.title.replaceAll("[^\\p{L}\\p{N}._\\- ]", "_").trim()
+                            : "opds_book");
+                    if (safeFilename.isEmpty()) safeFilename = "opds_book";
+                    safeFilename = safeFilename + ".epub";
+
                     File finalTemp = tempFile;
                     BookRepository.getInstance(this).importLocalEpubFile(finalTemp, safeFilename, result -> {
+                        activeDownloads.remove(downloadUrl);
                         if (finalTemp.exists()) finalTemp.delete();
                         runOnUiThread(() -> {
                             if (isFinishing() || isDestroyed()) return;
-                            progressBar.setVisibility(View.GONE);
+                            progressBar.setVisibility(activeDownloads.isEmpty() ? View.GONE : View.VISIBLE);
+                            if (activeDownloads.isEmpty() && !lastFeedStatus.isEmpty()) {
+                                txtStatus.setText(lastFeedStatus);
+                            }
                             if (result.success) {
                                 String msg = result.isDuplicate
                                         ? getString(R.string.opds_duplicate)
@@ -260,12 +334,20 @@ public class OpdsBrowserActivity extends BaseActivity {
                 }
             } catch (Exception e) {
                 if (tempFile != null && tempFile.exists()) tempFile.delete();
-                runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed()) return;
-                    progressBar.setVisibility(View.GONE);
-                    Toast.makeText(this, getString(R.string.opds_download_error, e.getMessage()), Toast.LENGTH_LONG).show();
-                });
+                finishDownloadUiError(downloadUrl, getString(R.string.opds_download_error, e.getMessage()));
             }
+        });
+    }
+
+    private void finishDownloadUiError(String downloadUrl, String message) {
+        activeDownloads.remove(downloadUrl);
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            progressBar.setVisibility(activeDownloads.isEmpty() ? View.GONE : View.VISIBLE);
+            if (activeDownloads.isEmpty() && !lastFeedStatus.isEmpty()) {
+                txtStatus.setText(lastFeedStatus);
+            }
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show();
         });
     }
 
@@ -386,11 +468,18 @@ public class OpdsBrowserActivity extends BaseActivity {
                 h.imgCover.setVisibility(View.VISIBLE);
                 Glide.with(ctx)
                         .load(entry.coverUrl)
+                        .placeholder(R.drawable.ic_book)
+                        .error(R.drawable.ic_book)
                         .centerCrop()
                         .into(h.imgCover);
             } else {
                 Glide.with(ctx).clear(h.imgCover);
-                h.imgCover.setVisibility(entry.isBook() ? View.VISIBLE : View.GONE);
+                if (entry.isBook()) {
+                    h.imgCover.setVisibility(View.VISIBLE);
+                    h.imgCover.setImageResource(R.drawable.ic_book);
+                } else {
+                    h.imgCover.setVisibility(View.GONE);
+                }
             }
 
             GradientDrawable pill = new GradientDrawable();
