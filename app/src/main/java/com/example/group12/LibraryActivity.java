@@ -171,7 +171,14 @@ public class LibraryActivity extends BaseActivity {
             }
         });
 
-        BottomNavHelper.setup(this, binding.bottomNav, R.id.navLibrary);
+        BottomNavHelper.setup(
+                this,
+                binding.bottomNav,
+                R.id.navLibrary,
+                binding.bottomNavContainer,
+                binding.contentCoordinator,
+                binding.statusBarScrim
+        );
 
         com.example.group12.ui.audio.GlobalAudioMiniBarHelper.attach(this, binding.getRoot());
 

@@ -2,7 +2,6 @@ package com.example.group12;
 
 import android.content.Intent;
 import android.content.res.ColorStateList;
-import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
@@ -64,12 +63,8 @@ public class DashboardActivity extends BaseActivity {
         }
 
         // Avatar -> Trang cá nhân
-        binding.imgAvatar.setOnClickListener(v -> {
-            Intent intent = new Intent(DashboardActivity.this, ProfileActivity.class);
-            startActivity(intent);
-            disableTransitionAnimation();
-            finish();
-        });
+        binding.imgAvatar.setOnClickListener(v ->
+                BottomNavHelper.navigateTo(DashboardActivity.this, R.id.navHome, R.id.navProfile));
 
         // Ô Tìm Kiếm -> Mở SearchActivity
         binding.edtSearch.setOnClickListener(v -> {
@@ -127,12 +122,17 @@ public class DashboardActivity extends BaseActivity {
 
         // Thanh điều hướng dưới cùng (Bottom Navigation)
         // Xem tất cả gợi ý -> mở Tủ sách
-        binding.tvSeeAllAi.setOnClickListener(v -> {
-            Intent intent = new Intent(DashboardActivity.this, LibraryActivity.class);
-            startActivity(intent);
-        });
+        binding.tvSeeAllAi.setOnClickListener(v ->
+                BottomNavHelper.navigateTo(DashboardActivity.this, R.id.navHome, R.id.navLibrary));
 
-        BottomNavHelper.setup(this, binding.bottomNav, R.id.navHome);
+        BottomNavHelper.setup(
+                this,
+                binding.bottomNav,
+                R.id.navHome,
+                binding.bottomNavContainer,
+                binding.scrollContent,
+                binding.statusBarScrim
+        );
 
         com.example.group12.ui.audio.GlobalAudioMiniBarHelper.attach(this, binding.getRoot());
     }
@@ -143,19 +143,6 @@ public class DashboardActivity extends BaseActivity {
         if (!recommendedBooks.isEmpty()) {
             enrichAndRenderRecommendedCovers();
         }
-    }
-
-    private void disableTransitionAnimation() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0);
-        } else {
-            disableLegacyTransition();
-        }
-    }
-
-    @SuppressWarnings("deprecation")
-    private void disableLegacyTransition() {
-        overridePendingTransition(0, 0);
     }
 
     private void loadTodayReadingTime() {

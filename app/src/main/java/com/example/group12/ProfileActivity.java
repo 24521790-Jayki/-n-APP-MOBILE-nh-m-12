@@ -219,7 +219,13 @@ public class ProfileActivity extends BaseActivity {
         });
 
         // Bottom navigation
-        BottomNavHelper.setup(this, binding.bottomNav, R.id.navProfile);
+        BottomNavHelper.setup(
+                this,
+                binding.bottomNav,
+                R.id.navProfile,
+                binding.bottomNavContainer,
+                binding.nestedScrollView
+        );
     }
 
     @Override
